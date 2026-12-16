@@ -1,0 +1,9 @@
+id: task-01
+domain: scientific
+field: mol_cell_bio
+journal: nature
+command: "/scientific-resultsdata /nature-style /colorful"
+claim: "Knockout cells show lower normalized reporter expression across 12 replicates."
+data_file: data/expression.csv
+licence: "CC0 1.0 (synthesized benchmark table derived from public assay schema)"
+licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"

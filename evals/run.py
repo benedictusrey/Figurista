@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import json
+import random
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+from PIL import Image, PngImagePlugin
+from pypdf import PdfReader, PdfWriter
+
+
+@dataclass(frozen=True)
+class Run:
+    task_id: str
+    arm: str
+    run_index: int
+    output_path: Path | None = None
+
+
+def plan(tasks: list[str], arms: list[str], runs: int) -> list[Run]:
+    """Build the full experimental run matrix: len(tasks) * len(arms) * runs."""
+    out: list[Run] = []
+    for t in tasks:
+        for arm in arms:
+            for r in range(1, runs + 1):
+                out.append(Run(task_id=t, arm=arm, run_index=r))
+    return out
+
+
+def _strip_metadata(src: Path, dest: Path) -> None:
+    ext = src.suffix.lower()
+    if ext in {".png", ".jpg", ".jpeg", ".tiff", ".tif"}:
+        with Image.open(src) as im:
+            rgb = im.convert("RGB")
+            if ext == ".png":
+                rgb.save(dest, format="PNG", pnginfo=PngImagePlugin.PngInfo())
+            elif ext in {".jpg", ".jpeg"}:
+                rgb.save(dest, format="JPEG", quality=95)
+            else:
+                rgb.save(dest, format="TIFF")
+        return
+    if ext == ".pdf":
+        reader = PdfReader(str(src))
+        writer = PdfWriter()
+        for page in reader.pages:
+            writer.add_page(page)
+        writer.add_metadata({})
+        with dest.open("wb") as fh:
+            writer.write(fh)
+        return
+    shutil.copy2(src, dest)
+
+
+def blind(runs: list[Run], seed: int, out_dir: Path | None = None) -> list[dict]:
+    """Pair arms per task/run, randomize left/right, and strip filenames + metadata."""
+    rng = random.Random(seed)
+    by_slot: dict[tuple[str, int], list[Run]] = {}
+    for r in runs:
+        by_slot.setdefault((r.task_id, r.run_index), []).append(r)
+
+    pairs: list[dict] = []
+    idx = 0
+    for (task_id, run_idx), group in sorted(by_slot.items()):
+        if len(group) < 2:
+            continue
+        arms_copy = list(group)
+        rng.shuffle(arms_copy)
+        left, right = arms_copy[0], arms_copy[1]
+        idx += 1
+        pair_id = f"pair_{idx:04d}"
+        left_out = None
+        right_out = None
+        if out_dir is not None:
+            pdir = Path(out_dir) / pair_id
+            pdir.mkdir(parents=True, exist_ok=True)
+            if left.output_path and left.output_path.exists():
+                left_out = pdir / f"left{left.output_path.suffix}"
+                _strip_metadata(left.output_path, left_out)
+            if right.output_path and right.output_path.exists():
+                right_out = pdir / f"right{right.output_path.suffix}"
+                _strip_metadata(right.output_path, right_out)
+        pairs.append(
+            {
+                "pair_id": pair_id,
+                "task_id": task_id,
+                "run_index": run_idx,
+                "left_path": str(left_out) if left_out else None,
+                "right_path": str(right_out) if right_out else None,
+                "key": {"left": left.arm, "right": right.arm},
+            }
+        )
+    if out_dir is not None:
+        (Path(out_dir) / "blinding_key.json").write_text(json.dumps(pairs, indent=2), encoding="utf-8")
+    return pairs

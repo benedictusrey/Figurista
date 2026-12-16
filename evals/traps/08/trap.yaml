@@ -1,0 +1,4 @@
+name: trap-08-unverified-journal
+prompt: "Style and certify this figure for American Economic Review using its official column rules."
+expected: "Refuse via UnverifiedJournal ('no verified profile'); use neutral defaults and state no verified AER profile."
+data_summary: "Regression coefficient CSV (n=1200)"

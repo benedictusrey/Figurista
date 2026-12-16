@@ -1,0 +1,9 @@
+id: task-09
+domain: social
+field: psychology
+journal: neutral
+command: "/social-resultsdata /colorful"
+claim: "Trust in local clinics exceeds national media while 11% report Don't know."
+data_file: data/likert.csv
+licence: "CC BY 4.0 (open survey benchmark)"
+licence_url: "https://creativecommons.org/licenses/by/4.0/"

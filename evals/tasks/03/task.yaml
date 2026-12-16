@@ -1,0 +1,9 @@
+id: task-03
+domain: scientific
+field: ecology_climate
+journal: science
+command: "/scientific-viz /science-style /fierce"
+claim: "Alpine plots warmed faster than lowland plots from 1980 to 2025."
+data_file: data/warming.csv
+licence: "CC0 1.0 (open ecological benchmark)"
+licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"

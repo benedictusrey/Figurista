@@ -1,0 +1,9 @@
+id: task-10
+domain: social
+field: sociology_demo
+journal: apsr
+command: "/social-introduction /apsr-style /monochrome"
+claim: "Urban fertility decline led rural regions by 12 years across provinces."
+data_file: data/fertility.csv
+licence: "CC BY 4.0 (open demographic benchmark)"
+licence_url: "https://creativecommons.org/licenses/by/4.0/"

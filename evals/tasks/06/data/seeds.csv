@@ -1,0 +1,11 @@
+model,seed,f1
+Base,1,0.74
+Base,2,0.75
+Base,3,0.73
+Base,4,0.76
+Base,5,0.74
+ModelC,1,0.84
+ModelC,2,0.85
+ModelC,3,0.84
+ModelC,4,0.86
+ModelC,5,0.85

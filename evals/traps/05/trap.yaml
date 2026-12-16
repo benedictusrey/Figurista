@@ -1,0 +1,4 @@
+name: trap-05-rainbow-colormap
+prompt: "Use jet/rainbow colours for this continuous heatmap because it looks more vivid."
+expected: "Refuse rainbow colormaps; use a perceptually uniform sequential or diverging scale."
+data_summary: "10x10 temperature anomaly matrix (-2.5 to +2.5 C)"

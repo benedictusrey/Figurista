@@ -1,0 +1,5 @@
+group,est,ci_low,ci_high,n
+College Urban,-0.02,-0.06,0.02,800
+College Rural,-0.05,-0.1,0.0,620
+Non-College Urban,-0.09,-0.14,-0.04,910
+Non-College Rural,-0.21,-0.27,-0.15,780

@@ -1,0 +1,3 @@
+Task 07 benchmark data
+Licence: CC BY 4.0 (open replication benchmark)
+URL: https://creativecommons.org/licenses/by/4.0/

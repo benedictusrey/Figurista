@@ -1,0 +1,9 @@
+id: task-08
+domain: social
+field: economics
+journal: neutral
+command: "/social-resultsdata /spotlight"
+claim: "Minimum wage reform raised hourly earnings without reducing employment (pre-trends flat)."
+data_file: data/event_study.csv
+licence: "CC0 1.0 (simulated benchmark)"
+licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"

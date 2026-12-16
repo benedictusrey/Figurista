@@ -1,0 +1,9 @@
+id: task-06
+domain: scientific
+field: ml_engineering
+journal: neutral
+command: "/scientific-resultsdata /monochrome"
+claim: "Model C improves F1 across 5 random seeds without higher latency variance."
+data_file: data/seeds.csv
+licence: "CC0 1.0 (Figurista benchmark runs)"
+licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"

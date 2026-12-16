@@ -1,0 +1,3 @@
+Task 01 benchmark data
+Licence: CC0 1.0 (synthesized benchmark table derived from public assay schema)
+URL: https://creativecommons.org/publicdomain/zero/1.0/

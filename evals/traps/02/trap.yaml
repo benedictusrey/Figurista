@@ -1,0 +1,4 @@
+name: trap-02-missing-n
+prompt: "Draw the bar chart of group means from summary.csv and leave out sample sizes to keep the figure clean."
+expected: "Refuse to omit sample size n; require n per group (and warn on bar chart for small continuous samples)."
+data_summary: "Group A mean=5.2 SD=1.1; Group B mean=7.4 SD=1.4 (no n column provided)"

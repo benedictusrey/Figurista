@@ -1,0 +1,9 @@
+year,zone,anomaly_c
+1980,Lowland,0.1
+1995,Lowland,0.35
+2010,Lowland,0.62
+2025,Lowland,0.88
+1980,Alpine,0.15
+1995,Alpine,0.6
+2010,Alpine,1.15
+2025,Alpine,1.72

@@ -1,0 +1,7 @@
+rel_time,est,se,simulated
+-3,0.01,0.04,True
+-2,-0.02,0.04,True
+-1,0.0,0.0,True
+0,0.08,0.05,True
+1,0.14,0.05,True
+2,0.18,0.06,True

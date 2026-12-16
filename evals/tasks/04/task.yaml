@@ -1,0 +1,9 @@
+id: task-04
+domain: scientific
+field: physics_chem_mat
+journal: pnas
+command: "/scientific-resultsdata /pnas-style /colorful"
+claim: "Catalyst B shifts the primary XRD peak by 0.6 degrees relative to bare substrate."
+data_file: data/xrd.csv
+licence: "CC0 1.0 (open materials benchmark)"
+licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"

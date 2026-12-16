@@ -1,0 +1,9 @@
+id: task-02
+domain: scientific
+field: clinical_epi
+journal: elsevier
+command: "/scientific-resultsdata /elsevier-style /spotlight"
+claim: "Treatment improves 24-month event-free survival compared with standard care."
+data_file: data/survival.csv
+licence: "CC BY 4.0 (derived from open-access clinical schema)"
+licence_url: "https://creativecommons.org/licenses/by/4.0/"

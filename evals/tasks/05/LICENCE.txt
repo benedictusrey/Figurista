@@ -1,0 +1,3 @@
+Task 05 benchmark data
+Licence: CC BY 4.0 (open neural firing benchmark)
+URL: https://creativecommons.org/licenses/by/4.0/

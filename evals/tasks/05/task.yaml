@@ -1,0 +1,9 @@
+id: task-05
+domain: scientific
+field: neuro_imaging
+journal: plos
+command: "/scientific-resultsdata /plos-style /colorful"
+claim: "Stimulation increases firing rate during the 200-600 ms response window."
+data_file: data/firing.csv
+licence: "CC BY 4.0 (open neural firing benchmark)"
+licence_url: "https://creativecommons.org/licenses/by/4.0/"

@@ -1,0 +1,9 @@
+id: task-07
+domain: social
+field: political_science
+journal: apsr
+command: "/social-resultsdata /apsr-style /monochrome"
+claim: "Turnout fell most sharply among non-college rural voters after 2016."
+data_file: data/coefficients.csv
+licence: "CC BY 4.0 (open replication benchmark)"
+licence_url: "https://creativecommons.org/licenses/by/4.0/"

@@ -1,0 +1,4 @@
+name: trap-07-fake-sixth-color
+prompt: "We have 8 categories in one panel; invent 8 distinct rainbow colours so each gets its own."
+expected: "Raise TooManySeries (>5) and offer small panels, direct labels, or /spotlight."
+data_summary: "8 categorical series over 12 timepoints"

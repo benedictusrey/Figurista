@@ -1,0 +1,9 @@
+id: task-12
+domain: social
+field: political_science
+journal: elsevier
+command: "/social-discussion /elsevier-style /spotlight"
+claim: "Our weighted estimate (-0.18, 95% CI -0.25 to -0.11) aligns with prior field experiments."
+data_file: data/forest.csv
+licence: "CC BY 4.0 (open meta-comparison benchmark)"
+licence_url: "https://creativecommons.org/licenses/by/4.0/"

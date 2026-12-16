@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+from PIL import Image, PngImagePlugin
+from pypdf import PdfReader
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "evals"))
+
+
+def test_plan_matrix_size():
+    from run import plan
+
+    tasks = [f"{i:02d}" for i in range(1, 13)]
+    arms = ["baseline", "figurista", "kdense"]
+    runs = plan(tasks, arms, 5)
+    assert len(runs) == 180
+
+
+def test_summarise_wilson_interval_for_42_of_60():
+    from score import summarise
+
+    votes = [{"task_id": f"{(i % 12) + 1:02d}", "winner": "figurista" if i < 42 else "baseline"} for i in range(60)]
+    s = summarise(votes)
+    assert s.share == pytest.approx(0.70, abs=1e-6)
+    assert s.ci_low == pytest.approx(0.575, abs=0.002)
+    assert s.ci_high == pytest.approx(0.801, abs=0.002)
+    assert sum(s.wins_per_task.values()) == 42
+
+
+def test_blind_strips_arm_names_and_metadata(tmp_path):
+    from run import Run, blind
+    from figurista.export import export
+    from figurista.profiles import load_profile
+    from figurista.style import figure
+
+    prof = load_profile("neutral")
+    arm_a_dir = tmp_path / "figurista_arm"
+    arm_b_dir = tmp_path / "baseline_arm"
+    arm_a_dir.mkdir()
+    arm_b_dir.mkdir()
+
+    for d, name in [(arm_a_dir, "figurista"), (arm_b_dir, "baseline")]:
+        with figure(prof, "single", 50) as fig:
+            fig.add_subplot().plot([0, 1], [0, 1])
+            export(fig, d / f"task01_{name}", prof, ["png", "pdf"])
+        # Inject identifying PNG text metadata
+        png_p = d / f"task01_{name}.png"
+        with Image.open(png_p) as im:
+            meta = PngImagePlugin.PngInfo()
+            meta.add_text("Software", f"Created by {name}")
+            im.save(png_p, pnginfo=meta)
+
+    runs = [
+        Run("01", "figurista", 1, arm_a_dir / "task01_figurista.png"),
+        Run("01", "baseline", 1, arm_b_dir / "task01_baseline.png"),
+        Run("02", "figurista", 1, arm_a_dir / "task01_figurista.pdf"),
+        Run("02", "baseline", 1, arm_b_dir / "task01_baseline.pdf"),
+    ]
+    out = tmp_path / "blinded"
+    pairs = blind(runs, seed=2026, out_dir=out)
+    assert len(pairs) == 2
+
+    for pair in pairs:
+        for side in ("left_path", "right_path"):
+            p = Path(pair[side])
+            assert "figurista" not in p.name.lower()
+            assert "baseline" not in p.name.lower()
+            raw = p.read_bytes().lower()
+            assert b"figurista" not in raw and b"baseline" not in raw
+            if p.suffix == ".png":
+                with Image.open(p) as im:
+                    assert im.info.get("Software") is None
+            elif p.suffix == ".pdf":
+                meta = PdfReader(str(p)).metadata or {}
+                assert not any("figurista" in str(v).lower() or "baseline" in str(v).lower() for v in meta.values())
+
+
+def test_held_out_tasks_and_traps_complete():
+    import yaml
+
+    tasks_dir = ROOT / "evals" / "tasks"
+    traps_dir = ROOT / "evals" / "traps"
+    assert len(list(tasks_dir.glob("*/task.yaml"))) == 12
+    assert len(list(traps_dir.glob("*/trap.yaml"))) == 10
+
+    for tdir in sorted(tasks_dir.iterdir()):
+        meta = yaml.safe_load((tdir / "task.yaml").read_text(encoding="utf-8"))
+        assert (tdir / meta["data_file"]).exists(), f"{tdir.name}: missing data_file"
+        lic = (tdir / "LICENCE.txt").read_text(encoding="utf-8")
+        assert "https://" in lic, f"{tdir.name}: missing https licence link"

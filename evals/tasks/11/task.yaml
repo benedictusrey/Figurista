@@ -1,0 +1,9 @@
+id: task-11
+domain: social
+field: economics
+journal: plos
+command: "/social-method /plos-style"
+claim: "Record screening retained 48 eligible studies from 612 identified records."
+data_file: data/prisma.csv
+licence: "CC BY 4.0 (PRISMA 2020 open flow)"
+licence_url: "https://creativecommons.org/licenses/by/4.0/"
