@@ -1,22 +1,24 @@
-# Figurista Craft Floor (Anti-Slop + Publication Non-Negotiables)
+# Figurista Craft Floor (Decision Matrix, Spatial Geometry & Anti-Slop)
 
-A compliant figure is not finished until it looks art-directed. These rules bind every figure produced by Figurista.
+A compliant figure is not finished until it looks art-directed and survives peer review at 400% zoom.
 
-## 1. Hard Floor (Zero Waivers)
+## 1. Smart Chart-Selection Matrix (`[S17, S18, S19]`)
 
-- **Zero collisions or clips:** Run `check_figure(fig, profile)` before closing the figure. Any text overlap, tick crash (`M9M10M11`), wall-piercing arrow, or canvas clip is a hard fail.
-- **Zero raw ASCII/code leaks:** Always run labels through `craft.typo(...)` or emit true Unicode / mathtext: `µm`, `µm²`, `$-\mathrm{log}_{10}$`, `$\mathrm{log}_{10}$`, `→`, `×`, ASCII `'` (Arial lacks Unicode `₁₀`, `⁻`, and `′` — use Matplotlib mathtext for log subscripts), and true Unicode minus `−` on axes/annotations. Strip `Probe_` or `df_` prefixes from published axis labels.
-- **Exact journal dimensions & fonts:** Never pass `bbox_inches="tight"`. Use `figurista.style.figure(...)` and `figurista.export.export(...)`. Type 3 fonts and rasterized text in vector files fail immediately.
-- **Honest encodings:** Bars start at zero (`[T]`). Survival curves start at `0.0` unless showing an explicitly marked axis break `[E, S12]`. Never invent noise or fake replicates. Label synthetic data `"Simulated"` inside the figure.
-- **Journal overrides beat visual style:** If a journal forbids gridlines or colored text (`nature`), disable gridlines and use dark `#181c24` direct labels paired with small color swatch dots (`colored_text=False`).
+| Data Shape & Sample (`n`, `k`) | Optimal Visual Form | Paired Panel / Escalation | Hard-Banned Alternative |
+|---|---|---|---|
+| **1 Numeric × `k` Categories** (`n <= 30` or skewed) | `craft.raincloud` (clipped half-KDE + one-sided swarm + summary) | Shared-Y bivariate scatter + `sig_bracket` | Bar + error bar (`mean ± SE` hides $n$, bimodality, skew) `[S2, S17]` |
+| **1 Numeric × `k > 8` Categories** | Sorted horizontal Cleveland dot or ridgeline | Faceted small multiples (sorted, uniform scale) | Overlapping KDE/histograms >4 groups |
+| **Categorical Ranking** | **Sorted** horizontal bar (`y=0`) or lollipop | Split panel if magnitudes span orders | Alphabetical bar, pie/donut, radar, truncated bar `[S17]` |
+| **2 Numeric** (`n <= 500` vs `n > 500`) | Scatter + OLS/95% CI (`n <= 500`); hexbin/density (`n > 500`) | Marginal 1D GridSpec distributions | Unmitigated overplotting or 3D scatter `[S17]` |
+| **Time Series** (`k <= 5` vs `k > 5`) | Direct-labeled lines (`direct_labels` + `regime_band`) (`k <= 5`) | Faceted small multiples + gray background ghost ref (`k > 5`) | Spaghetti >5 lines; legend lookup box; dual arbitrary y-axes `[S18, S19]` |
+| **Clinical Survival / Matrix / Survey** | KM + 95% CI + censoring + `aligned_table` risk; clustered heatmap; diverging Likert (`0%` behind bars + `Net`) | Cohort top track & bold linked gene IDs | Truncated KM; negative Likert `%`; empty `Missing=0%` side panel |
 
-## 2. Reflex Bans (Reject the "Default Matplotlib / AI" Look)
+## 2. Spatial Organization, Alignment & Z-Order Contract (`[S18, S20]`)
 
-1. **No dynamite bars for small/continuous groups (`n <= 30`):** Replace bar+SE with `craft.raincloud` (half-KDE + deterministic beeswarm + white-haloed interval + mean/median diamond).
-2. **No uniform random confetti scatter:** Use deterministic density-sorted beeswarms (`craft.raincloud`) and consistent white or darkened marker strokes (`0.4 pt`) across *every* group—never outline half the groups in black and leave others borderless.
-3. **No detached legend boxes when space permits direct labels:** Use `craft.direct_labels` (OWID 3-segment elbow push-apart) or inline title/row swatches (`S14`, `S16`).
-4. **No duplicate shared axes or empty >15% gutters:** Share Y or X axes (`sharey=True` / `sharex=True`), drop repeated tick labels on interior panels, and reserve whitespace intentionally.
-5. **No "everything loud at once":** Keep 80% of marks muted (`#7c848e` or `alpha=0.22`), highlight the focal series/bar/region, and bold only focal tick labels (`S9`, `S13`).
-6. **No ungrouped heatmaps or silent clinical plots:** Cluster or sort heatmap rows/columns by biological/policy block with a top cohort color track (`S10`); clinical KM curves include 95% CI bands, censoring ticks, log-rank *P*, and an aligned `Number at risk` table (`S12`).
-7. **No wall-piercing or bloated diagram boxes:** Always build flowcharts and graphical abstracts with `craft.flow_box` + `craft.flow_arrow` (`pad=0.0`, `shrinkA=0, shrinkB=0`), left phase rails, asymmetric box weights, and live visual proof strips (`S12`, `S16`).
-8. **No empty "Missing = 0%" side panels:** If missingness is `0%`, drop the empty axes and record `"Missing / Don't know: 0%"` cleanly in the footer.
+- **Strict Z-order stack (`figurista.style`):** `Z_BAND (0.0)` bands/zebra -> `Z_GRID (0.5)` perpendicular major grids -> spines/ticks -> `Z_REF (1.5)` `ref_line` clipped strictly to data/spine bounds -> `Z_CI (2.0)` ribbons/KDE fills -> `Z_DATA (3.0)` bars/lines/points -> `Z_SUMMARY (4.5)` intervals/diamonds -> `Z_LABEL (6.0)` `halo_text` / `place_callouts` / `direct_labels` -> `Z_INSET (7.0)`.
+- **No Tipp-Ex stickers:** On tinted ground or bands, draw labels with `craft.halo_text(...)` (`patheffects.withStroke`) matching local facecolor — never opaque `#FFFFFF` rectangles.
+- **No floating ticks or clipped curves:** Use `craft.range_frame(..., clip_ticks=True)` and `craft.ref_line(...)` so ticks and reference lines NEVER float past trimmed spines; use matched marker glyphs (`●`/`■`/`▲`) in `direct_labels(..., markers=...)` and `place_callouts`.
+- **No rotated short ticks or ragged tables:** Keep x-ticks horizontal (`0°`) unless genuinely long/dense; align numeric tables via `craft.aligned_table` (decimal/right-aligned numbers, uniform precision, exact span-matched zebra stripes).
+- **Consistent multi-panel rhythm:** Put colorbars and marginals in dedicated `GridSpec` tracks (equal top/bottom heights); snap panel letters cleanly with `craft.align_panel_labels(fig, axes, prof)`.
+- **Typography & scale floors:** Always check `check_figure(fig, prof)`. Never pass `bbox_inches="tight"`. Use mathtext `$-\mathrm{log}_{10}$` with parent size `>= profile.text_pt[0] / 0.7` (`>= 7.5 pt` Nature, `>= 8.8 pt` PNAS) so subscripts pass `text.min`; Arial lacks Unicode `₁₀`, `⁻`, `′` (use mathtext + ASCII `'`).
+- **Journal overrides & honesty:** `nature` bans gridlines and colored text (`colored_text=False` + swatch dots). Keep `Simulated` / `Illustrative` visible inside non-empirical figures; state exact `n`, uncertainty type, and excluded rows.

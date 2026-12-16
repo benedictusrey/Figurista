@@ -4,15 +4,15 @@ Covers regression coefficient plots, DiD event studies, diverging Likert surveys
 
 ## Design Directives
 
-- **Coefficient / Forest plots:** Separate categorical factor blocks (e.g., `Region, vs. Africa`) from continuous covariates (`$\mathrm{log}_{10}$ GDP/cap, +1 SD`) with a subtle hairline divider, avoid repeating `(vs. Ref)` on every row, layer 90% (thick) and 95% (thin) intervals around white-haloed markers, include an aligned right-hand tabular `β (95% CI)` column, and explicitly name weights, SE clustering, omitted reference baseline, and `n` (`[R, J4, J10]`).
-- **DiD & RD event studies:** Shade the post-treatment regime with `craft.regime_band`, display every integer event-time tick cleanly, break the trajectory line across `t = −0.5`, highlight post-period estimates via `spotlight`, and mark synthetic datasets visibly `"Simulated"`.
-- **Diverging Likert & survey bars:** Use **absolute percentage labels** (`60% … 0% … 60%`) — never negative percent ticks — place direct percentages inside/beside segments, add directional headers (`← Too little | About right | Too much →`), state the exact survey question, and fold `0%` Don't Know/Missingness into the footer (`[T, S13]`).
+- **Coefficient / Forest plots:** Separate categorical factor blocks (e.g., `Region intercepts vs. Africa`) from continuous covariates with a crisp divider and section label, avoid repeating `(vs. Ref)` on every row, layer 90% (thick) and 95% (thin) intervals with **matched marker & right-column bolding**, align a decimal-consistent `β (95% CI)` column (`aligned_table`) linked by subtle horizontal dotted row guides, include an inline `━━ 90% ── 95%` key, clip `x = 0` via `ref_line`, and name weights, clustering, reference, and `n` (`[R, J4, J10, S19]`).
+- **DiD & RD event studies:** Shade the post-treatment regime with `craft.regime_band` within x-limits, anchor `Mean post ATT` onto a matching dashed `ref_line`, keep x-ticks horizontal (`0°`), display `Pre-reform` vs `Post-reform` cleanly, state whether `t = 0` clears `90%` vs `95%` CI accurately in the headline, and mark synthetic panels `"Simulated"`.
+- **Diverging Likert & survey bars:** Render the `0%` dotted rule at `Z_BAND` *behind* horizontal bars (`Z_DATA`) so zero dots cross numbers, drop detached empty left y-spines, use absolute `%` ticks (`60% … 0% … 60%`), verify `"Majority"` wording against actual values (`<50%` = plurality!), add a right-hand `Net (pp)` column, and fold `0%` Missingness + rounding note cleanly into `source_footer` (`[T, S13, S17]`).
 - **APSR & strict monochrome:** Render in `monochrome` look (`ΔL* >= 15`) and always write `<stem>.alt-text.md` reflecting *exact dynamically computed* estimates BEFORE `check()` (`[R, J10]`).
 
 ## Idiom: Editorial Event Study & Grayscale Coefficient Column
 
 ```python
-from figurista.craft import editorial_header, regime_band, source_footer, typo
+from figurista.craft import editorial_header, inline_top_unit, range_frame, ref_line, regime_band, source_footer, typo
 from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure
@@ -21,13 +21,14 @@ from figurista.style import figure
 
 prof = load_profile("neutral")
 inks = pick(2, "spotlight")
-with figure(prof, "double", 82, look="spotlight", mode="editorial") as fig:
+with figure(prof, "double", 76, look="spotlight", mode="editorial") as fig:
     ax = fig.add_subplot()
-    regime_band(ax, -0.5, 5.4, label=typo("Post-reform ->"), color=inks[0].fill)
-    ax.axhline(0, color="#3a414d", lw=0.8, ls="--")
-    # Plot clustered 95% + 90% CIs without chunky caps, white-haloed point estimates
-    editorial_header(fig, "Event-time treatment effect on outcome", "Simulated panel · unit-clustered 90% & 95% CI · Ref: t = −1", accent=inks[0].fill)
-    source_footer(fig, "Simulated dataset for illustration · Zero baseline marks untreated reference period.")
+    regime_band(ax, -0.5, 5.2, label=typo("Post-reform ->"), color=inks[0].fill)
+    ref_line(ax, 0.0, axis="y", span=(-5.0, 5.0))
+    # Plot clustered 90%/95% CIs + mean ATT ref_line + inline_top_unit(ax, "a.u.")
+    range_frame(ax, (-5.0, 5.0), "auto")
+    editorial_header(fig, "Post-reform treatment effect turns positive from t = +1", "Simulated panel · unit-clustered 90% & 95% CI · Ref: t = −1", accent=inks[0].fill)
+    source_footer(fig, "Simulated dataset for illustration · Dashed zero line marks untreated baseline.")
     extra = check_figure(fig, prof)
 ```
 

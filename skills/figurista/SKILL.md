@@ -5,28 +5,34 @@ description: Use when turning scientific or social-science data into publication
 
 # Figurista
 
-Design and verify publication-grade scientific and social-science figures with zero chartjunk, zero collisions, and deterministic Python code.
+Design and verify publication-grade scientific and social-science figures with zero chartjunk, zero collisions, zero false claims, and deterministic Python code.
 
 ## Modes, Journals, and Actions
 
-- **Journals** (in `core/figurista/profiles/`): `nature`, `nature-extended`, `nathumbehav`, `science`, `pnas`, `elsevier`, `plos`, `apsr`, `neutral`. Never guess unverified journals (`load_profile` refuses cleanly).
-- **Visual Modes**: `journal` (Nature/Science/eLife precision), `editorial` (Economist/OWID/Pudding declarative header + regime bands + direct callouts), `spotlight` (focal series in primary ink, context in stepped slate), `monochrome` (high-contrast grayscale).
-- **Actions**: `draft` (default: full build + preflight + visual critic), `critique` / `polish` (visual defect repair), `bolder` (upgrade weak visual hierarchy via focal spotlight or raincloud/triptych framing), `abstract` (graphical abstract / PRISMA / CONSORT diagram), `check` / `match` (CLI preflight via [scripts/figurista_cli.py](./scripts/figurista_cli.py)).
+- **Journals** (`core/figurista/profiles/`): `nature`, `nature-extended`, `nathumbehav`, `science`, `pnas`, `elsevier`, `plos`, `apsr`, `neutral`. Never guess unverified journals (`load_profile` refuses cleanly).
+- **Visual Styles (`look` × `mode`):**
+  - `look` selects palette/encoding: `journal` (`FIVE` max-5 CVD+gray), `editorial` (rich newsroom inks), `spotlight` (focal series + muted slate context), `monochrome` (high-contrast grayscale).
+  - `mode` selects framing: `journal` (white ground, crisp minimal L-spines) vs. `editorial` (cream paper + faint y-gridlines where allowed, plus `editorial_header` / `source_footer`).
+- **Actions**: `draft` (default full build + preflight + critic), `critique` / `polish` (repair overlaps, stacking, alignment, dead space), `bolder` (focal spotlight + raincloud/triptych framing), `abstract` (PRISMA/CONSORT or graphical abstract), `advise` / `check` / `match` ([scripts/figurista_cli.py](./scripts/figurista_cli.py)).
 
 ## Workflow (Follow Every Step in Order)
 
-1. **Inspect data read-only.** Check sample sizes (`n`), missing counts, repeated observations per participant, and PII before plotting. If unit of `n` is ambiguous or data contradicts the claim, stop and ask one focused question.
-2. **State the claim & pick the playbook.** Write `figure-brief.yaml` (claim, comparison, unit of `n`, uncertainty type, missingness, journal, width slot). Load the matching playbook:
+1. **Inspect data & get a blueprint first (read-only).** Run:
+   ```bash
+   python ./scripts/figurista_cli.py advise <data.csv> --journal <name> --claim "<finding>"
+   ```
+   Check per-group `n`, repeated unit IDs, skewness, missing counts, and PII before plotting. If unit of `n` is ambiguous or data contradicts the claim, stop and ask one focused question.
+2. **Write `figure-brief.yaml` & load the playbook.** Record claim, comparison, unit of `n`, uncertainty metric, missingness, `journal`, `look`, `mode`, and `width`. Open the matching playbook:
    - Distributions, time series, clinical survival -> [scientific-distributions-trends.md](./recipes/scientific-distributions-trends.md)
    - Omics, heatmaps, microscopy, multi-view triptychs -> [scientific-omics-imaging.md](./recipes/scientific-omics-imaging.md)
    - Coefficients, DiD event studies, Likert, maps, surveys -> [social-inference-surveys.md](./recipes/social-inference-surveys.md)
    - PRISMA/CONSORT flowcharts & graphical abstracts -> [diagrams-abstracts.md](./recipes/diagrams-abstracts.md)
-3. **Read the non-negotiables.** Apply [craft-floor.md](./references/craft-floor.md), [visual-modes.md](./references/visual-modes.md), and [integrity.md](./references/integrity.md). Never generate AI images, never use `bbox_inches="tight"`, and obey journal overrides (`nature` forbids gridlines and colored text; `apsr` requires grayscale and `<stem>.alt-text.md`).
-4. **Build in deterministic code.** Use `figurista.style.figure`, `figurista.palette.pick`, `figurista.craft` (`raincloud`, `direct_labels`, `callout_label`, `regime_band`, `sig_bracket`, `flow_box`, `flow_arrow`, `typo`, `range_frame`, `inline_top_unit`, `editorial_header`, `source_footer`), and `figurista.export.export`.
-5. **Run mechanical preflight.** Call `figurista.preflight.check_figure(fig, profile)` before closing the figure (catches text/tick overlaps and ASCII leaks like `um2` or `-log10`), export, write `<stem>.alt-text.md` if required, then run:
+3. **Read the non-negotiables.** Apply [craft-floor.md](./references/craft-floor.md), [visual-modes.md](./references/visual-modes.md), and [integrity.md](./references/integrity.md). Never generate AI images, never use `bbox_inches="tight"`, and obey journal overrides (`nature` forbids gridlines and colored text; `apsr` requires grayscale + `<stem>.alt-text.md`).
+4. **Build in deterministic code.** Compose using `figurista.style` (`figure`, `Z_BAND`..`Z_INSET`), `figurista.palette` (`pick`, `simulate_hex`), `figurista.craft` (`raincloud`, `direct_labels(..., auto_xlim=True)`, `place_callouts`, `align_panel_labels`, `aligned_table`, `ref_line`, `halo_text`, `regime_band`, `sig_bracket`, `flow_box`, `flow_arrow`, `typo`, `range_frame`, `inline_top_unit`, `editorial_header`, `source_footer`), and `figurista.export.export`.
+5. **Run full mechanical & visual-coherence preflight.** Call `figurista.preflight.check_figure(fig, profile)` before closing the figure (enforces journal font floors/forbids plus overlaps, clips, detached ticks, data/box occlusion, alignment drift, dead axes, and ASCII leaks). Export, write `<stem>.alt-text.md` if required, then run:
    ```bash
    python ./scripts/figurista_cli.py check <file> --journal <name> --width <slot>
    ```
-   Resolve every `FAIL` before visual review.
-6. **Run fresh-context visual critic.** Build the 3-view proof (`Original | Grayscale | Deuteranopia`) via `figurista.craft.contact_sheet(png_path, out_path)` (takes a rendered `.png`, not `.pdf`) and inspect using [review-figure.md](./references/review-figure.md) (dispatch a fresh read-only subagent on harnesses that support it, see [harnesses.md](./references/harnesses.md)). Fix every real defect in one pass and re-verify.
+   Resolve every `FAIL` (and clear any avoidable warnings) before visual review.
+6. **Run fresh-context 4-Point Peer-Reviewer Critique.** Build the 3-view proof (`Original | Grayscale | Deuteranopia`) via `figurista.craft.contact_sheet(png_path, out_path)` (takes a rendered `.png`, not `.pdf`) and inspect using [review-figure.md](./references/review-figure.md) (dispatch a fresh read-only critic on supported harnesses; see [harnesses.md](./references/harnesses.md)). Fix every overlap, z-order/stacking flaw, alignment/blank-space issue, or claim-vs-data mismatch in one pass and re-verify.
 7. **Deliver the reproducible bundle.** Ship exported vector/raster files, standalone `.py` script, `figure-brief.yaml`, `<stem>.passport.md` (`write_passport(stem, brief, profile, data, script, ai_tool=...)`), legend/alt-text draft, and passing preflight report.

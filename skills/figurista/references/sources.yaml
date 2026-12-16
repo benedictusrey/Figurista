@@ -118,3 +118,19 @@ S16:
   title: "Information is Beautiful / Zoonotic Web: bipartite Bezier glyph networks"
   url: "https://vis.csh.ac.at/zoonotic-web/"
   read_on: "2026-12-16"
+S17:
+  title: "From Data to Viz: data-structure decision tree and visualization caveats"
+  url: "https://www.data-to-viz.com/"
+  read_on: "2026-12-16"
+S18:
+  title: "Claus Wilke: Fundamentals of Data Visualization (Multi-panel & Title/Caption grammar)"
+  url: "https://clauswilke.com/dataviz/multi-panel-figures.html"
+  read_on: "2026-12-16"
+S19:
+  title: "Datawrapper: Data vis do's and don'ts (Direct labels, hierarchy & small multiples)"
+  url: "https://www.datawrapper.de/blog/category/datavis-dos-and-donts"
+  read_on: "2026-12-16"
+S20:
+  title: "Nicolas P. Rougier: Scientific Visualization — Python + Matplotlib (GridSpec & z-order)"
+  url: "https://github.com/rougier/scientific-visualization-book"
+  read_on: "2026-12-16"

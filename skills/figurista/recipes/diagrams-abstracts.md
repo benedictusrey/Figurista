@@ -35,4 +35,4 @@ with figure(prof, "double", 88, look="journal") as fig:
 
 - Letting `FancyBboxPatch` pad inflate box walls past arrow endpoints so every arrow stabs through borders (`[T]`).
 - Building graphical abstracts out of giant solid boxes full of centered boilerplate instead of showing actual data, dimension proofs, and CVD strips (`[S12]`).
-- Using raw ASCII `->` or `x` instead of `craft.typo` Unicode `→` and `×`, or exceeding Elsevier GA pixel floors (`[R, J8]`).
+- Using raw ASCII `->` or `x` instead of `craft.typo` Unicode `→` and `×`, or falling below Elsevier GA pixel floors (`[R, J8]`).

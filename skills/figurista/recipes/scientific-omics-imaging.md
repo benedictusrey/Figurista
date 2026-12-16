@@ -4,33 +4,34 @@ Covers volcano plots, clustered differential expression heatmaps, quantitative m
 
 ## Design Directives
 
-- **Volcano + Heatmap pairing:** Group columns strictly by biological cohort (`Leukemia` | white split | `Melanoma`) with a top cohort color track bar (`S10`), split rows cleanly into Up/Down blocks, keep rotated x-ticks well spaced, and pair a crisp colorbar matching the heatmap height.
-- **Volcano typography & callouts:** Always format `$-\mathrm{log}_{10}(\mathrm{FDR})$` via Matplotlib mathtext (never `-log10` or Arial-missing `₁₀`), strip `Probe_` code prefixes unless accession-required, label dashed cutoff thresholds (`FDR = 0.05`, `|Δ| = 1`), and connect repelled top-hit labels with crisp `0.5 pt` leaders (`craft.callout_label`).
-- **Microscopy + quantification:** Pair micrographs with a calibrated scale bar (`µm`), matched colorbar for pixel intensity (`S11`), segmented object contour (`µm²`), and explicit `A → A'` cross-section markers linked to a grounded (`y = 0`) profile plot.
+- **Volcano + Heatmap pairing:** Group columns strictly by biological cohort (`Leukemia` | white split | `Melanoma`) with a top cohort color track bar (`S10`), split rows into Up/Down blocks with a clean gap, keep 2-char column labels (`L1`, `M1`) unrotated at `0°`, match colorbar top/bottom to the heatmap via GridSpec, and **bold + color-dot** the volcano-called probe IDs on the heatmap y-axis so panels converse (`[S18, S20]`).
+- **Volcano typography & callouts:** Format `$-\mathrm{log}_{10}(\mathrm{FDR})$` with `fontsize >= 1.5 * text_min` so subscripts pass `text.min`; place count strips clear of dots; draw cutoffs strictly within plot limits via `craft.ref_line`; route extreme probe hits cleanly via `craft.place_callouts`.
+- **Microscopy + quantification:** Crop tightly around the segmented cell centroid so it fills the frame (avoiding >70% empty background noise), pair a calibrated scale bar (`µm`), GridSpec height-matched intensity colorbar (`S11`), `A → A'` transect, grounded (`y = 0`) profile plot + background `ref_line`, and optical annotations (`place_callouts`) bridging the panel colormap.
 - **Matrix diagonals & networks:** Mask identity diagonals in distinct charcoal (`#2B2B2B`) outside the sequential colormap (`S11`), or link bipartite categories via curved cubic-Bezier paths (`S16`).
 
 ## Idiom: Grouped Heatmap Track + Grounded Micrograph Profile
 
 ```python
-from figurista.craft import callout_label, range_frame, typo
+from figurista.craft import align_panel_labels, place_callouts, range_frame, ref_line, typo
 from figurista.preflight import check_figure
 from figurista.profiles import load_profile
-from figurista.style import figure, panel_label
+from figurista.style import figure
 
 prof = load_profile("plos")
 with figure(prof, "double", 88, look="journal") as fig:
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.05, 1.25], wspace=0.22)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.0, 0.05, 1.3], wspace=0.26)
     ax_img = fig.add_subplot(gs[0])
+    cax = fig.add_subplot(gs[1])
     im = ax_img.imshow(cell_qpi, cmap="viridis", extent=[0, width_um, 0, height_um])
-    fig.colorbar(im, ax=ax_img, fraction=0.046, pad=0.04, label="Phase intensity (8-bit)")
-    ax_prof = fig.add_subplot(gs[1])
+    fig.colorbar(im, cax=cax, label="Phase intensity (8-bit)")
+    ax_prof = fig.add_subplot(gs[2])
     ax_prof.fill_between(dist_um, 0.0, profile_vals, color="#5c0d43", alpha=0.14)
     ax_prof.plot(dist_um, profile_vals, color="#5c0d43", lw=1.6)
+    ref_line(ax_prof, bg_level, axis="y", span=(0.0, float(dist_um.max())))
     ax_prof.set_xlabel(typo("Lateral distance A -> A' (um)"))
-    callout_label(ax_prof, peak_x, peak_y, typo("Area: 134.5 um2"), dx_pt=-36, dy_pt=12)
+    place_callouts(ax_prof, [(peak_x, peak_y, typo("Peak / 134.5 um2"), "#5c0d43")], fontsize=8.0)
     range_frame(ax_prof, (0, float(dist_um.max())), (0, float(profile_vals.max()) * 1.15))
-    panel_label(ax_img, 0, prof)
-    panel_label(ax_prof, 1, prof)
+    align_panel_labels(fig, [ax_img, ax_prof], prof)
     extra = check_figure(fig, prof)
 ```
 
