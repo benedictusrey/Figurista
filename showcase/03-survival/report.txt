@@ -1,7 +1,7 @@
 Figurista preflight: PASS | file=after.pdf | journal=elsevier | width=double
   [OK     ] format.accepted: Format 'pdf' accepted. (measured=pdf, required=['eps', 'pdf', 'tiff', 'jpg'])
   [OK     ] size.width: Width within tolerance. (measured=190.0, required=190.0)
-  [NO-RULE] size.height: No max height rule for elsevier. (measured=98.00000000001721, required=None)
+  [NO-RULE] size.height: No max height rule for elsevier. (measured=89.99999999999277, required=None)
   [OK     ] text.editable: Editable text present. (measured=True, required=True)
   [OK     ] font.type3: No Type 3 fonts. (measured=False, required=False)
   [OK     ] font.family: Font families match profile. (measured=['arial', 'arial'], required=['Arial', 'Helvetica', 'Times New Roman', 'Symbol'])

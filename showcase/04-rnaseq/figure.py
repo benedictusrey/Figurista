@@ -56,7 +56,16 @@ def main(out_dir: Path) -> None:
         ax1.axhline(fdr_y, color="#8d96a0", linestyle="--", linewidth=0.65)
         ax1.axvline(1.0, color="#8d96a0", linestyle="--", linewidth=0.65)
         ax1.axvline(-1.0, color="#8d96a0", linestyle="--", linewidth=0.65)
-        ax1.text(3.9, fdr_y + 0.14, "FDR = 0.05", fontsize=6.0, color=INK_MUTED, ha="right", va="bottom")
+        ax1.text(
+            0.0,
+            fdr_y + 0.14,
+            "FDR = 0.05",
+            fontsize=6.0,
+            color=INK_MUTED,
+            ha="center",
+            va="bottom",
+            bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.6},
+        )
 
         ax1.text(0.03, 0.97, f"\u2190 Down ({int(down.sum())})", transform=ax1.transAxes, color=inks[2].stroke, fontsize=6.5, fontweight="bold", va="top", ha="left")
         ax1.text(0.97, 0.97, f"Up ({int(up.sum())}) \u2192", transform=ax1.transAxes, color=inks[0].stroke, fontsize=6.5, fontweight="bold", va="top", ha="right")
@@ -67,23 +76,28 @@ def main(out_dir: Path) -> None:
         top_sig = de.assign(nl=-np.log10(np.clip(de["padj"], 1e-12, 1.0))).nlargest(2, "nl")
         top_down = de[down].nsmallest(1, "log2fc")
         pick_rows = pd.concat([top_up, top_sig, top_down]).drop_duplicates(subset=["gene"])
-        offsets = [(-22, 8), (16, -12), (-20, -10), (14, 10), (18, 10)]
+        offsets_by_gene = {
+            "Probe_4354": (10, -10),
+            "Probe_4244": (10, 12),
+            "Probe_5872": (-24, 10),
+            "Probe_5868": (8, -18),
+            "Probe_2080": (20, 0),
+        }
         for idx_hit, (_, r) in enumerate(pick_rows.iterrows()):
             yv = -np.log10(max(float(r["padj"]), 1e-12))
             xv = float(r["log2fc"])
-            lbl = str(r["gene"]).replace("Probe_", "ID ")
-            dx, dy = offsets[idx_hit % len(offsets)]
-            if xv < 0 and dx < 0:
-                dx = abs(dx)
-            elif xv > 2.2 and dx > 0:
-                dx = -abs(dx)
+            gene_id = str(r["gene"])
+            lbl = gene_id.replace("Probe_", "ID ")
+            dx, dy = offsets_by_gene.get(gene_id, (18 if xv < 0 else -22, 10 if idx_hit % 2 == 0 else -10))
             callout_label(ax1, xv, yv, lbl, dx, dy, color=INK_PRIMARY, fontsize=6.0)
 
-        ax1.set_xlim(-3.2, 4.2)
-        ax1.set_ylim(-0.15, float(neg_log10.max()) * 1.15)
+        ax1.set_xticks([-6, -4, -2, 0, 2, 4, 6])
+        ax1.set_yticks([0, 1, 2, 3, 4, 5, 6])
+        ax1.set_xlim(-6.4, 7.4)
+        ax1.set_ylim(-0.2, float(neg_log10.max()) * 1.15)
         ax1.set_xlabel("Mean diff. (Melanoma \u2212 Leukemia)")
         ax1.set_ylabel(r"$-\mathrm{log}_{10}(\mathrm{FDR})$", fontsize=8.8)
-        range_frame(ax1, (-3.0, 4.0), (0.0, float(np.ceil(neg_log10.max()))))
+        range_frame(ax1, (-6.0, 6.0), (0.0, float(np.ceil(neg_log10.max()))))
         panel_label(ax1, 0, prof, x_pt=-22.0, y_pt=4.0)
 
         # Panel b: grouped strictly by sample cohort (Leukemia then Melanoma) and up/down block

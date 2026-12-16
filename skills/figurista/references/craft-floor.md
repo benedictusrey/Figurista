@@ -5,7 +5,7 @@ A compliant figure is not finished until it looks art-directed. These rules bind
 ## 1. Hard Floor (Zero Waivers)
 
 - **Zero collisions or clips:** Run `check_figure(fig, profile)` before closing the figure. Any text overlap, tick crash (`M9M10M11`), wall-piercing arrow, or canvas clip is a hard fail.
-- **Zero raw ASCII/code leaks:** Always run labels through `craft.typo(...)` or emit true Unicode: `µm`, `µm²`, `−log₁₀`, `log₁₀`, `→`, `×`, and true Unicode minus `−` on axes/annotations. Strip `Probe_` or `df_` prefixes from published axis labels.
+- **Zero raw ASCII/code leaks:** Always run labels through `craft.typo(...)` or emit true Unicode / mathtext: `µm`, `µm²`, `$-\mathrm{log}_{10}$`, `$\mathrm{log}_{10}$`, `→`, `×`, ASCII `'` (Arial lacks Unicode `₁₀`, `⁻`, and `′` — use Matplotlib mathtext for log subscripts), and true Unicode minus `−` on axes/annotations. Strip `Probe_` or `df_` prefixes from published axis labels.
 - **Exact journal dimensions & fonts:** Never pass `bbox_inches="tight"`. Use `figurista.style.figure(...)` and `figurista.export.export(...)`. Type 3 fonts and rasterized text in vector files fail immediately.
 - **Honest encodings:** Bars start at zero (`[T]`). Survival curves start at `0.0` unless showing an explicitly marked axis break `[E, S12]`. Never invent noise or fake replicates. Label synthetic data `"Simulated"` inside the figure.
 - **Journal overrides beat visual style:** If a journal forbids gridlines or colored text (`nature`), disable gridlines and use dark `#181c24` direct labels paired with small color swatch dots (`colored_text=False`).

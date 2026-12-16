@@ -47,6 +47,8 @@ def main(out_dir: Path) -> None:
         ax1.set_ylim(35, 86)
         ax1.set_xlim(1950, 2027)
         entries = []
+        line_styles = {"Africa": "-", "Asia": "-", "Americas": "-.", "Europe": "--", "Oceania": ":"}
+        markers = {"Africa": "s", "Asia": "o", "Americas": "v", "Europe": "^", "Oceania": "D"}
         for idx, c in enumerate(conts):
             sub = reg[reg["continent"] == c]
             ink = col_map[c]
@@ -55,12 +57,19 @@ def main(out_dir: Path) -> None:
                 sub["year"],
                 sub["lifeExp"],
                 color=ink.stroke,
-                linewidth=1.9 if is_hi else 1.25,
-                alpha=0.95 if is_hi else 0.78,
+                linestyle=line_styles[c],
+                linewidth=1.95 if is_hi else 1.25,
+                alpha=0.95 if is_hi else 0.80,
+                marker=markers[c],
+                markevery=3,
+                markersize=3.2 if is_hi else 2.6,
+                markerfacecolor=ink.fill,
+                markeredgecolor="white",
+                markeredgewidth=0.45,
                 zorder=4 if is_hi else 3,
             )
             y_end = float(sub["lifeExp"].iloc[-1])
-            ax1.scatter([2007], [y_end], color=ink.fill, edgecolor="white", lw=0.6, s=22, zorder=5)
+            ax1.scatter([2007], [y_end], color=ink.fill, edgecolor="white", marker=markers[c], lw=0.6, s=22, zorder=5)
             entries.append((y_end, f"{c} {y_end:.1f}", ink.stroke))
 
         direct_labels(ax1, 2007.2, entries, min_sep=3.8, x_pad_frac=0.03, fontsize=6.5, fontweight="bold", colored_text=True)
@@ -69,11 +78,11 @@ def main(out_dir: Path) -> None:
         asia_2007 = float(reg.loc[(reg["continent"] == "Asia") & (reg["year"] == 2007), "lifeExp"].iloc[0])
         callout_label(
             ax1,
-            1977,
-            float(reg.loc[(reg["continent"] == "Asia") & (reg["year"] == 1977), "lifeExp"].iloc[0]),
+            1982,
+            float(reg.loc[(reg["continent"] == "Asia") & (reg["year"] == 1982), "lifeExp"].iloc[0]),
             f"Asia +{asia_2007 - asia_1952:.0f} yr surge",
-            -28,
-            12,
+            10,
+            -13,
             color=col_map["Asia"].stroke,
             fontsize=6.2,
             fontweight="bold",

@@ -45,16 +45,16 @@ def main(out_dir: Path) -> None:
     with figure(prof, "double", 96, look="journal") as fig:
         ax = fig.add_subplot()
         ax.set_xlim(0, 12)
-        ax.set_ylim(0, 8.2)
+        ax.set_ylim(0, 8.3)
         ax.axis("off")
 
         # Vertical left PRISMA 2020 phase rail
         phases = [
-            (6.05, 1.85, "IDENTIFICATION", "#e8eef5", INK_PRIMARY),
-            (2.25, 3.55, "SCREENING", "#eef2f6", INK_PRIMARY),
-            (0.30, 1.65, "INCLUDED", accent, "white"),
+            (5.95, 2.05, "IDENTIFICATION", "#e8eef5", INK_PRIMARY, 6.4),
+            (2.25, 3.50, "SCREENING", "#eef2f6", INK_PRIMARY, 7.6),
+            (0.30, 1.65, "INCLUDED", accent, "white", 7.6),
         ]
-        for y0, h, lbl, bg, tc in phases:
+        for y0, h, lbl, bg, tc, pt in phases:
             ax.add_patch(
                 FancyBboxPatch(
                     (0.15, y0),
@@ -66,7 +66,7 @@ def main(out_dir: Path) -> None:
                     zorder=2,
                 )
             )
-            ax.text(0.57, y0 + h / 2, lbl, rotation=90, ha="center", va="center", fontsize=8.0, fontweight="bold", color=tc, zorder=3)
+            ax.text(0.57, y0 + h / 2, lbl, rotation=90, ha="center", va="center", fontsize=pt, fontweight="bold", color=tc, zorder=3)
 
         # Primary flow spine (left column centered at x=4.05, width=4.8)
         b_id = flow_box(ax, 4.05, 7.0, 4.8, 1.35, "Records identified (OpenAlex OA)", f"n = {n_id:,} candidate papers", facecolor="#ffffff", edgecolor="#3a414d", accent=accent, title_pt=8.4, body_pt=8.0)

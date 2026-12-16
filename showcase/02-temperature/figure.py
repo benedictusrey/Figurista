@@ -77,7 +77,10 @@ def main(out_dir: Path) -> None:
             fontweight="bold",
         )
         ax_hero.text(last_yr + 2.5, last_val, f"{last_yr}\n+{last_val:.2f} \u00b0C", color=inks[0].fill, fontsize=6.2, fontweight="bold", va="center", ha="left")
-        ax_hero.set_xlim(1878, last_yr + 15)
+        xticks_t = [1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020]
+        ax_hero.set_xticks(xticks_t)
+        ax_hero.set_yticks([-0.5, 0.0, 0.5, 1.0, 1.5])
+        ax_hero.set_xlim(1878, last_yr + 16)
         ax_hero.set_ylim(-0.62, 1.58)
         ax_hero.set_ylabel("Temp. anomaly (\u00b0C vs. 1951\u201380)")
         range_frame(ax_hero, (1880.0, float(last_yr)), (-0.6, 1.5))
@@ -98,6 +101,8 @@ def main(out_dir: Path) -> None:
             y_last = float(df_h["J-D"].iloc[-1])
             ax.scatter([last_yr], [y_last], color=col_h, edgecolor="white", linewidth=0.5, s=18, zorder=6)
             ax.text(last_yr + 2.0, y_last, f"+{y_last:.2f} \u00b0C", color=col_h, fontsize=6.0, fontweight="bold", va="center", ha="left")
+            ax.set_xticks(xticks_t)
+            ax.set_yticks([-0.5, 0.0, 0.5, 1.0, 1.5])
             ax.set_xlim(1878, last_yr + 16)
             ax.set_ylim(-0.72, 1.88)
             ax.set_title(title_h, fontsize=7.5, fontweight="bold", loc="left", pad=4)

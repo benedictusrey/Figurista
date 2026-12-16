@@ -27,12 +27,12 @@ with figure(prof, "double", 74, look="journal") as fig:
     ax2 = fig.add_subplot(gs[1], sharey=ax1)
     raincloud(ax1, groups, [0, 1, 2], inks)
     sig_bracket(ax1, 0, 2, y_top, "P < 1e-4")
-    # ax2: bivariate scatter + OLS trend + direct_labels(..., colored_text=False)
+    # ax2: scatter + OLS trend + direct_labels(ax2, x_end, [(y, label, ink.stroke), ...], colored_text=False)
     ax2.tick_params(labelleft=False)
     panel_label(ax1, 0, prof)
     panel_label(ax2, 1, prof)
     extra = check_figure(fig, prof)
-    [pdf] = export(fig, out_dir / "fig1", prof, ["pdf", "png"])
+    [pdf, png] = export(fig, out_dir / "fig1", prof, ["pdf", "png"])
 rep = check(pdf, prof, width="double", colors=[i.fill for i in inks], extra_findings=extra)
 ```
 

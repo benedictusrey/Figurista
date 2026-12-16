@@ -5,8 +5,8 @@ Covers volcano plots, clustered differential expression heatmaps, quantitative m
 ## Design Directives
 
 - **Volcano + Heatmap pairing:** Group columns strictly by biological cohort (`Leukemia` | white split | `Melanoma`) with a top cohort color track bar (`S10`), split rows cleanly into Up/Down blocks, keep rotated x-ticks well spaced, and pair a crisp colorbar matching the heatmap height.
-- **Volcano typography & callouts:** Always format `−log₁₀(FDR)` via Unicode (never `-log10`), strip `Probe_` code prefixes unless accession-required, label dashed cutoff thresholds (`FDR = 0.05`, `|Δ| = 1`), and connect repelled top-hit labels with crisp `0.5 pt` leaders (`craft.callout_label`).
-- **Microscopy + quantification:** Pair micrographs with a calibrated scale bar (`µm`), matched colorbar for pixel intensity (`S11`), segmented object contour (`µm²`), and explicit `A → A′` cross-section markers linked to a grounded (`y = 0`) profile plot.
+- **Volcano typography & callouts:** Always format `$-\mathrm{log}_{10}(\mathrm{FDR})$` via Matplotlib mathtext (never `-log10` or Arial-missing `₁₀`), strip `Probe_` code prefixes unless accession-required, label dashed cutoff thresholds (`FDR = 0.05`, `|Δ| = 1`), and connect repelled top-hit labels with crisp `0.5 pt` leaders (`craft.callout_label`).
+- **Microscopy + quantification:** Pair micrographs with a calibrated scale bar (`µm`), matched colorbar for pixel intensity (`S11`), segmented object contour (`µm²`), and explicit `A → A'` cross-section markers linked to a grounded (`y = 0`) profile plot.
 - **Matrix diagonals & networks:** Mask identity diagonals in distinct charcoal (`#2B2B2B`) outside the sequential colormap (`S11`), or link bipartite categories via curved cubic-Bezier paths (`S16`).
 
 ## Idiom: Grouped Heatmap Track + Grounded Micrograph Profile

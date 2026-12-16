@@ -102,8 +102,8 @@ def main(out_dir: Path) -> None:
     ]
     ticks = [0, 2, 4, 6, 8]
 
-    with figure(prof, "double", 98, look="spotlight") as fig:
-        gs = fig.add_gridspec(2, 1, height_ratios=[3.3, 1.15], hspace=0.36)
+    with figure(prof, "double", 90, look="spotlight") as fig:
+        gs = fig.add_gridspec(2, 1, height_ratios=[3.6, 1.05], hspace=0.20)
         ax = fig.add_subplot(gs[0])
         ax_risk = fig.add_subplot(gs[1], sharex=ax)
 
@@ -130,8 +130,8 @@ def main(out_dir: Path) -> None:
         ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
         ax.set_xticks(ticks)
         ax.set_ylabel("Recurrence-free probability")
-        ax.set_xlabel("Follow-up time (years)")
-        range_frame(ax, (0.0, 8.8), (0.0, 1.0))
+        ax.set_xlabel("Follow-up time (years)", x=0.375)
+        range_frame(ax, (0.0, 8.0), (0.0, 1.0))
 
         direct_labels(ax, float(df["years"].max()) + 0.08, label_entries, min_sep=0.09, x_pad_frac=0.02, fontsize=6.8, colored_text=True)
 

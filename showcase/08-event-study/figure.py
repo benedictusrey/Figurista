@@ -37,14 +37,14 @@ def main(out_dir: Path) -> None:
     with figure(prof, "double", 82, look="spotlight", mode="editorial") as fig:
         ax = fig.add_subplot()
         regime_band(ax, -0.5, 5.45, label="Post-reform", color=accent, alpha=0.055, text_color=accent, fontsize=7.0)
-        ax.axhline(0.0, color="#535c68", linestyle="--", linewidth=0.85, zorder=1)
+        ax.axhline(0.0, color="#64748b", linestyle="-", linewidth=0.8, zorder=1)
         ax.axvline(-0.5, color=INK_PRIMARY, linestyle=":", linewidth=0.95, zorder=2)
 
         pre = df[df["rel_time"] < 0]
         post = df[df["rel_time"] >= 0]
 
-        ax.plot(pre["rel_time"], pre["estimate"], color=slate, linewidth=1.25, alpha=0.8, zorder=3)
-        ax.plot(post["rel_time"], post["estimate"], color=accent, linewidth=1.8, zorder=4)
+        ax.plot(pre["rel_time"], pre["estimate"], color=slate, linestyle="-", linewidth=1.25, alpha=0.8, zorder=3)
+        ax.plot(post["rel_time"], post["estimate"], color=accent, linestyle="-", linewidth=1.8, zorder=4)
 
         for sub_df, col, mk in [(pre, slate, "s"), (post, accent, "o")]:
             for _, r in sub_df.iterrows():
@@ -52,8 +52,8 @@ def main(out_dir: Path) -> None:
                 est = float(r["estimate"])
                 half95 = 0.5 * float(r["ci_high"] - r["ci_low"])
                 half90 = half95 * (1.645 / 1.96)
-                ax.plot([t, t], [est - half95, est + half95], color=col, linewidth=1.0, zorder=3)
-                ax.plot([t, t], [est - half90, est + half90], color=col, linewidth=2.4, solid_capstyle="round", zorder=4)
+                ax.plot([t, t], [est - half95, est + half95], color=col, linestyle="-", linewidth=1.15, zorder=3)
+                ax.plot([t, t], [est - half90, est + half90], color=col, linestyle="-", linewidth=2.7, solid_capstyle="round", zorder=4)
                 ax.scatter(
                     [t],
                     [est],
@@ -68,8 +68,8 @@ def main(out_dir: Path) -> None:
         post_mean = float(post["estimate"].mean())
         ax.text(-1.0, -0.07, "Ref (t = \u22121)", ha="center", va="top", fontsize=6.5, color=INK_MUTED)
         ax.text(
-            4.8,
-            post_mean + 0.08,
+            5.15,
+            0.035,
             f"Mean post ATT: +{post_mean:.2f}",
             ha="right",
             va="bottom",
@@ -80,10 +80,12 @@ def main(out_dir: Path) -> None:
 
         ticks = [int(t) for t in df["rel_time"]]
         ax.set_xticks(ticks, [f"\u2212{abs(t)}" if t < 0 else f"+{t}" if t > 0 else "0" for t in ticks])
+        ax.set_yticks([-0.1, 0.0, 0.1, 0.2, 0.3, 0.4])
         ax.set_xlim(-5.45, 5.45)
+        ax.set_ylim(-0.17, 0.47)
         ax.set_xlabel("Event time relative to reform (periods)")
         ax.set_ylabel("ATT estimate (a.u.)")
-        range_frame(ax, (-5.0, 5.0), (float(df["ci_low"].min()), float(df["ci_high"].max())))
+        range_frame(ax, (-5.0, 5.0), (-0.15, 0.45))
 
         editorial_header(
             fig,

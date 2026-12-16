@@ -48,15 +48,26 @@ def main(out_dir: Path) -> None:
         ax.barh(yy, tl, left=-tl - 0.5 * ar, color=col_tl, edgecolor="white", linewidth=0.9, height=0.58, zorder=3)
         ax.barh(yy, ar, left=-0.5 * ar, color=col_ar, edgecolor="white", linewidth=0.9, height=0.58, zorder=3)
         ax.barh(yy, tm, left=0.5 * ar, color=col_tm, edgecolor="white", linewidth=0.9, height=0.58, zorder=3)
-        ax.axvline(0.0, color="#3a414d", linewidth=0.85, linestyle=":", zorder=4)
+        ax.plot([0.0, 0.0], [-0.5, len(countries) - 0.45], color="#3a414d", linewidth=0.85, linestyle=":", zorder=4)
 
         for i in range(len(countries)):
             # Too little label inside left plum bar
             tl_cx = -0.5 * ar[i] - 0.5 * tl[i]
-            ax.text(tl_cx, i, f"{tl[i]:.0f}%", va="center", ha="center", color="white", fontsize=6.8, fontweight="bold", zorder=5)
-            # About right label inside center neutral bar
+            ax.text(tl_cx, i, f"{tl[i]:.0f}%", va="center", ha="center", color="white", fontsize=6.8, fontweight="bold", zorder=6)
+            # About right label inside center neutral bar (pill masks 0% dotted rule cleanly)
             if ar[i] >= 8.0:
-                ax.text(0.0, i, f"{ar[i]:.0f}%", va="center", ha="center", color=INK_PRIMARY, fontsize=6.5, fontweight="bold", zorder=5)
+                ax.text(
+                    0.0,
+                    i,
+                    f"{ar[i]:.0f}%",
+                    va="center",
+                    ha="center",
+                    color=INK_PRIMARY,
+                    fontsize=6.5,
+                    fontweight="bold",
+                    bbox={"facecolor": col_ar, "edgecolor": "none", "pad": 1.1},
+                    zorder=6,
+                )
             # Too much label inside or outside right bar
             tm_right = 0.5 * ar[i] + tm[i]
             if tm[i] >= 8.0:

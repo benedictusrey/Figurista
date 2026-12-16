@@ -28,5 +28,5 @@ Design and verify publication-grade scientific and social-science figures with z
    python ./scripts/figurista_cli.py check <file> --journal <name> --width <slot>
    ```
    Resolve every `FAIL` before visual review.
-6. **Run fresh-context visual critic.** Build the 3-view proof (`Original | Grayscale | Deuteranopia`) via `figurista.craft.contact_sheet(...)` and inspect using [review-figure.md](./references/review-figure.md) (dispatch a fresh read-only subagent on harnesses that support it, see [harnesses.md](./references/harnesses.md)). Fix every real defect in one pass and re-verify.
-7. **Deliver the reproducible bundle.** Ship exported vector/raster files, standalone `.py` script, `figure-brief.yaml`, `<stem>.passport.md` (`write_passport`), legend/alt-text draft, and passing preflight report.
+6. **Run fresh-context visual critic.** Build the 3-view proof (`Original | Grayscale | Deuteranopia`) via `figurista.craft.contact_sheet(png_path, out_path)` (takes a rendered `.png`, not `.pdf`) and inspect using [review-figure.md](./references/review-figure.md) (dispatch a fresh read-only subagent on harnesses that support it, see [harnesses.md](./references/harnesses.md)). Fix every real defect in one pass and re-verify.
+7. **Deliver the reproducible bundle.** Ship exported vector/raster files, standalone `.py` script, `figure-brief.yaml`, `<stem>.passport.md` (`write_passport(stem, brief, profile, data, script, ai_tool=...)`), legend/alt-text draft, and passing preflight report.

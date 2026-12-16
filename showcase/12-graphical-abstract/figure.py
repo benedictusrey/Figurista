@@ -91,14 +91,14 @@ def main(out_dir: Path) -> None:
         ax.text(3.2, 10.1, "Claim (Palmer Penguins, n = 342)", fontsize=6.2, fontweight="bold", color=accent, va="top", ha="left", zorder=3)
         ax.text(3.2, 6.8, "Gentoo exceed Adelie & Chinstrap\nmass across all cohorts (CC0).", fontsize=6.0, color=INK_PRIMARY, va="top", ha="left", zorder=3)
 
-        # Card 2 content: real embedded Matplotlib raincloud mini-plot
-        ax_mini = fig.add_axes([0.365, 0.16, 0.275, 0.56])
+        # Card 2 content: real embedded Matplotlib raincloud mini-plot clearly inset below heading & above footer
+        ax_mini = fig.add_axes([0.362, 0.22, 0.282, 0.44])
         groups = [df.loc[df["species"] == sp, "body_mass_g"].to_numpy() / 1000.0 for sp in species]
         raincloud(ax_mini, groups, [0, 1, 2], inks, width=0.33, summary="mean_sd", point_size=5.0)
-        ax_mini.set_xticks([0, 1, 2], ["Adelie", "Chinst.", "Gentoo"], fontsize=6.0)
+        ax_mini.set_xticks([0, 1, 2], ["Adelie", "Chinstrap", "Gentoo"], fontsize=6.0)
         ax_mini.set_ylabel("Mass (kg)", fontsize=6.0)
         ax_mini.tick_params(axis="y", labelsize=6.0)
-        ax.text(49.25, 3.6, "183 mm  \u00b7  TrueType Arial  \u00b7  0.6 pt rules", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=4)
+        ax.text(49.25, 2.75, "183 mm  \u00b7  TrueType Arial  \u00b7  0.6 pt rules", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=4)
 
         # Card 3 content: preflight checks + live 3-row Normal / Deuteranopia / Grayscale proof strip
         checks = [

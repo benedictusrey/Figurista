@@ -74,16 +74,16 @@ def main(out_dir: Path) -> None:
     prof = load_profile("apsr")
     inks = pick(2, "monochrome")
 
-    with figure(prof, "double", 74, look="monochrome") as fig:
+    with figure(prof, "double", 76, look="monochrome") as fig:
         ax = fig.add_subplot()
-        ax.grid(axis="x", color="#eceff3", linestyle="--", linewidth=0.6, zorder=0)
-        ax.axvline(0.0, color="#535353", linestyle="--", linewidth=0.95, zorder=1)
-        ax.axhline(0.5, color="#cbd5e1", linestyle="-", linewidth=0.75, zorder=1)
+        ax.grid(False)
+        ax.plot([0.0, 0.0], [-0.5, 5.15], color="#535c68", linestyle="--", linewidth=0.95, zorder=1)
+        ax.plot([-2.2, 34.0], [0.5, 0.5], color="#cbd5e1", linestyle="-", linewidth=0.75, zorder=1)
 
         for idx, (_, r) in enumerate(coef_df.iterrows()):
             if not r["is_ref"]:
-                ax.plot([r["lo"], r["hi"]], [idx, idx], color="#535353", linewidth=1.1, zorder=2)
-                ax.plot([r["lo90"], r["hi90"]], [idx, idx], color="#262626", linewidth=2.5, solid_capstyle="round", zorder=3)
+                ax.plot([r["lo"], r["hi"]], [idx, idx], color="#535353", linestyle="-", linewidth=1.25, zorder=2)
+                ax.plot([r["lo90"], r["hi90"]], [idx, idx], color="#262626", linestyle="-", linewidth=2.8, solid_capstyle="round", zorder=3)
             marker_face = "white" if r["is_ref"] else ("#535353" if r["block"] == "Continuous" else "#262626")
             ax.scatter(
                 [r["est"]],
@@ -96,7 +96,7 @@ def main(out_dir: Path) -> None:
             )
             val_txt = "0.0 (Ref.)" if r["is_ref"] else f"+{r['est']:.2f} ({r['lo']:.1f}, {r['hi']:.1f})"
             ax.text(
-                20.2,
+                25.8,
                 idx,
                 val_txt,
                 fontsize=9.0,
@@ -106,13 +106,14 @@ def main(out_dir: Path) -> None:
                 ha="left",
             )
 
-        ax.text(20.2, 5.45, "\u03b2 (95% CI)", fontsize=9.0, fontweight="bold", color=INK_PRIMARY, va="bottom", ha="left")
-        ax.text(-2.2, 5.45, "Region intercepts vs. Africa", fontsize=9.0, fontweight="bold", color=INK_MUTED, va="bottom", ha="left")
+        ax.text(25.8, 5.38, "\u03b2 (95% CI)", fontsize=9.0, fontweight="bold", color=INK_PRIMARY, va="bottom", ha="left")
+        ax.text(-2.2, 5.38, "Region intercepts vs. Africa", fontsize=9.0, fontweight="bold", color=INK_MUTED, va="bottom", ha="left")
         ax.set_yticks(range(len(coef_df)), coef_df["label"], fontsize=9.0)
-        ax.set_xlim(-2.5, 27.8)
+        ax.set_xticks([0, 5, 10, 15, 20, 25])
+        ax.set_xlim(-2.5, 34.5)
         ax.set_ylim(-0.6, 5.85)
         ax.set_xlabel(f"Life expectancy difference in years (90% / 95% CI) \u00b7 Unweighted OLS, n = {n_obs} countries", fontsize=9.0)
-        range_frame(ax, (0.0, 20.0), (0.0, 5.0))
+        range_frame(ax, (0.0, 25.0), (0.0, 5.0))
 
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])

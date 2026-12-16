@@ -72,14 +72,15 @@ def main(out_dir: Path) -> None:
             ax2.plot([0, float(row["min_delta_l_gray"])], [idx, idx], color=col, lw=lw, solid_capstyle="round", zorder=3)
             ax2.scatter([float(row["min_delta_l_gray"])], [idx], color=col, edgecolor="white", lw=0.8, s=55 if is_five else 36, zorder=5)
             ax2.text(
-                float(row["min_delta_l_gray"]) + 0.45,
+                float(row["min_delta_l_gray"]) + (-0.55 if is_five is False and 13.5 <= float(row["min_delta_l_gray"]) <= 16.5 else 0.45),
                 idx,
                 f"{row['min_delta_l_gray']:.1f}",
                 va="center",
-                ha="left",
+                ha="right" if (not is_five and 13.5 <= float(row["min_delta_l_gray"]) <= 16.5) else "left",
                 fontsize=7.2,
                 fontweight="bold" if is_five else "normal",
                 color=col if is_five else INK_PRIMARY,
+                bbox={"facecolor": "#ffffff", "edgecolor": "none", "pad": 0.6},
             )
 
             # Embedded 5-color mini swatch chips right beside left spine
@@ -105,17 +106,19 @@ def main(out_dir: Path) -> None:
                 tick_lbl.set_color(accent)
         ax1.tick_params(axis="y", pad=34)
 
-        ax1.set_xlim(0, 25.5)
+        ax1.set_xticks([0, 5, 10, 15, 20, 25])
+        ax1.set_xlim(0, 26.0)
         ax1.set_ylim(-0.6, len(df_ord) - 0.35)
         ax1.set_xlabel("Worst-case CVD separability (min \u0394E2000)")
         ax1.grid(False)
-        range_frame(ax1, (0.0, 24.0), (0.0, float(len(df_ord) - 1)))
+        range_frame(ax1, (0.0, 25.0), (0.0, float(len(df_ord) - 1)))
 
-        ax2.set_xlim(0, 20.5)
+        ax2.set_xticks([0, 5, 10, 15, 20])
+        ax2.set_xlim(0, 21.0)
         ax2.set_xlabel("Grayscale step separability (min \u0394L*)")
         ax2.tick_params(labelleft=False)
         ax2.grid(False)
-        range_frame(ax2, (0.0, 18.0), (0.0, float(len(df_ord) - 1)))
+        range_frame(ax2, (0.0, 20.0), (0.0, float(len(df_ord) - 1)))
 
         editorial_header(
             fig,
