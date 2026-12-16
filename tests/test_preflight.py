@@ -158,6 +158,13 @@ def test_apsr_alt_text_required_enforced_and_tif_jpeg_normalized(tmp_path):
     Image.new("RGB", (1559, 600), (255, 255, 255)).save(tif, format="TIFF", dpi=(300, 300))
     assert "format.accepted" in ids(check(tif, plos, "single"), "ok")
 
+    els = load_profile("elsevier")
+    jpeg = tmp_path / "img.jpeg"
+    w_px = round(90.0 / 25.4 * 500)
+    h_px = round(50.0 / 25.4 * 500)
+    Image.new("RGB", (w_px, h_px), (255, 255, 255)).save(jpeg, format="JPEG", dpi=(500, 500))
+    assert "format.accepted" in ids(check(jpeg, els, "single"), "ok")
+
 
 def test_pdf_zero_width_hairline_fails_and_cyclic_xobject_no_crash(tmp_path):
     from pypdf import PdfReader, PdfWriter
@@ -223,6 +230,26 @@ def test_check_figure_catches_text_collision_and_ascii_leaks():
         findings = {f.id: f for f in check_figure(fig, p)}
         assert findings["layout.collision"].level == "fail"
         assert findings["text.ascii_leak"].level == "fail"
+
+    # Tick-label overlap (X and Y), canvas clip, and tick ASCII leak must all trigger
+    with figure(p, "single", 60) as tick_fig:
+        ax = tick_fig.add_subplot()
+        ax.plot([0, 1], [0, 1])
+        ax.set_xticks([0.0, 0.05, 0.1], ["OverlapA", "OverlapB", "OverlapC"])
+        ax.set_yticks([0.5, 0.51], ["RowAlpha", "RowBeta"])
+        ax.text(-0.5, 0.5, "OffCanvas", transform=ax.transAxes, fontsize=7)
+        findings_tick = {f.id: f for f in check_figure(tick_fig, p)}
+        assert findings_tick["layout.collision"].level == "fail"
+        measured_col = " ".join(findings_tick["layout.collision"].measured)
+        assert "OverlapA" in measured_col and "RowAlpha" in measured_col
+        assert "clipped:'OffCanvas'" in measured_col
+
+    with figure(p, "single", 60) as tick_ascii_fig:
+        ax = tick_ascii_fig.add_subplot()
+        ax.plot([0, 1], [0, 1])
+        ax.set_xticks([0.0, 1.0], ["0", "10 um2"])
+        findings_ascii = {f.id: f for f in check_figure(tick_ascii_fig, p)}
+        assert findings_ascii["text.ascii_leak"].level == "fail"
 
     with figure(p, "single", 60) as clean_fig:
         ax = clean_fig.add_subplot()

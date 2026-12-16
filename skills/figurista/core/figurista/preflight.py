@@ -496,10 +496,10 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
     renderer = fig.canvas.get_renderer()
     fig_w, fig_h = fig.canvas.get_width_height()
 
-    entries: list[tuple[str, tuple[float, float, float, float]]] = []
+    entries: list[tuple[str, tuple[float, float, float, float], float]] = []
     seen_ids: set[int] = set()
 
-    def _collect(tx, clip_box=None):
+    def _collect(tx, clip_box=None, clip_axis: str = "both"):
         if id(tx) in seen_ids:
             return
         seen_ids.add(id(tx))
@@ -515,9 +515,12 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
         if bb.width <= 0.5 or bb.height <= 0.5:
             return
         if clip_box is not None:
-            if bb.x1 < clip_box.x0 - 2.0 or bb.x0 > clip_box.x1 + 2.0 or bb.y1 < clip_box.y0 - 2.0 or bb.y0 > clip_box.y1 + 2.0:
+            if clip_axis in {"both", "x"} and (bb.x1 < clip_box.x0 - 2.0 or bb.x0 > clip_box.x1 + 2.0):
                 return
-        entries.append((txt, (float(bb.x0), float(bb.y0), float(bb.x1), float(bb.y1))))
+            if clip_axis in {"both", "y"} and (bb.y1 < clip_box.y0 - 2.0 or bb.y0 > clip_box.y1 + 2.0):
+                return
+        rot = float(tx.get_rotation() or 0.0) % 90.0
+        entries.append((txt, (float(bb.x0), float(bb.y0), float(bb.x1), float(bb.y1)), rot))
 
     for tx in fig.texts:
         _collect(tx)
@@ -532,8 +535,13 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
         for tx in ax.texts:
             _collect(tx)
         ax_bb = ax.get_window_extent(renderer)
-        for tx in ax.get_xticklabels() + ax.get_yticklabels():
-            _collect(tx, clip_box=ax_bb)
+        if ax.axison:
+            if ax.xaxis.get_visible():
+                for tx in ax.get_xticklabels():
+                    _collect(tx, clip_box=ax_bb, clip_axis="x")
+            if ax.yaxis.get_visible():
+                for tx in ax.get_yticklabels():
+                    _collect(tx, clip_box=ax_bb, clip_axis="y")
         leg = ax.get_legend()
         if leg is not None and leg.get_visible():
             for tx in leg.get_texts():
@@ -542,12 +550,12 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
     collisions: list[str] = []
     pad = 1.25  # shrink boxes slightly so tight adjacent lines do not false-positive
     for i in range(len(entries)):
-        t1, b1 = entries[i]
+        t1, b1, r1 = entries[i]
         a1 = max(1.0, (b1[2] - b1[0] - 2 * pad) * (b1[3] - b1[1] - 2 * pad))
         if b1[0] < -1.5 or b1[1] < -1.5 or b1[2] > fig_w + 1.5 or b1[3] > fig_h + 1.5:
             collisions.append(f"clipped:'{t1}'")
         for j in range(i + 1, len(entries)):
-            t2, b2 = entries[j]
+            t2, b2, r2 = entries[j]
             ix0 = max(b1[0] + pad, b2[0] + pad)
             iy0 = max(b1[1] + pad, b2[1] + pad)
             ix1 = min(b1[2] - pad, b2[2] - pad)
@@ -555,11 +563,13 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
             if ix1 > ix0 and iy1 > iy0:
                 inter = (ix1 - ix0) * (iy1 - iy0)
                 a2 = max(1.0, (b2[2] - b2[0] - 2 * pad) * (b2[3] - b2[1] - 2 * pad))
-                if inter > 0.08 * min(a1, a2):
+                diag_pair = (10.0 < r1 < 80.0) and (10.0 < r2 < 80.0)
+                frac = 0.45 if diag_pair else 0.08
+                if inter > frac * min(a1, a2):
                     collisions.append(f"'{t1}' <-> '{t2}'")
 
     leaks: list[str] = []
-    for txt, _ in entries:
+    for txt, _, _ in entries:
         for pat, hint in _ASCII_LEAK_PATTERNS:
             if pat.search(txt):
                 leaks.append(f"'{txt}' ({hint})")

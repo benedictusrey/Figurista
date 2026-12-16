@@ -98,7 +98,7 @@ def main(out_dir: Path) -> None:
         ax_mini.set_xticks([0, 1, 2], ["Adelie", "Chinstrap", "Gentoo"], fontsize=6.0)
         ax_mini.set_ylabel("Mass (kg)", fontsize=6.0)
         ax_mini.tick_params(axis="y", labelsize=6.0)
-        ax.text(49.25, 2.75, "183 mm  \u00b7  TrueType Arial  \u00b7  0.6 pt rules", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=4)
+        ax.text(49.25, 2.75, "190 mm  \u00b7  TrueType Arial  \u00b7  0.6 pt rules", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=4)
 
         # Card 3 content: preflight checks + live 3-row Normal / Deuteranopia / Grayscale proof strip
         checks = [

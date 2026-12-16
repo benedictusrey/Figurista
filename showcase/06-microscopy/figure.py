@@ -67,7 +67,8 @@ def main(out_dir: Path) -> None:
         ax2.fill_between(x_um, 0.0, profile, color=inks[0].fill, alpha=0.14, lw=0, zorder=1)
         ax2.plot(x_um, profile, color=inks[0].fill, linewidth=1.4, zorder=3)
         ax2.set_ylim(0, float(profile.max()) * 1.18)
-        ax2.set_xlim(0, x_um_max)
+        ax2.set_xlim(0, max(float(x_um_max) * 1.04, 63.0))
+        ax2.set_xticks([0, 15, 30, 45, 60])
         ax2.set_xlabel("Lateral position A \u2192 A' (\u00b5m)")
         ax2.set_ylabel("Phase intensity (8-bit)")
 
@@ -82,7 +83,7 @@ def main(out_dir: Path) -> None:
             fontsize=8.0,
             color=INK_PRIMARY,
         )
-        range_frame(ax2, (0.0, float(np.floor(x_um_max))), (0.0, float(np.ceil(profile.max() / 25) * 25)))
+        range_frame(ax2, (0.0, 60.0), (0.0, float(np.ceil(profile.max() / 25) * 25)))
         panel_label(ax2, 1, prof, x_pt=-24.0, y_pt=5.0)
 
         extra = check_figure(fig, prof)

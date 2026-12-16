@@ -20,14 +20,25 @@ from figurista.craft import (
 )
 from figurista.export import export
 from figurista.palette import pick
-from figurista.preflight import check_figure
+from figurista.preflight import check, check_figure
 from figurista.profiles import load_profile
 from figurista.style import figure
 
 
-def test_typo_replaces_ascii_leaks():
-    assert typo("134 um2 -> -log10(FDR) 24 x 10") == "134 \u00b5m\u00b2 \u2192 \u2212log\u2081\u2080(FDR) 24 \u00d7 10"
-    assert typo("Log10(GDP) (um)") == "log\u2081\u2080(GDP) (\u00b5m)"
+def test_typo_replaces_ascii_leaks(tmp_path):
+    assert typo("134 um2 -> -log10(FDR) 24 x 10") == r"134 µm² → $-\mathrm{log}_{10}$(FDR) 24 × 10"
+    assert typo("Log10(GDP) (um)") == r"$\mathrm{log}_{10}$(GDP) (µm)"
+
+    prof = load_profile("nature")
+    with figure(prof, "single", 60, look="journal") as fig:
+        ax = fig.add_subplot()
+        ax.plot([0, 1], [0, 1])
+        ax.set_ylabel(typo("-log10(FDR) -> 134 um2"), fontsize=7.0)
+        extra = check_figure(fig, prof)
+        [pdf] = export(fig, tmp_path / "typo_ok", prof, ["pdf"])
+    rep = {f.id: f for f in check(pdf, prof, "single", extra_findings=extra).findings}
+    assert rep["glyph.missing"].level == "ok"
+    assert rep["text.ascii_leak"].level == "ok"
 
 
 def test_raincloud_draws_kde_points_and_passes_check_figure():
@@ -81,21 +92,28 @@ def test_flow_box_returns_exact_outer_bounds_and_arrows_zero_overlap():
 
 def test_range_frame_inline_unit_regime_band_and_editorial_header():
     prof = load_profile("neutral")
-    with figure(prof, "single", 72, look="editorial", mode="editorial") as fig:
+    with figure(prof, "single", 86, look="editorial", mode="editorial") as fig:
         ax = fig.add_subplot()
         x = np.arange(-3, 4)
         y = np.array([0.0, 0.1, -0.05, 0.2, 0.5, 0.7, 0.9])
         ax.plot(x, y)
-        regime_band(ax, -0.5, 3.2, label="Post-reform")
-        callout_label(ax, 3.0, 0.9, "+0.90", dx_pt=-14, dy_pt=6)
-        sig_bracket(ax, 1.0, 3.0, 1.02, "P = 0.002")
+        ax.set_ylim(-0.2, 1.25)
+        regime_band(ax, -0.5, 3.2, label="Post-reform", y_frac=0.98)
+        callout_label(ax, 3.0, 0.9, "+0.90", dx_pt=-22, dy_pt=-8)
+        sig_bracket(ax, 0.0, 2.0, 1.02, "P = 0.002")
         ax.set_yticks([0.0, 0.5, 1.0])
         fig.canvas.draw()
         inline_top_unit(ax, "pp")
+        assert ax.get_yticklabels()[-1].get_text().endswith(" pp")
         range_frame(ax, (-3.0, 3.0), (-0.2, 1.0))
-        editorial_header(fig, "Event study estimate", "Simulated panel · unit-clustered 95% CI")
+        assert ax.spines["bottom"].get_bounds() == (-3.0, 3.0)
+        assert ax.spines["left"].get_bounds() == (-0.2, 1.0)
         source_footer(fig, "Source: Simulated benchmark")
+        editorial_header(fig, "Event study estimate", "Simulated panel · unit-clustered 95% CI")
+        le = fig.get_layout_engine()
+        assert le._params["rect"][1] >= 0.055
         findings = {f.id: f for f in check_figure(fig, prof)}
+        assert findings["layout.collision"].level == "ok", findings["layout.collision"]
         assert findings["text.ascii_leak"].level == "ok"
 
 

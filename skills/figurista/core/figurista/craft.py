@@ -17,8 +17,8 @@ _TYPO_SUBS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\(um2\)"), "(\u00b5m\u00b2)"),
     (re.compile(r"(\b\d+(?:\.\d+)?\s*)um\b"), "\\1\u00b5m"),
     (re.compile(r"\(um\)"), "(\u00b5m)"),
-    (re.compile(r"-log10\(", re.IGNORECASE), "\u2212log\u2081\u2080("),
-    (re.compile(r"\blog10\b", re.IGNORECASE), "log\u2081\u2080"),
+    (re.compile(r"-log10\(", re.IGNORECASE), lambda _m: r"$-\mathrm{log}_{10}$("),
+    (re.compile(r"\blog10\b", re.IGNORECASE), lambda _m: r"$\mathrm{log}_{10}$"),
     (re.compile(r"->"), "\u2192"),
     (re.compile(r"(\b\d+)\s+x\s+(\d+\b)"), "\\1 \u00d7 \\2"),
 ]
@@ -289,7 +289,11 @@ def editorial_header(
     """Place left-aligned declarative title, deck subtitle, and top accent rule, reserving layout headroom."""
     le = fig.get_layout_engine()
     if le is not None and hasattr(le, "set"):
-        le.set(rect=(0.0, 0.04, 1.0, top_rect))
+        cur = getattr(le, "_params", {}).get("rect", (0.0, 0.0, 1.0, 1.0)) if hasattr(le, "_params") else (0.0, 0.0, 1.0, 1.0)
+        y0 = max(float(cur[1]), 0.04)
+        y_top = min(1.0, 0.04 + top_rect)
+        if y_top > y0 + 0.1:
+            le.set(rect=(0.0, y0, 1.0, y_top - y0))
     if rule:
         fig.add_artist(
             Line2D(

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,7 +32,7 @@ def _safe_child(root: Path, name: str) -> Path:
         raise ValueError(f"Unsafe manifest entry: {name!r}")
     root_res = root.resolve()
     cand = root / name
-    if cand.is_symlink():
+    if cand.is_symlink() or (hasattr(os.path, "isjunction") and os.path.isjunction(cand)):
         raise ValueError(f"Refusing to remove symlink target: {cand}")
     cand_res = cand.resolve()
     if not cand_res.is_relative_to(root_res) or cand_res == root_res:
