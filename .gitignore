@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.superpowers/
+*.egg-info/
+dist/
+build/
+inputs/journals/*.html
+inputs/journals/*.pdf
+outputs/tmp/
