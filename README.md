@@ -18,10 +18,10 @@
 </p>
 
 <p align="center">
-  <img src="assets/banner/01-hero.jpeg" alt="Figurista — Publication-grade figures for scientific and social research" width="100%" />
+  <img src="assets/banner/01-hero.jpeg" alt="Figurista: Publication-grade figures for scientific and social research" width="100%" />
 </p>
 
-**Researchers spend months building breakthrough experiments—yet key findings lose impact when buried under default charts, cramped labels, and unorganized layouts.** Figurista turns raw datasets into cohesive, high-impact figures for **Claude Code**, **Codex**, and **Google Antigravity**.
+**Researchers spend months building breakthrough experiments, yet key findings lose impact when buried under default charts, cramped labels, and unorganized layouts.** Figurista turns raw datasets into cohesive, high-impact figures for **Claude Code**, **Codex**, and **Google Antigravity**.
 
 ```text
 /figurista nature journal double penguins.csv "Gentoo penguins weigh more than Adelie and Chinstrap"
@@ -70,7 +70,7 @@ python skills/figurista/scripts/figurista_cli.py check showcase/01-penguins/afte
 ## Natural & Social Science Playbooks
 
 <p align="center">
-  <img src="assets/banner/02-features.jpeg" alt="Figurista — One skill across natural and social science" width="100%" />
+  <img src="assets/banner/02-features.jpeg" alt="Figurista: One skill across natural and social science" width="100%" />
 </p>
 
 | Playbook (`skills/figurista/recipes/`) | Visual Forms & Spatial Primitives |
@@ -113,7 +113,7 @@ python skills/figurista/scripts/figurista_cli.py check showcase/01-penguins/afte
 ## Referee Rigor & Verified Journal Profiles
 
 <p align="center">
-  <img src="assets/banner/03-highlights.jpeg" alt="Figurista — Built for 400% referee zoom, CVD and grayscale separation" width="100%" />
+  <img src="assets/banner/03-highlights.jpeg" alt="Figurista: Built for 400% referee zoom, CVD and grayscale separation" width="100%" />
 </p>
 
 Journal rules come strictly from saved publisher HTML/PDF snapshots ([inputs/journals/manifest.csv](inputs/journals/manifest.csv)). Unverified journals are **never guessed**: `load_profile(...)` refuses cleanly with `UnverifiedJournal`.
@@ -136,7 +136,7 @@ Journal rules come strictly from saved publisher HTML/PDF snapshots ([inputs/jou
 ## Three Deterministic Engines & Python API
 
 <p align="center">
-  <img src="assets/banner/04-engines.jpeg" alt="Figurista — Three deterministic engines: Design Router, Spatial Craft Engine, High-IF Preflight Gate" width="100%" />
+  <img src="assets/banner/04-engines.jpeg" alt="Figurista: Three deterministic engines (Design Router, Spatial Craft Engine, High-IF Preflight Gate)" width="100%" />
 </p>
 
 | Module (`skills/figurista/core/figurista/`) | Entrypoints & Primitives | Responsibility |
