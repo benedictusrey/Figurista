@@ -1,0 +1,14 @@
+{
+  "name": "figurista-marketplace",
+  "owner": {
+    "name": "Figurista Maintainers"
+  },
+  "plugins": [
+    {
+      "name": "figurista",
+      "source": "./",
+      "description": "Publication figures, made to order. For scientific and social research.",
+      "version": "0.9.0"
+    }
+  ]
+}
