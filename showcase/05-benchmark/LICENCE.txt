@@ -1,0 +1,5 @@
+Dataset: Figurista Palette CVD & Grayscale Benchmark (5 seeds)
+Source URL: https://github.com/figurista/figurista
+Licence: CC0 1.0 Public Domain Dedication
+Licence URL: https://creativecommons.org/publicdomain/zero/1.0/
+Notes: Measured locally using Figurista Machado 2009 + CIEDE2000 evaluator.

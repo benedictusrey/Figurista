@@ -1,0 +1,1 @@
+/graphical-abstract /elsevier-style penguins.csv "From raw CSV and claim to verified journal figure"

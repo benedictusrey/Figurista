@@ -1,0 +1,1 @@
+/social-resultsdata /apsr-style /monochrome gapminder_indicators.csv "GDP per capita predicts higher life expectancy in 2007"  # APSR grayscale + alt text

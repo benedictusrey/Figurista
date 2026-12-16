@@ -1,0 +1,1 @@
+Horizontal grayscale coefficient plot of 2007 life expectancy (n=142 countries, OLS with 95% CI, unweighted). Compared with the Africa reference category (0.0), Asia, Americas, Europe, and Oceania all have higher intercepts (+13 to +16 years), and a 1-SD higher log10 GDP per capita predicts roughly +4 years.

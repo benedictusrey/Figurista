@@ -1,0 +1,5 @@
+Dataset: Simulated Difference-in-Differences Event Study
+Source URL: https://github.com/figurista/figurista
+Licence: CC0 1.0 Public Domain Dedication
+Licence URL: https://creativecommons.org/publicdomain/zero/1.0/
+Notes: Explicitly simulated synthetic panel dataset; figures must display 'Simulated'.

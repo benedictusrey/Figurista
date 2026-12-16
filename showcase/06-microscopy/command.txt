@@ -1,0 +1,1 @@
+/scientific-viz /plos-style human_mitosis.npy "Segmented mitotic nuclei size vs intensity across field"  # PLOS TIFF checked

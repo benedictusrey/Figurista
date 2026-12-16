@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image
+from pypdf import PdfReader
+
+ROOT = Path(__file__).resolve().parents[1]
+SHOWCASE_DIR = ROOT / "showcase"
+
+EXPECTED_FOLDERS = [
+    "01-penguins",
+    "02-temperature",
+    "03-survival",
+    "04-rnaseq",
+    "05-benchmark",
+    "06-microscopy",
+    "07-coefficients",
+    "08-event-study",
+    "09-likert",
+    "10-map-trend",
+    "11-prisma",
+    "12-graphical-abstract",
+]
+
+
+def test_all_12_showcase_folders_are_complete_and_passing(tmp_path):
+    for name in EXPECTED_FOLDERS:
+        folder = SHOWCASE_DIR / name
+        assert folder.is_dir(), f"Missing showcase folder {name}"
+        for req in ("command.txt", "figure.py", "before.png", "after.png", "after.pdf", "report.txt", "LICENCE.txt"):
+            assert (folder / req).exists(), f"{name}: missing {req}"
+        data_files = list((folder / "data").glob("*"))
+        assert data_files, f"{name}: empty data/"
+        lic = (folder / "LICENCE.txt").read_text(encoding="utf-8")
+        assert "https://" in lic, f"{name}: LICENCE.txt missing URL"
+
+        rep_txt = (folder / "report.txt").read_text(encoding="utf-8")
+        assert "Figurista preflight: PASS" in rep_txt, f"{name}: report.txt did not PASS"
+        assert "C:\\Users" not in rep_txt and "C:/Users" not in rep_txt, f"{name}: personal path leaked in report.txt"
+
+        # Re-run figure.py in isolated temp dir and verify same preflight PASS
+        out_tmp = tmp_path / name
+        proc = subprocess.run(
+            [sys.executable, str(folder / "figure.py"), "--out", str(out_tmp)],
+            cwd=str(folder),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, f"{name} rerun failed: {proc.stderr}"
+        assert (out_tmp / "report.txt").exists()
+        assert "Figurista preflight: PASS" in (out_tmp / "report.txt").read_text(encoding="utf-8")
+
+
+def test_simulated_and_graphical_abstract_constraints():
+    # Simulated figure 08 must display 'Simulated' inside the figure PDF text
+    pdf_08 = SHOWCASE_DIR / "08-event-study" / "after.pdf"
+    txt_08 = "\n".join((page.extract_text() or "") for page in PdfReader(str(pdf_08)).pages)
+    assert "simulated" in txt_08.lower()
+
+    # Graphical abstract 12 must satisfy Elsevier >= 1328 x 531 px
+    with Image.open(SHOWCASE_DIR / "12-graphical-abstract" / "after.png") as im:
+        assert im.width >= 1328 and im.height >= 531
