@@ -2,7 +2,7 @@
 
 ## G1 Showcase Technical + Visual Preflight (12/12 PASS)
 
-Every showcase figure passes journal format, dimensions, vector fonts, stroke weights, Machado (2009) CVD/grayscale checks, `figure.text_min`/`max`/`forbids`, `layout.collision`, `layout.detached_ticks`, `layout.occlusion`, `layout.alignment`, `layout.dead_space`, and `text.ascii_leak`.
+Every showcase figure passes journal format, dimensions, vector fonts, stroke weights, Machado (2009) CVD/grayscale checks, `figure.text_min`/`max`/`forbids`, `layout.collision`, `layout.geometry`, `layout.label_bloat`, `layout.gutter_balance`, `layout.axis_integrity`, `layout.occlusion`, `layout.box_pad`, `layout.engine`, `layout.detached_ticks`, `layout.alignment`, `layout.dead_space`, `text.ascii_leak`, and `glyph.missing` with **0 FAIL / 0 WARN** across all 12 `report.txt` logs (`106` passing `pytest` tests; `13/13 >= 9.0/10`, `9.40/10` mean blind pixel-level critic audit).
 
 | # | Showcase | Command | Target Deliverable | Journal Profile | Width | Result |
 |---|---|---|---|---|---|---|
@@ -17,4 +17,4 @@ Every showcase figure passes journal format, dimensions, vector fonts, stroke we
 | 09 | `showcase/09-likert/` | `/figurista neutral editorial double wvs_survey.csv` | `after.pdf` | `neutral` | `double` | **PASS** |
 | 10 | `showcase/10-map-trend/` | `/figurista neutral editorial double gapminder.csv` | `after.pdf` | `neutral` | `double` | **PASS** |
 | 11 | `showcase/11-prisma/` | `/figurista plos abstract double prisma_counts.csv` | `after.tiff` | `plos` | `double` | **PASS** |
-| 12 | `showcase/12-graphical-abstract/` | `/figurista elsevier abstract graphical_abstract penguins.csv` | `after.pdf` + `after.png` (`3740x1496 px >= 1328x531 px`) | `elsevier` | `double` | **PASS** |
+| 12 | `showcase/12-graphical-abstract/` | `/figurista elsevier abstract graphical_abstract penguins.csv` | `after.pdf` (`double`) + `after.jpg` (`graphical_abstract`, `3740x1496 px >= 1328x531 px`, `500 DPI`) | `elsevier` | `double + GA` | **PASS** |
