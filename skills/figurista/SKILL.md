@@ -1,31 +1,32 @@
 ---
 name: figurista
-description: Turn research data and a one-sentence claim into publication-grade figures checked against dated journal rules.
+description: Use when turning scientific or social-science data into publication figures, graphical abstracts, or methodological diagrams, or when auditing or polishing an existing figure for journal compliance.
 ---
 
 # Figurista
 
-Route any figure request to the right Base, House, Look, Serve, and Taste recipe, then run the 8-step workflow using `${CLAUDE_SKILL_DIR}/core/` (`python -m figurista`).
+Design and verify publication-grade scientific and social-science figures with zero chartjunk, zero collisions, and deterministic Python code.
 
-## Stacking
+## Modes, Journals, and Actions
 
-Find other command names in the arguments, with or without the `figurista:` prefix. For each one, read `${CLAUDE_SKILL_DIR}/../<name>/SKILL.md` and apply it, unless it is already loaded. Then treat the remaining text as data and claim.
+- **Journals** (in `core/figurista/profiles/`): `nature`, `nature-extended`, `nathumbehav`, `science`, `pnas`, `elsevier`, `plos`, `apsr`, `neutral`. Never guess unverified journals (`load_profile` refuses cleanly).
+- **Visual Modes**: `journal` (Nature/Science/eLife precision), `editorial` (Economist/OWID/Pudding declarative header + regime bands + direct callouts), `spotlight` (focal series in primary ink, context in stepped slate), `monochrome` (high-contrast grayscale).
+- **Actions**: `draft` (default: full build + preflight + visual critic), `critique` / `polish` (visual defect repair), `bolder` (upgrade weak visual hierarchy via focal spotlight or raincloud/triptych framing), `abstract` (graphical abstract / PRISMA / CONSORT diagram), `check` / `match` (CLI preflight via [scripts/figurista_cli.py](./scripts/figurista_cli.py)).
 
-## Defaults when a slot is empty
+## Workflow (Follow Every Step in Order)
 
-- Base: choose `/scientific-viz` or `/social-viz` from the data and question.
-- House: `neutral` profile (`profiles/neutral.json`), never guess unverified journal rules.
-- Look: `/colorful` (Figurista Five, CVD and grayscale safe).
-- Serve: `/pdf-viz` and `/svg-viz` plus a preview PNG; if the journal rejects PNG for submission, still deliver the compliant vector/TIFF file and mark the PNG preview-only.
-- Taste: always run `python -m figurista check` via `${CLAUDE_SKILL_DIR}/core/`.
-
-## Eight-step workflow
-
-1. **Look at the data (read-only).** Inspect columns, units, missing values, group sizes, and PII columns (names, addresses, coordinates). Never write code before reading the data.
-2. **Write `figure-brief.yaml`.** Record claim, included/excluded data, primary comparison, unit of `n`, uncertainty type, paper section, and journal. If the claim or unit of `n` is ambiguous (e.g. repeated rows per participant), ask **one** clarifying question before drawing.
-3. **Choose a recipe.** Open the matching page under `${CLAUDE_SKILL_DIR}/recipes/{scientific,social}/` and state why in one line.
-4. **Draw with code only.** Import `figurista.profiles`, `figurista.palette`, `figurista.style` (`figure`, `panel_label`). Never use AI image generators. Never invent a sixth colour when groups exceed five: offer small panels, direct labels, or `/spotlight`.
-5. **Export.** Use `figurista.export.export(...)`. Never pass `bbox_inches="tight"`.
-6. **Measure.** Run `python -m figurista check FILE --journal <name> --width <slot>`. Any `fail` returns to step 4.
-7. **Look visually.** Inspect rendered PNG at real print size, grayscale, and colour-blind simulation. Fix overlaps/hierarchy (at most 3 rounds).
-8. **Deliver.** Output figure files, standalone script, `figure-brief.yaml`, `<stem>.passport.md` (`write_passport`), legend draft, alt text, and measured report.
+1. **Inspect data read-only.** Check sample sizes (`n`), missing counts, repeated observations per participant, and PII before plotting. If unit of `n` is ambiguous or data contradicts the claim, stop and ask one focused question.
+2. **State the claim & pick the playbook.** Write `figure-brief.yaml` (claim, comparison, unit of `n`, uncertainty type, missingness, journal, width slot). Load the matching playbook:
+   - Distributions, time series, clinical survival -> [scientific-distributions-trends.md](./recipes/scientific-distributions-trends.md)
+   - Omics, heatmaps, microscopy, multi-view triptychs -> [scientific-omics-imaging.md](./recipes/scientific-omics-imaging.md)
+   - Coefficients, DiD event studies, Likert, maps, surveys -> [social-inference-surveys.md](./recipes/social-inference-surveys.md)
+   - PRISMA/CONSORT flowcharts & graphical abstracts -> [diagrams-abstracts.md](./recipes/diagrams-abstracts.md)
+3. **Read the non-negotiables.** Apply [craft-floor.md](./references/craft-floor.md), [visual-modes.md](./references/visual-modes.md), and [integrity.md](./references/integrity.md). Never generate AI images, never use `bbox_inches="tight"`, and obey journal overrides (`nature` forbids gridlines and colored text; `apsr` requires grayscale and `<stem>.alt-text.md`).
+4. **Build in deterministic code.** Use `figurista.style.figure`, `figurista.palette.pick`, `figurista.craft` (`raincloud`, `direct_labels`, `callout_label`, `regime_band`, `sig_bracket`, `flow_box`, `flow_arrow`, `typo`, `range_frame`, `inline_top_unit`, `editorial_header`, `source_footer`), and `figurista.export.export`.
+5. **Run mechanical preflight.** Call `figurista.preflight.check_figure(fig, profile)` before closing the figure (catches text/tick overlaps and ASCII leaks like `um2` or `-log10`), export, write `<stem>.alt-text.md` if required, then run:
+   ```bash
+   python ./scripts/figurista_cli.py check <file> --journal <name> --width <slot>
+   ```
+   Resolve every `FAIL` before visual review.
+6. **Run fresh-context visual critic.** Build the 3-view proof (`Original | Grayscale | Deuteranopia`) via `figurista.craft.contact_sheet(...)` and inspect using [review-figure.md](./references/review-figure.md) (dispatch a fresh read-only subagent on harnesses that support it, see [harnesses.md](./references/harnesses.md)). Fix every real defect in one pass and re-verify.
+7. **Deliver the reproducible bundle.** Ship exported vector/raster files, standalone `.py` script, `figure-brief.yaml`, `<stem>.passport.md` (`write_passport`), legend/alt-text draft, and passing preflight report.

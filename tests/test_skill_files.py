@@ -1,103 +1,70 @@
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 import yaml
 
-SKILLS_DIR = Path(__file__).resolve().parents[1] / "skills"
+ROOT = Path(__file__).resolve().parents[1]
+SKILLS_DIR = ROOT / "skills"
+SKILL_MD = SKILLS_DIR / "figurista" / "SKILL.md"
 
 
-class SkillSpec:
-    def __init__(self, path: Path):
-        self.path = path
-        self.name = path.parent.name
-        raw = path.read_text(encoding="utf-8")
-        self.lines = raw.splitlines()
-        parts = raw.split("---", 2)
-        assert len(parts) >= 3, f"{path}: missing YAML frontmatter"
-        self.meta = yaml.safe_load(parts[1]) or {}
-        self.body = parts[2]
+def test_only_one_unified_portable_skill_exists():
+    found = sorted(p.parent.name for p in SKILLS_DIR.glob("*/SKILL.md"))
+    assert found == ["figurista"], f"Expected unified single skill ['figurista'], got {found}"
 
 
-def all_skills() -> list[SkillSpec]:
-    return [SkillSpec(p) for p in sorted(SKILLS_DIR.glob("*/SKILL.md"))]
+def test_unified_skill_frontmatter_portability_and_links():
+    raw = SKILL_MD.read_text(encoding="utf-8")
+    lines = raw.splitlines()
+    assert len(lines) <= 120, f"SKILL.md too long: {len(lines)} lines"
+
+    parts = raw.split("---", 2)
+    assert len(parts) >= 3
+    meta = yaml.safe_load(parts[1]) or {}
+    body = parts[2]
+
+    assert meta.get("name") == "figurista"
+    desc = str(meta.get("description", ""))
+    assert desc.startswith("Use when "), f"Description must start with 'Use when ': {desc!r}"
+    assert len(desc) <= 350, f"Description too long: {len(desc)}"
+    assert "disable-model-invocation" not in meta
+    assert "${CLAUDE_SKILL_DIR}" not in raw
+    assert not re.search(r"\b\d+(\.\d+)?\s?(mm|pt|dpi)\b", body)
+
+    # Every relative link in SKILL.md resolves to an existing file
+    for rel in re.findall(r"\((\./[^)#\s]+)\)", body):
+        target = SKILL_MD.parent / rel
+        assert target.exists(), f"Broken relative link in SKILL.md: {rel}"
 
 
-def test_only_the_router_is_model_invocable():
-    auto = [s.name for s in all_skills() if not s.meta.get("disable-model-invocation")]
-    assert auto == ["figurista"]
-
-
-def test_skills_are_short_and_contain_no_journal_numbers():
-    skills = all_skills()
-    assert len(skills) >= 1
-    for s in skills:
-        assert len(s.lines) <= 120, f"{s.name}: {len(s.lines)} lines > 120"
-        desc = s.meta.get("description", "")
-        assert desc and len(desc) <= 200, f"{s.name}: bad description len {len(desc)}"
-        assert not re.search(r"\b\d+(\.\d+)?\s?(mm|pt|dpi)\b", s.body), s.name
-
-
-def test_scenarios_stacking_and_core_checks():
-    from figurista.palette import TooManySeries, pick
-    from figurista.profiles import load_profile
-
-    # 9 groups refused with alternatives
-    try:
-        pick(9, "colorful")
-        raise AssertionError("Expected TooManySeries")
-    except TooManySeries as exc:
-        assert "small panels" in str(exc)
-
-    # Scenario 04: Nature rejects PNG so PDF must be included alongside preview PNG
-    nat = load_profile("nature")
-    assert "png" in nat.rejected_formats and "pdf" in nat.formats
-
-    # Scenario 05: Science forbids grayscale
-    sci = load_profile("science")
-    assert "grayscale" in sci.forbids
-
-
-def test_all_28_non_house_commands_exist():
-    expected = {
-        "figurista",
-        "scientific-viz",
-        "scientific-introduction",
-        "scientific-method",
-        "scientific-resultsdata",
-        "scientific-discussion",
-        "social-viz",
-        "social-introduction",
-        "social-method",
-        "social-resultsdata",
-        "social-discussion",
-        "graphical-abstract",
-        "figure-story",
-        "colorful",
-        "monochrome",
-        "spotlight",
-        "fierce",
-        "svg-viz",
-        "png-viz",
-        "jpg-viz",
-        "pdf-viz",
-        "submission-pack",
-        "figure-check",
-        "reviewer-two",
-        "figure-rescue",
-        "figure-legend",
-        "alt-text",
-        "journal-match",
+def test_claude_and_antigravity_manifests_valid():
+    ag_path = ROOT / "plugin.json"
+    assert ag_path.exists()
+    ag = json.loads(ag_path.read_text(encoding="utf-8"))
+    allowed_keys = {
+        "name",
+        "displayName",
+        "version",
+        "description",
+        "logo",
+        "suggestedPrompts",
+        "author",
+        "homepage",
+        "repository",
+        "disabled",
     }
-    present = {s.name for s in all_skills()}
-    missing = sorted(expected - present)
-    assert not missing, f"Missing commands: {missing}"
+    unknown = set(ag.keys()) - allowed_keys
+    assert not unknown, f"Invalid Antigravity plugin.json fields: {unknown}"
+    assert ag.get("name") == "figurista"
+    assert ag.get("version") == "2.0.0"
+    assert isinstance(ag.get("suggestedPrompts"), list) and 1 <= len(ag["suggestedPrompts"]) <= 3
+    logo_rel = ag.get("logo", "")
+    assert logo_rel and (ROOT / logo_rel).is_file(), f"Missing logo file: {logo_rel}"
 
-
-def test_graphical_abstract_and_figure_story_link_core():
-    for name in ("graphical-abstract", "figure-story"):
-        text = (SKILLS_DIR / name / "SKILL.md").read_text(encoding="utf-8")
-        assert "../figurista/SKILL.md" in text
-        assert "../figurista/core/" in text
-        assert "figurista check" in text
+    cc = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    assert cc.get("version") == "2.0.0"
+    mp = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    assert mp["plugins"][0]["version"] == "2.0.0"

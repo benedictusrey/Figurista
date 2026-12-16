@@ -1,41 +1,61 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 
-def test_short_name_install_preserves_existing_and_resolves_core(tmp_path):
-    from install_short_names import install, uninstall
+@pytest.mark.parametrize("harness", ["claude", "codex", "antigravity"])
+def test_cross_platform_install_dry_run_and_uninstall(tmp_path, harness):
+    from install import install, uninstall
 
-    target = tmp_path / "claude_skills"
-    existing = target / "colorful"
-    existing.mkdir(parents=True)
-    sentinel = existing / "SKILL.md"
-    sentinel.write_bytes(b"custom-user-skill-do-not-touch\n")
+    keep = tmp_path / ("my-existing-plugin" if harness == "antigravity" else "my-other-skill")
+    keep.mkdir()
+    (keep / "SKILL.md").write_text("keep me", encoding="utf-8")
 
-    res = install(target)
-    assert "colorful" in res.skipped
+    dry = install(tmp_path, harness=harness, dry_run=True)
+    assert "figurista" in dry.installed
+    assert not (tmp_path / "figurista").exists()
+
+    res = install(tmp_path, harness=harness)
     assert "figurista" in res.installed
-    assert "nature-style" in res.installed
-    assert sentinel.read_bytes() == b"custom-user-skill-do-not-touch\n"
+    assert (keep / "SKILL.md").exists()
 
-    for name in res.installed:
-        core_rel = target / name / ".." / "figurista" / "core" / "figurista" / "__init__.py"
-        assert core_rel.resolve().exists(), f"{name}: missing core link"
+    if harness == "antigravity":
+        pdir = tmp_path / "figurista"
+        assert (pdir / "plugin.json").is_file()
+        assert (pdir / "assets" / "logo.svg").is_file()
+        skill_dir = pdir / "skills" / "figurista"
+    else:
+        skill_dir = tmp_path / "figurista"
 
-    removed = uninstall(target)
+    assert (skill_dir / "SKILL.md").is_file()
+    cli = skill_dir / "scripts" / "figurista_cli.py"
+    assert cli.is_file()
+    proc = subprocess.run([sys.executable, str(cli), "--help"], cwd=str(tmp_path), capture_output=True, text=True, check=False)
+    assert proc.returncode == 0
+    assert "Figurista" in proc.stdout
+
+    removed = uninstall(tmp_path)
     assert "figurista" in removed
-    assert "colorful" not in removed
-    assert sentinel.read_bytes() == b"custom-user-skill-do-not-touch\n"
+    assert not (tmp_path / "figurista").exists()
+    assert (keep / "SKILL.md").exists()
 
 
-def test_plugin_manifests_are_valid_json():
-    plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-    assert plugin["name"] == "figurista"
-    assert plugin["version"] == "0.9.0"
-    assert market["plugins"][0]["name"] == "figurista"
+def test_uninstall_refuses_path_traversal_in_manifest(tmp_path):
+    from install import MANIFEST_NAME, uninstall
+
+    target = tmp_path / "skills"
+    target.mkdir()
+    outside = tmp_path / "outside_secret"
+    outside.mkdir()
+    (target / MANIFEST_NAME).write_text(json.dumps(["../outside_secret"]), encoding="utf-8")
+    with pytest.raises(ValueError, match="Unsafe"):
+        uninstall(target)
+    assert outside.exists()

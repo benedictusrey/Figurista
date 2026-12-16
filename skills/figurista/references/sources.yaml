@@ -57,24 +57,64 @@ J14:
 S1:
   title: "matplotgym (arXiv 2612.08586)"
   url: "https://arxiv.org/abs/2612.08586"
+  read_on: "2026-12-16"
 S2:
   title: "Weissgerber et al. 2015, PLOS Biology"
   url: "https://doi.org/10.1371/journal.pbio.1002128"
+  read_on: "2026-12-16"
 S3:
   title: "Claude Code documentation: skills"
   url: "https://code.claude.com/docs/en/skills"
+  read_on: "2026-12-16"
 S4:
   title: "Franconeri et al. 2021, Psychological Science in the Public Interest"
   url: "https://doi.org/10.1177/15291006211051956"
+  read_on: "2026-12-16"
 S5:
   title: "Crameri et al. 2020, Nature Communications"
   url: "https://doi.org/10.1038/s41467-020-19160-7"
+  read_on: "2026-12-16"
 S6:
   title: "PubMed Central Open Access Subset"
   url: "https://pmc.ncbi.nlm.nih.gov/tools/openftlist/"
+  read_on: "2026-12-16"
 S7:
   title: "PRISMA 2020 flow diagram (CC BY 4.0) & CONSORT 2025"
   url: "https://www.prisma-statement.org/prisma-2020-flow-diagram"
+  read_on: "2026-12-16"
 S8:
   title: "GitHub blog: Pages now uses Actions"
   url: "https://github.blog/news-insights/product-news/github-pages-now-uses-actions-by-default/"
+  read_on: "2026-12-16"
+S9:
+  title: "Distill: Interactive visual explanation grammar"
+  url: "https://distill.pub/2021/gnn-intro/"
+  read_on: "2026-12-16"
+S10:
+  title: "Nature Immersive & OA multi-panel figure craft"
+  url: "https://www.nature.com/articles/s41586-026-11131-0"
+  read_on: "2026-12-16"
+S11:
+  title: "eLife: range frames, cohort matrices & masked diagonals"
+  url: "https://elifesciences.org/articles/110743"
+  read_on: "2026-12-16"
+S12:
+  title: "NEJM Visual Abstracts: 4-band narrative rail & color x hatch"
+  url: "https://www.nejm.org/do/10.1056/NEJMdo006518/full/"
+  read_on: "2026-12-16"
+S13:
+  title: "The Pudding: newsprint essays, focal ticks & diverging rails"
+  url: "https://pudding.cool/2025/05/wnba-politics/"
+  read_on: "2026-12-16"
+S14:
+  title: "Our World in Data: stepped direct endpoint labels & inline units"
+  url: "https://ourworldindata.org/grapher/life-expectancy"
+  read_on: "2026-12-16"
+S15:
+  title: "Financial Times Visual Vocabulary: intent-driven chart taxonomy"
+  url: "https://ft-interactive.github.io/visual-vocabulary/"
+  read_on: "2026-12-16"
+S16:
+  title: "Information is Beautiful / Zoonotic Web: bipartite Bezier glyph networks"
+  url: "https://vis.csh.ac.at/zoonotic-web/"
+  read_on: "2026-12-16"

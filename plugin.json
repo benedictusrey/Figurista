@@ -1,0 +1,18 @@
+{
+  "name": "figurista",
+  "displayName": "Figurista",
+  "version": "2.0.0",
+  "description": "Craft publication-grade scientific and social-science figures, graphical abstracts, and journal-verified outputs with deterministic code.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Create a Nature double-column figure comparing three groups with rainclouds and direct labels",
+    "Build an Economist-style event study figure and audit it for collisions and colorblind safety",
+    "Check my exported PDF or TIFF against verified Nature, Science, PLOS, Elsevier, PNAS, or APSR rules"
+  ],
+  "author": "Figurista Contributors",
+  "homepage": "https://github.com/figurista/figurista",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/figurista/figurista"
+  }
+}

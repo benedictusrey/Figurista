@@ -39,6 +39,8 @@ def test_all_12_showcase_folders_are_complete_and_passing(tmp_path):
 
         rep_txt = (folder / "report.txt").read_text(encoding="utf-8")
         assert "Figurista preflight: PASS" in rep_txt, f"{name}: report.txt did not PASS"
+        assert "[OK     ] layout.collision" in rep_txt, f"{name}: missing layout.collision OK"
+        assert "[OK     ] text.ascii_leak" in rep_txt, f"{name}: missing text.ascii_leak OK"
         assert "C:\\Users" not in rep_txt and "C:/Users" not in rep_txt, f"{name}: personal path leaked in report.txt"
 
         # Re-run figure.py in isolated temp dir and verify same preflight PASS
@@ -52,7 +54,10 @@ def test_all_12_showcase_folders_are_complete_and_passing(tmp_path):
         )
         assert proc.returncode == 0, f"{name} rerun failed: {proc.stderr}"
         assert (out_tmp / "report.txt").exists()
-        assert "Figurista preflight: PASS" in (out_tmp / "report.txt").read_text(encoding="utf-8")
+        rerun_rep = (out_tmp / "report.txt").read_text(encoding="utf-8")
+        assert "Figurista preflight: PASS" in rerun_rep
+        assert "[OK     ] layout.collision" in rerun_rep
+        assert "[OK     ] text.ascii_leak" in rerun_rep
 
 
 def test_simulated_and_graphical_abstract_constraints():
@@ -74,3 +79,22 @@ def test_showcase_06_and_11_honest_data_attribution():
     pdf_11 = SHOWCASE_DIR / "11-prisma" / "after.pdf"
     txt_11 = "\n".join((page.extract_text() or "") for page in PdfReader(str(pdf_11)).pages)
     assert "illustrative" in txt_11.lower()
+
+
+def test_v2_hero_real_benchmark_and_accurate_alt_text():
+    import pandas as pd
+    from figurista.palette import FIVE, audit
+
+    bench = pd.read_csv(SHOWCASE_DIR / "05-benchmark" / "data" / "palette_benchmark.csv")
+    row_five = bench.loc[bench["palette"] == "Figurista Five"].iloc[0]
+    assert abs(float(row_five["min_delta_e_cvd"]) - audit(FIVE).min_delta_e) < 0.1
+
+    alt07 = (SHOWCASE_DIR / "07-coefficients" / "after.alt-text.md").read_text(encoding="utf-8")
+    assert "+4 years" not in alt07
+    assert "6.28" in alt07 or "6.3" in alt07
+
+    hero = SHOWCASE_DIR / "hero-before-after.png"
+    assert hero.is_file()
+    with Image.open(hero) as im:
+        assert im.width >= 2000
+        assert im.info.get("dpi", (0, 0))[0] >= 250

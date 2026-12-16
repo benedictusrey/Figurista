@@ -1,13 +1,15 @@
-# Data & Statistical Integrity Rules
+# Data Integrity & AI Disclosure Rules
 
-1. **Data precedes styling.** Read columns, sample sizes (`n`), missingness, and unit of observation before choosing a chart.
-2. **Unsupported claims.** If the data contradicts or fails to support the user's stated claim, stop and report what the data actually shows rather than forcing the headline.
-3. **Never hide or distort.**
-   - Show individual raw data points when group sizes are small or distributions matter (`[E, S2]`).
-   - Report missing values and keep time-series gaps broken (never interpolate across missing intervals silently).
-   - Bar charts start at zero (`[T]`). Point/interval and line plots may use a non-zero baseline when clearly labeled.
-   - Always name the error bar (SD, SE, 95% CI, IQR) and exact `n` per group (`[R, J4]`).
-4. **Unit of `n` ambiguity.** When repeated rows exist per subject/cluster without clarification, ask one question before plotting whether `n` is subjects or observations.
-5. **More than five groups.** Figurista never invents a sixth colour in categorical palettes (`TooManySeries`). Split into small multiples, use direct labels, or highlight one focal series (`/spotlight`).
-6. **Privacy before plotting.** Warn before plotting columns resembling names, street addresses, exact GPS coordinates with small cell counts (`n < 10`), or identifiable qualitative quotes.
-7. **Simulated data.** Any figure drawn from synthetic or simulated data must visibly include the word `"Simulated"` inside the figure itself.
+1. **Data precedes styling.** Inspect columns, sample sizes (`n`), missingness, and unit of observation before writing plotting code.
+2. **Contradictory data:** If data fails to support the claimed effect, stop and report what the data shows instead of forcing a headline.
+3. **Zero hidden distortion:**
+   - Show raw points (`craft.raincloud` / beeswarm) alongside summaries for small or skewed groups (`[E, S2]`).
+   - State exact `n`, center metric, uncertainty metric (`SD`, `SE`, `95% CI`, `IQR`), missing count, and kept time-series gaps (`[R, J4]`).
+   - Start bars at zero (`[T]`) and clinical survival curves at `0.0` unless explicitly marked (`[E, S12]`).
+   - If repeated observations exist per participant without clarity on unit of `n`, ask one clarifying question first.
+4. **Max five categorical colors:** Never invent a 6th hue (`TooManySeries`). Switch to small multiples, direct labels, or `spotlight`.
+5. **Privacy & PII gate:** Warn before plotting identifiers, street addresses, small-cell GPS (`n < 10`), or identifiable quotes.
+6. **Zero generative AI images & transparent provenance:**
+   - All figures are drawn deterministically from real data (`[R, J12, J13]`). Even vector schematics/abstracts must be logged accurately.
+   - Always emit `<stem>.passport.md` via `figurista.passport.write_passport` recording SHA-256 data hashes, package versions, and author-gated `[AUTHOR: confirm you checked this figure]` disclosure drafts.
+   - Synthetic/simulated figures must visibly include `"Simulated"` inside the figure; conceptual workflows must visibly note `"Illustrative"` when counts are illustrative.
