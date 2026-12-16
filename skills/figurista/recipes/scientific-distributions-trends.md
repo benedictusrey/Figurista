@@ -6,8 +6,8 @@ Covers continuous group comparisons (`n <= 30` or skewed), longitudinal anomalie
 
 - **Small-n & continuous distributions:** Replace dynamite bars with `craft.raincloud` (KDE clipped cleanly to `[min_obs, max_obs]` + one-sided beeswarm + white-haloed interval); place `sig_bracket` above returned `max_y + pad`; state `n`, uncertainty metric, and excluded missing rows (`[E, S2, S17]`).
 - **Paired multi-panel comparisons:** Use `sharey=True` with tight `wspace=0.06`, match every direct-callout marker shape (`●`/`■`/`▲`) to its plot glyph (`place_callouts` or `direct_labels(..., colored_text=False, markers=...)`), and snap letters with `align_panel_labels(fig, [ax1, ax2], prof)` (`[E, S18]`).
-- **Longitudinal / climate / dose-response trends:** Shade baseline windows via `craft.regime_band`, clip zero baselines via `craft.ref_line`, clearly separate truncated rolling means from latest single-year markers, and expand x-limits cleanly with `direct_labels(..., auto_xlim=True)` (`[E, S14, S19]`).
-- **Clinical KM survival:** Start y-axis at `0.0`–`1.0`, add 95% CI ribbons + censoring ticks + log-rank *P* (`[E, S12]`), truncate unreliable low-risk tails flush to spine/callout bounds, and align a color-coded `Number at risk` footer via `craft.aligned_table` (`span_x` matching plot ticks cleanly).
+- **Longitudinal / climate / dose-response trends:** Keep numeric x-ticks uniformly spaced (`1950, 1960, 1970...`), shade baseline windows via `craft.regime_band`, clip zero baselines via `craft.ref_line`, retarget leader lines to isolated non-crossing segments, state rolling-window vs annual `n` accurately, and expand x-limits cleanly with `direct_labels(..., auto_xlim=True)` (`[E, S14, S19]`).
+- **Clinical KM survival:** Label survival `0–100%` (matching `%` RFS callouts) or `0.0–1.0` consistently, add 95% CI ribbons + crisp censoring ticks + log-rank *P* & HR (`[E, S12]`), offset summary span arrows clear of vertical cutoffs, and center-align a color-coded `Number at risk` footer directly at x-tick coordinates via `craft.aligned_table(..., sharex=ax, x_coords_in_data=True)`.
 
 ## Idiom: Raincloud + Shared-Y Bivariate Panel + Preflight Gate
 

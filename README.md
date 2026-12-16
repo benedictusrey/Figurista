@@ -2,9 +2,9 @@
 
 ![Before and after Figurista on Palmer Penguins](showcase/hero-before-after.png)
 
-**Publication-grade scientific and social figures, engineered to pass journal preflight and earn reviewer attention.**
+**Researchers spend months building breakthrough experiments—yet great discoveries lose impact when buried under default charts, cramped labels, and unorganized layouts. Figurista turns raw research data into publication-grade scientific and social figures engineered to pass journal preflight and earn reviewer attention.**
 
-Figurista combines deterministic Python/Matplotlib craft primitives (rainclouds, OWID de-conflicted direct labels, NEJM visual-abstract rails, border-flush flow diagrams, Machado 2009 CVD/grayscale proofs), automated layout collision + typography checks, and verified journal profiles—built as a single portable skill for **Claude Code**, **Codex**, and **Antigravity**.
+Figurista combines deterministic data-to-design routing (`figurista advise`), Python/Matplotlib spatial & typographic craft primitives (rainclouds, stacked label wrapping, flush height-matched colorbars, OWID de-conflicted direct labels, NEJM visual-abstract rails, border-flush flow diagrams, Machado 2009 CVD/grayscale proofs), automated High-IF geometric collision/layout checks (`check_figure`), and verified journal profiles—built as a single portable skill for **Claude Code**, **Codex**, and **Antigravity**.
 
 ```text
 /figurista nature journal double penguins.csv "Gentoo penguins weigh more than Adelie and Chinstrap"
