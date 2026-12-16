@@ -13,3 +13,28 @@ inputs/corpus-figures/**/*.jpg
 inputs/corpus-figures/**/*.jpeg
 inputs/corpus-figures/**/*.webp
 outputs/tmp/
+
+# Secrets, credentials & environment files
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*credentials*.json
+*secret*.json
+*.token
+.netrc
+_netrc
+
+# Local agent, editor & OS clutter
+.claude/settings.local.json
+.codex/
+.gemini/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

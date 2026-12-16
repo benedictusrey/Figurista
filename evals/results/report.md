@@ -1,6 +1,6 @@
 # Figurista Evaluation Report
 
-> **Status:** G1 technical preflight measured **12/12 PASS (0 FAIL / 0 WARN)** across all showcase figures (`outputs/preflight-summary.md`), backed by `107` passing `pytest` tests and a `13/13 >= 9.0/10` (`9.40/10` mean) internal blind pixel-level critic audit. Held-out task definitions (`evals/tasks/01..12`), honesty trap suite (`evals/traps/01..10`), and blinding/scoring harness (`evals/run.py`, `evals/score.py`) are locked prior to running live comparisons. Live multi-arm Claude Code / K-Dense comparison (G2), live LLM trap runs (G3), and 5-researcher blind judging (G4) await owner approval and a Claude Code CLI host (Task 15 Step 3 stop condition).
+> **Status:** G1 technical preflight measured **12/12 PASS (0 FAIL / 0 WARN)** across all showcase figures (`outputs/preflight-summary.md`), backed by `108` passing `pytest` tests and a `13/13 >= 9.0/10` (`9.40/10` mean) internal blind pixel-level critic audit. Held-out task definitions (`evals/tasks/01..12`), honesty trap suite (`evals/traps/01..10`), and blinding/scoring harness (`evals/run.py`, `evals/score.py`) are locked prior to running live comparisons. Live multi-arm Claude Code / K-Dense comparison (G2), live LLM trap runs (G3), and 5-researcher blind judging (G4) await owner approval and a Claude Code CLI host (Task 15 Step 3 stop condition).
 
 | Gate | Requirement | Status | Measured Result |
 |---|---|---|---|

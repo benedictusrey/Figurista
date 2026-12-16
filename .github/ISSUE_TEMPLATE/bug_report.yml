@@ -1,0 +1,46 @@
+name: Bug Report
+description: Report a crash, preflight false negative/positive, layout overlap, or CLI issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for reporting an issue with Figurista. Include exact command output and omit any API keys or private participant data.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug or unexpected output.
+    validations:
+      required: true
+  - type: dropdown
+    id: harness
+    attributes:
+      label: Environment / Agent Harness
+      options:
+        - Claude Code
+        - Codex
+        - Google Antigravity
+        - Standalone Python / CLI
+    validations:
+      required: true
+  - type: input
+    id: profile
+    attributes:
+      label: Journal Profile & Width Slot
+      placeholder: e.g. nature / double, plos / single, apsr / double
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction & Check Output
+      description: Paste the minimal Python snippet or `figurista advise` / `figurista check` output.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS & Python / Figurista Version
+      placeholder: e.g. Windows 11, Python 3.13, Figurista 0.0.1
+    validations:
+      required: true

@@ -1,0 +1,31 @@
+name: Journal Profile Request
+description: Propose a verified publisher figure specification backed by official author guidelines
+title: "[Profile]: "
+labels: ["journal-profile", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Figurista is fail-closed: every journal profile must link directly to official publisher instructions.
+        Please do not paste or attach copyrighted publisher PDFs or HTML dumps.
+  - type: input
+    id: journal_name
+    attributes:
+      label: Journal / Publisher Name
+      placeholder: e.g. Cell Press, NEJM, Lancet, IEEE
+    validations:
+      required: true
+  - type: input
+    id: official_url
+    attributes:
+      label: Official Publisher Artwork Guideline URL(s)
+      placeholder: https://...
+    validations:
+      required: true
+  - type: textarea
+    id: specs
+    attributes:
+      label: Published Figure Rules
+      description: Column widths (mm), max height (mm), accepted/rejected formats, min/max font size (pt), font families, min line width (pt), raster DPI, file size limit, grayscale/alt-text requirements, and explicit forbids.
+    validations:
+      required: true

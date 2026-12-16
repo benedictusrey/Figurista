@@ -92,3 +92,46 @@ def test_brand_icon_and_sorted_banners_referenced_in_readme():
     assert all(pos >= 0 for pos in positions), f"Missing asset reference in README.md: {dict(zip(ordered, positions))}"
     assert positions == sorted(positions) and len(set(positions)) == len(positions), f"Assets out of order in README.md: {positions}"
     assert "Independent project. Not affiliated with or endorsed by any publisher." in readme
+
+
+def test_community_health_gitignore_and_no_secret_leaks():
+    import subprocess
+
+    required_files = [
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "CODE_OF_CONDUCT.md",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+        ".github/ISSUE_TEMPLATE/journal_profile.yml",
+    ]
+    for rel in required_files:
+        p = ROOT / rel
+        assert p.is_file(), f"Missing community/release file: {rel}"
+        if rel.endswith(".yml"):
+            parsed = yaml.safe_load(p.read_text(encoding="utf-8"))
+            assert isinstance(parsed, dict) and parsed, f"Invalid YAML template: {rel}"
+
+    assert not (ROOT / ".github" / "workflows").exists()
+
+    gi = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    for pat in (".env", "*.pem", "*.key", ".claude/settings.local.json"):
+        assert pat in gi, f"Missing .gitignore rule: {pat}"
+
+    secret_re = re.compile(
+        r"ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|"
+        r"AIza[0-9A-Za-z\-_]{35}|AKIA[0-9A-Z]{16}|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY"
+    )
+    tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
+    for rel in tracked:
+        if rel.endswith((".png", ".jpg", ".jpeg", ".pdf", ".tiff", ".svg", ".whl", ".pyc")):
+            continue
+        p = ROOT / rel
+        if not p.is_file():
+            continue
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        # Exclude this test file's own regex literal
+        if rel == "tests/test_skill_files.py":
+            continue
+        assert not secret_re.search(txt), f"Potential secret literal detected in {rel}"

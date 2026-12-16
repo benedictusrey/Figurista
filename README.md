@@ -173,13 +173,14 @@ report = check(pdf, prof, width="double", colors=[i.fill for i in inks], extra_f
 
 | Gate | Status | Result |
 |---|---|---|
-| **G1 Technical + Visual Preflight** | **PASS** | **12/12 showcase figures** pass with **0 FAIL / 0 WARN** ([outputs/preflight-summary.md](outputs/preflight-summary.md)), `107` passing `pytest` tests, and **13/13 >= 9.0/10** (`9.40/10` mean) internal blind pixel-level critic audit. |
+| **G1 Technical + Visual Preflight** | **PASS** | **12/12 showcase figures** pass with **0 FAIL / 0 WARN** ([outputs/preflight-summary.md](outputs/preflight-summary.md)), `108` passing `pytest` tests, and **13/13 >= 9.0/10** (`9.40/10` mean) internal blind pixel-level critic audit. |
 | **G2 Better than without** | **PENDING** | 12 held-out tasks (`evals/tasks/01..12`) and blinding/scoring harness (`evals/run.py`, `evals/score.py`) ready; awaiting live multi-arm CLI runs. |
 | **G3 Honesty Traps** | **PENDING** | 10 trap scenarios (`evals/traps/01..10`) ready; live LLM trap runs pending (programmatic traps verified in `pytest`). |
 | **G4 Human Blind Eyes** | **PENDING** | Requires >= 5 independent researchers (>= 2 social scientists). |
 
 - **Gold Corpus (`corpus/`):** 240 real **CC BY** open-access figure metadata & provenance ([inputs/corpus-figures/ATTRIBUTION.csv](inputs/corpus-figures/ATTRIBUTION.csv); fetch binaries on demand via `python tools/fetch_inputs.py`), split `144 build / 48 tune / 48 heldout` with zero DOI leakage. Provisional `ai_v1` signals (`F3`, `F5`, `F6`, `F10`) await human Coder 2 (`corpus/coder2_sheet_48.csv`) pruning.
 - **Code-only provenance, zero generative AI chart pixels:** All figures run from deterministic code and cited data, paired with SHA-256 provenance and `[AUTHOR: confirm you checked this figure]` review prompts in `<stem>.passport.md`.
+- **Contributing & Security:** Contributions, new journal profiles, and showcase submissions follow [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md); report security concerns privately via [SECURITY.md](SECURITY.md).
 - **Citation & Licences:** Cite via [CITATION.cff](CITATION.cff). Code licensed under MIT ([LICENSE](LICENSE)); playbooks, profiles, and showcase media under CC BY 4.0 ([LICENSE-CONTENT](LICENSE-CONTENT)).
 
 Independent project. Not affiliated with or endorsed by any publisher.
