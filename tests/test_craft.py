@@ -223,3 +223,100 @@ def test_halo_text_place_callouts_align_panels_and_aligned_table():
         fmap = {f.id: f for f in check_figure(fig, prof)}
         assert fmap["layout.collision"].level == "ok", fmap["layout.collision"]
         assert fmap["layout.alignment"].level == "ok", fmap["layout.alignment"]
+
+
+def test_wrap_labels_attach_colorbar_aligned_table_sharing_plos_defaults_and_craft_guards(tmp_path):
+    from PIL import Image
+    import pytest
+    from figurista.craft import (
+        align_panel_labels,
+        aligned_table,
+        attach_colorbar,
+        flow_box,
+        set_wrapped_yticks,
+        wrap_axis_labels,
+    )
+
+    assert typo("10 x 20 x 30") == "10 \u00d7 20 \u00d7 30"
+    assert typo("-log10 FDR") == r"$-\mathrm{log}_{10}$ FDR"
+
+    wrapped = wrap_axis_labels(["Log GDP/cap (base 10, +1 SD)", "Australia (n = 1,874)"])
+    assert wrapped[0] == "Log GDP/cap\n(base 10, +1 SD)"
+    assert wrapped[1] == "Australia\n(n = 1,874)"
+
+    # PLOS default craft fonts (>= 8pt) must pass check_figure without manual fontsize
+    plos = load_profile("plos")
+    with figure(plos, "single", 70, look="journal") as fig_p:
+        ax_p = fig_p.add_subplot()
+        ax_p.set_xlim(0, 100)
+        ax_p.set_ylim(0, 60)
+        ax_p.axis("off")
+        flow_box(ax_p, 50, 30, 50, 18, "Screened", "n = 1,850", accent="#5c0d43")
+        bars = [p for p in ax_p.patches if p.get_width() > 0]
+        assert max(p.get_width() for p in bars if p.get_width() < 10) >= 1.0
+        fmap_p = {f.id: f for f in check_figure(fig_p, plos)}
+        assert fmap_p["figure.text_min"].level == "ok", fmap_p["figure.text_min"]
+
+    # Shared-y aligned_table must NOT reset main axis ylim, 6 rows must not clip, attach_colorbar must be snug
+    nat = load_profile("nature")
+    with figure(nat, "double", 80, look="journal") as fig:
+        gs = fig.add_gridspec(1, 3, width_ratios=[1.2, 1.4, 0.7], wspace=0.06)
+        ax_img = fig.add_subplot(gs[0])
+        ax_main = fig.add_subplot(gs[1])
+        ax_tbl = fig.add_subplot(gs[2], sharey=ax_main)
+
+        im = ax_img.imshow(np.arange(100).reshape(10, 10), cmap="viridis")
+        ax_img.axis("off")
+        cb, cax = attach_colorbar(ax_img, im, label="Phase (8-bit)")
+        fig.canvas.draw()
+        gap = cax.get_position().x0 - ax_img.get_position().x1
+        assert 0.0 <= gap <= 0.08 * ax_img.get_position().width
+
+        ax_main.plot([0, 1], [10.0, 90.0])
+        ax_main.set_ylim(-5.0, 105.0)
+        set_wrapped_yticks(ax_main, [20.0, 80.0], ["Australia (n = 1,874)", "Log GDP/cap (base 10, +1 SD)"], secondary_muted=True, primary_bold_idx={1})
+        aligned_table(
+            ax_tbl,
+            headers=["Beta", "CI"],
+            rows=[["+1.0", "(0.5, 1.5)"] for _ in range(6)],
+            col_x=[0.3, 0.95],
+            col_ha=["right", "right"],
+        )
+        assert ax_main.get_ylim() == (-5.0, 105.0)
+        fmap = {f.id: f for f in check_figure(fig, nat)}
+        assert fmap["layout.collision"].level == "ok", fmap["layout.collision"]
+
+        align_panel_labels(fig, [ax_img, ax_main], nat)
+        p_lbls = [tx for tx in fig.texts if getattr(tx, "_figurista_panel_label", False)]
+        assert p_lbls[1].get_position()[0] >= ax_img.get_position().x1
+
+    # Direct labels pixel auto_xlim + range_frame shared preservation + raincloud arg check
+    with figure(nat, "single", 60, look="journal") as fig_r:
+        gs = fig_r.add_gridspec(1, 2, wspace=0.08)
+        a1 = fig_r.add_subplot(gs[0])
+        a2 = fig_r.add_subplot(gs[1], sharey=a1)
+        a1.plot([0, 1], [0.0, 100.0])
+        a1.set_yticks([0, 25, 50, 75, 100])
+        a2.plot([0, 1], [45.0, 55.0])
+        a2.spines["left"].set_visible(False)
+        range_frame(a2, (0.0, 1.0), (45.0, 55.0))
+        assert len(a1.get_yticks()) >= 5
+
+        a1.plot([0, 1], [10.0, 50.0])
+        a1.set_xlim(0.0, 1.0)
+        direct_labels(a1, 1.0, [(50.0, "Very Long Treatment Arm Alpha (n = 300)", "#181c24")], auto_xlim=True)
+        fig_r.canvas.draw()
+        rend = fig_r.canvas.get_renderer()
+        fig_bb = fig_r.get_window_extent(rend)
+        assert max(t.get_window_extent(rend).x1 for t in a1.texts) <= fig_bb.x1 + 1.0
+
+        with pytest.raises(ValueError, match="summary"):
+            raincloud(a2, [[1.0, 2.0, 3.0]], [0], pick(1, "journal"), summary="median")
+
+    # Contact sheet preserves white background for RGBA input
+    rgba = Image.new("RGBA", (80, 60), (255, 255, 255, 0))
+    rgba_p = tmp_path / "trans.png"
+    rgba.save(rgba_p)
+    cs = contact_sheet(rgba_p, tmp_path / "sheet.png")
+    with Image.open(cs) as im_cs:
+        assert im_cs.getpixel((5, im_cs.height - 5)) == (255, 255, 255)

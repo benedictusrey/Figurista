@@ -6,13 +6,17 @@ import re
 from pathlib import Path
 from typing import Callable
 
+import matplotlib
 import numpy as np
 from matplotlib import font_manager, patheffects
 from matplotlib.collections import PathCollection
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
+from matplotlib.transforms import ScaledTranslation, blended_transform_factory
+from mpl_toolkits.axes_grid1 import make_axes_locatable
 from PIL import Image, ImageDraw, ImageFont
 
+from figurista.export import _to_rgb
 from figurista.palette import Ink, simulate_rgb
 from figurista.profiles import Profile
 from figurista.style import (
@@ -32,11 +36,169 @@ _TYPO_SUBS: list[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]]] =
     (re.compile(r"\(um2\)"), "(\u00b5m\u00b2)"),
     (re.compile(r"(\b\d+(?:\.\d+)?\s*)um\b"), "\\1\u00b5m"),
     (re.compile(r"\(um\)"), "(\u00b5m)"),
-    (re.compile(r"-log10\(", re.IGNORECASE), lambda _m: r"$-\mathrm{log}_{10}$("),
+    (re.compile(r"-log10\b", re.IGNORECASE), lambda _m: r"$-\mathrm{log}_{10}$"),
     (re.compile(r"\blog10\b", re.IGNORECASE), lambda _m: r"$\mathrm{log}_{10}$"),
     (re.compile(r"->"), "\u2192"),
-    (re.compile(r"(\b\d+)\s+x\s+(\d+\b)"), "\\1 \u00d7 \\2"),
+    (re.compile(r"(\b\d+(?:\.\d+)?)\s+x\s+(?=\d+(?:\.\d+)?\b)"), "\\1 \u00d7 "),
 ]
+
+
+def _rc_font_pt(delta: float = 0.0, *, floor: float | None = None, ceil: float | None = None) -> float:
+    """Resolve an active journal-profile-bounded font size from Matplotlib rcParams."""
+    raw = matplotlib.rcParams.get("xtick.labelsize", matplotlib.rcParams.get("font.size", 7.0))
+    try:
+        base = float(raw)
+    except (TypeError, ValueError):
+        base = float(matplotlib.rcParams.get("font.size", 7.0))
+    val = base + delta
+    if floor is not None:
+        val = max(float(floor), val)
+    if ceil is not None:
+        val = min(float(ceil), val)
+    return float(val)
+
+
+def wrap_axis_labels(labels: list[str], *, max_chars: int = 18, split_parens: bool = True) -> list[str]:
+    """Split long axis labels or parenthetical metadata cleanly into at most 2 balanced lines."""
+    out: list[str] = []
+    for raw in labels:
+        s = " ".join(str(raw).split())
+        if not s:
+            out.append(s)
+            continue
+        if split_parens:
+            m = re.match(r"^(.*?)\s*(\([^()]+\))$", s)
+            if m and (len(s) > max_chars or "(n" in m.group(2).lower() or "sd" in m.group(2).lower() or "base " in m.group(2).lower()):
+                main = m.group(1).strip()
+                par = m.group(2).strip()
+                out.append(f"{main}\n{par}" if main else par)
+                continue
+        if len(s) <= max_chars:
+            out.append(s)
+            continue
+        words = s.split(" ")
+        if len(words) <= 1:
+            out.append(s)
+            continue
+        best_i = 1
+        best_score = float("inf")
+        for i in range(1, len(words)):
+            left = " ".join(words[:i])
+            right = " ".join(words[i:])
+            score = max(len(left), len(right)) + 0.25 * abs(len(left) - len(right))
+            if score < best_score:
+                best_score = score
+                best_i = i
+        out.append(" ".join(words[:best_i]) + "\n" + " ".join(words[best_i:]))
+    return out
+
+
+def set_wrapped_yticks(
+    ax,
+    positions,
+    labels: list[str],
+    *,
+    max_chars: int = 18,
+    split_parens: bool = True,
+    secondary_muted: bool = False,
+    primary_bold_idx: set[int] | None = None,
+    fontsize: float | None = None,
+    color: str = INK_PRIMARY,
+    muted_color: str = INK_MUTED,
+    pad_pt: float = 6.0,
+) -> list:
+    """Wrap long y-tick labels (with optional two-weight bold primary + muted secondary metadata)."""
+    wrapped = wrap_axis_labels([str(l) for l in labels], max_chars=max_chars, split_parens=split_parens)
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt()
+    pos_list = list(positions)
+    ax.set_yticks(pos_list)
+
+    if not secondary_muted:
+        ax.set_yticklabels(wrapped, fontsize=pt)
+        for idx, tlbl in enumerate(ax.get_yticklabels()):
+            tlbl.set_color(color)
+            if primary_bold_idx is not None and idx in primary_bold_idx:
+                tlbl.set_fontweight("bold")
+        return list(ax.get_yticklabels())
+
+    reserve = [" " * max(len(line) for line in w.split("\n")) for w in wrapped]
+    sec_pt = max(pt * 0.86, _rc_font_pt(floor=5.0))
+    ax.set_yticklabels(reserve, fontsize=pt, alpha=0.0)
+    blended = blended_transform_factory(ax.transAxes, ax.transData)
+    fig = ax.figure
+    placed = []
+    for idx, (y_val, w) in enumerate(zip(pos_list, wrapped, strict=True)):
+        parts = w.split("\n", 1)
+        weight = "bold" if (primary_bold_idx is None or idx in primary_bold_idx) else "normal"
+        if len(parts) == 2:
+            t_top = ax.text(
+                0.0,
+                float(y_val),
+                parts[0],
+                transform=blended + ScaledTranslation(-pad_pt / 72.0, 0.8 / 72.0, fig.dpi_scale_trans),
+                ha="right",
+                va="bottom",
+                fontsize=pt,
+                fontweight=weight,
+                color=color,
+                clip_on=False,
+                zorder=Z_LABEL,
+            )
+            t_sub = ax.text(
+                0.0,
+                float(y_val),
+                parts[1],
+                transform=blended + ScaledTranslation(-pad_pt / 72.0, -0.6 / 72.0, fig.dpi_scale_trans),
+                ha="right",
+                va="top",
+                fontsize=sec_pt,
+                color=muted_color,
+                clip_on=False,
+                zorder=Z_LABEL,
+            )
+            placed.extend([t_top, t_sub])
+        else:
+            t_one = ax.text(
+                0.0,
+                float(y_val),
+                parts[0],
+                transform=blended + ScaledTranslation(-pad_pt / 72.0, 0.0, fig.dpi_scale_trans),
+                ha="right",
+                va="center",
+                fontsize=pt,
+                fontweight=weight,
+                color=color,
+                clip_on=False,
+                zorder=Z_LABEL,
+            )
+            placed.append(t_one)
+    return placed
+
+
+def attach_colorbar(
+    ax,
+    mappable,
+    *,
+    size: str = "4.8%",
+    pad: float = 0.06,
+    label: str = "",
+    fontsize: float | None = None,
+    ticks: list[float] | None = None,
+    outline_lw: float = 0.5,
+):
+    """Attach a flush height-matched colorbar directly next to an image/heatmap axis."""
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt()
+    div = make_axes_locatable(ax)
+    cax = div.append_axes("right", size=size, pad=pad)
+    cb = ax.figure.colorbar(mappable, cax=cax)
+    cb.outline.set_linewidth(outline_lw)
+    cb.ax.tick_params(labelsize=pt)
+    if ticks is not None:
+        cb.set_ticks(ticks)
+    if label:
+        cb.set_label(label, fontsize=pt)
+    cax._figurista_colorbar_parent = ax
+    return cb, cax
 
 
 def typo(text: str) -> str:
@@ -65,6 +227,8 @@ def _filter_axis_ticks(axis, bounds: tuple[float, float]) -> None:
             axis.set_ticks(kept_locs, labels=kept_lbls)
         else:
             axis.set_ticks(kept_locs)
+    elif dropped and not kept_locs:
+        axis.set_ticks([])
 
 
 def range_frame(
@@ -74,18 +238,21 @@ def range_frame(
     *,
     clip_ticks: bool = True,
 ) -> None:
-    """Trim visible bottom and left spines cleanly to data bounds and drop out-of-range ticks."""
+    """Trim visible bottom and left spines cleanly to data bounds without clobbering shared sibling axes."""
     xb = ax.dataLim.intervalx if x_bounds == "auto" else x_bounds
     yb = ax.dataLim.intervaly if y_bounds == "auto" else y_bounds
-    if xb is not None and np.all(np.isfinite(xb)) and xb[1] > xb[0] and "bottom" in ax.spines:
-        b = (float(xb[0]), float(xb[1]))
+    if xb is not None and np.all(np.isfinite(xb)) and abs(float(xb[1]) - float(xb[0])) > 0 and "bottom" in ax.spines:
+        b = (min(float(xb[0]), float(xb[1])), max(float(xb[0]), float(xb[1])))
         ax.spines["bottom"].set_bounds(*b)
-        if clip_ticks:
+        shared_x = len(ax.get_shared_x_axes().get_siblings(ax)) > 1
+        if clip_ticks and ax.spines["bottom"].get_visible() and (not shared_x or ax.xaxis.get_ticks_position() != "none"):
             _filter_axis_ticks(ax.xaxis, b)
-    if yb is not None and np.all(np.isfinite(yb)) and yb[1] > yb[0] and "left" in ax.spines:
-        b = (float(yb[0]), float(yb[1]))
+    if yb is not None and np.all(np.isfinite(yb)) and abs(float(yb[1]) - float(yb[0])) > 0 and "left" in ax.spines:
+        b = (min(float(yb[0]), float(yb[1])), max(float(yb[0]), float(yb[1])))
         ax.spines["left"].set_bounds(*b)
-        if clip_ticks:
+        shared_y = len(ax.get_shared_y_axes().get_siblings(ax)) > 1
+        lbls_visible = any(tx.get_visible() and tx.get_text().strip() for tx in ax.get_yticklabels())
+        if clip_ticks and ax.spines["left"].get_visible() and (not shared_y or lbls_visible):
             _filter_axis_ticks(ax.yaxis, b)
 
 
@@ -117,9 +284,9 @@ def ref_line(
     """Draw a reference line clipped cleanly to perpendicular spine bounds or explicit span."""
     if axis == "y":
         sp = span or (ax.spines["bottom"].get_bounds() if "bottom" in ax.spines else None) or ax.get_xlim()
-        return ax.plot([sp[0], sp[1]], [value, value], color=color, linestyle=linestyle, linewidth=linewidth, alpha=alpha, zorder=zorder)[0]
+        return ax.plot([sp[0], sp[1]], [value, value], color=color, linestyle=linestyle, linewidth=linewidth, alpha=alpha, zorder=zorder, scalex=False, scaley=False)[0]
     sp = span or (ax.spines["left"].get_bounds() if "left" in ax.spines else None) or ax.get_ylim()
-    return ax.plot([value, value], [sp[0], sp[1]], color=color, linestyle=linestyle, linewidth=linewidth, alpha=alpha, zorder=zorder)[0]
+    return ax.plot([value, value], [sp[0], sp[1]], color=color, linestyle=linestyle, linewidth=linewidth, alpha=alpha, zorder=zorder, scalex=False, scaley=False)[0]
 
 
 def halo_text(
@@ -196,6 +363,10 @@ def raincloud(
     point_size: float = 11.0,
 ) -> tuple[float, float]:
     """Draw half-KDE (clipped to [min, max]) + one-sided beeswarm + white-haloed interval; returns (min, max)."""
+    if summary not in {"median_iqr", "mean_sd"}:
+        raise ValueError(f"Unsupported raincloud summary '{summary}'; expected 'median_iqr' or 'mean_sd'.")
+    if orientation not in {"vertical", "horizontal"}:
+        raise ValueError(f"Unsupported raincloud orientation '{orientation}'; expected 'vertical' or 'horizontal'.")
     all_min = float("inf")
     all_max = float("-inf")
     for vals_in, pos, ink in zip(groups, positions, inks, strict=True):
@@ -246,18 +417,20 @@ def direct_labels(
     *,
     min_sep: float | None = None,
     x_pad_frac: float = 0.03,
-    fontsize: float = 7.0,
+    fontsize: float | None = None,
     fontweight: str = "bold",
     elbow: bool = True,
     colored_text: bool = True,
     auto_xlim: bool = False,
     markers: list[str] | None = None,
 ) -> list[tuple[float, str]]:
-    """De-conflict right-hand endpoint labels (supports log/inverted y, matching markers, and auto_xlim)."""
+    """De-conflict right-hand endpoint labels (supports log/inverted y, matching markers, and pixel-exact auto_xlim)."""
     if not entries:
         return []
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt()
     ymin_raw, ymax_raw = ax.get_ylim()
     xmin, xmax = ax.get_xlim()
+    x_dir = 1.0 if xmax >= xmin else -1.0
     xspan = max(abs(xmax - xmin), 1e-6)
     is_log = ax.get_yscale() == "log"
     to_lin = (lambda v: math.log10(max(float(v), 1e-12))) if is_log else float
@@ -266,70 +439,84 @@ def direct_labels(
     y_lo, y_hi = sorted((to_lin(ymin_raw), to_lin(ymax_raw)))
     yspan = max(y_hi - y_lo, 1e-6)
 
+    ax.figure.canvas.draw()
+    rend = ax.figure.canvas.get_renderer()
+    ax_bb = ax.get_window_extent(rend)
+    fig_h_pt = max(float(ax.figure.get_figheight()) * 72.0 * max(ax.get_position().height, 0.2), 36.0)
     if min_sep is not None:
         sep = float(min_sep)
     else:
-        fig_h_pt = max(float(ax.figure.get_figheight()) * 72.0 * max(ax.get_position().height, 0.2), 36.0)
-        sep = max(yspan * ((fontsize * 1.45) / fig_h_pt), yspan * 0.07)
+        sep = max(yspan * ((pt * 1.45) / fig_h_pt), yspan * 0.07)
 
     indexed = list(enumerate(entries))
     sorted_items = sorted(indexed, key=lambda item: to_lin(item[1][0]))
     adj = [to_lin(item[1][0]) for item in sorted_items]
 
-    for _ in range(50):
-        moved = False
-        for i in range(1, len(adj)):
-            gap = adj[i] - adj[i - 1]
-            if gap < sep:
-                push = 0.5 * (sep - gap)
-                adj[i - 1] -= push
-                adj[i] += push
-                moved = True
-        if adj[0] < y_lo + 0.02 * yspan:
-            shift = (y_lo + 0.02 * yspan) - adj[0]
-            adj = [v + shift for v in adj]
-        if adj[-1] > y_hi - 0.02 * yspan:
-            shift = adj[-1] - (y_hi - 0.02 * yspan)
-            adj = [v - shift for v in adj]
-            for i in range(len(adj) - 2, -1, -1):
-                if adj[i + 1] - adj[i] < sep:
-                    adj[i] = adj[i + 1] - sep
-        adj[0] = max(adj[0], y_lo + 0.01 * yspan)
-        if not moved:
-            break
+    lo_lim = y_lo + 0.02 * yspan
+    hi_lim = y_hi - 0.02 * yspan
+    if len(adj) > 1 and (len(adj) - 1) * sep >= (hi_lim - lo_lim):
+        adj = [float(v) for v in np.linspace(lo_lim, hi_lim, len(adj))]
+    else:
+        for _ in range(50):
+            moved = False
+            for i in range(1, len(adj)):
+                gap = adj[i] - adj[i - 1]
+                if gap < sep:
+                    push = 0.5 * (sep - gap)
+                    adj[i - 1] -= push
+                    adj[i] += push
+                    moved = True
+            if adj[0] < lo_lim:
+                shift = lo_lim - adj[0]
+                adj = [v + shift for v in adj]
+            if adj[-1] > hi_lim:
+                shift = adj[-1] - hi_lim
+                adj = [v - shift for v in adj]
+                for i in range(len(adj) - 2, -1, -1):
+                    if adj[i + 1] - adj[i] < sep:
+                        adj[i] = adj[i + 1] - sep
+            adj[0] = max(adj[0], y_lo + 0.01 * yspan)
+            if not moved:
+                break
 
     x_gap = x_pad_frac * xspan
-    x_mid = x_end + 0.42 * x_gap
-    x_txt = x_end + (1.20 * x_gap if not colored_text else x_gap)
+    x_mid = x_end + x_dir * 0.42 * x_gap
+    px_per_pt = float(ax.figure.dpi) / 72.0
+    marker_pad_data = (4.5 * px_per_pt) * (xspan / max(ax_bb.width, 36.0))
+    x_txt = x_end + x_dir * x_gap
     placed: list[tuple[float, str]] = []
     texts = []
 
     for (orig_i, (y_orig, label, color)), y_adj_lin in zip(sorted_items, adj):
         y_adj = to_dat(y_adj_lin)
         if elbow:
-            ax.plot([x_end, x_mid, x_txt - 0.25 * x_gap], [y_orig, y_orig, y_adj], color=color, lw=0.75, alpha=0.68, clip_on=False, zorder=Z_LABEL - 0.5)
+            ax.plot([x_end, x_mid, x_txt - x_dir * 0.28 * x_gap], [y_orig, y_orig, y_adj], color=color, lw=0.75, alpha=0.68, clip_on=False, zorder=Z_LABEL - 0.5, scalex=False, scaley=False)
         mk = markers[orig_i] if (markers and orig_i < len(markers)) else "o"
         if not colored_text or (markers and orig_i < len(markers)):
-            ax.scatter([x_txt - 0.14 * x_gap], [y_adj], color=color, marker=mk, edgecolor="white", linewidth=0.35, s=18, zorder=Z_LABEL, clip_on=False)
-            x_label = x_txt + (0.12 * x_gap if colored_text else 0.0)
+            ax.scatter([x_txt - x_dir * 0.08 * x_gap], [y_adj], color=color, marker=mk, edgecolor="white", linewidth=0.35, s=18, zorder=Z_LABEL, clip_on=False)
+            x_label = x_txt + x_dir * marker_pad_data
         else:
             x_label = x_txt
         txt_color = INK_PRIMARY if not colored_text else color
-        t = ax.text(x_label, y_adj, label, color=txt_color, fontsize=fontsize, fontweight=fontweight, va="center", ha="left", clip_on=False, zorder=Z_LABEL)
+        t = ax.text(x_label, y_adj, label, color=txt_color, fontsize=pt, fontweight=fontweight, va="center", ha="left", clip_on=False, zorder=Z_LABEL)
         texts.append(t)
         placed.append((y_adj, label))
 
     if auto_xlim and texts:
         ax.figure.canvas.draw()
         rend = ax.figure.canvas.get_renderer()
-        inv = ax.transData.inverted()
-        max_x_data = xmax
-        for t in texts:
-            bb = t.get_window_extent(rend)
-            x_right = float(inv.transform((bb.x1, bb.y0))[0])
-            max_x_data = max(max_x_data, x_right + 0.03 * xspan)
-        if max_x_data > xmax:
-            ax.set_xlim(xmin, max_x_data)
+        ax_bb = ax.get_window_extent(rend)
+        ax_w_px = max(float(ax_bb.width), 36.0)
+        max_w_px = max(float(t.get_window_extent(rend).width) for t in texts) + (14.0 if markers or not colored_text else 4.0) * px_per_pt
+        frac_avail = max(1.0 - (max_w_px / ax_w_px) - 0.02, 0.25)
+        new_span = max(xspan, abs(x_txt - xmin) / frac_avail)
+        overhang_px = max(float(t.get_window_extent(rend).x1) - ax_bb.x1 for t in texts)
+        if overhang_px > 0:
+            target_frac = max((ax_w_px - max_w_px - 6.0 * px_per_pt) / ax_w_px, 0.28)
+            new_span = max(new_span, abs(x_txt - xmin) / target_frac)
+        new_xmax = xmin + x_dir * new_span
+        if (x_dir > 0 and new_xmax > xmax) or (x_dir < 0 and new_xmax < xmax):
+            ax.set_xlim(xmin, new_xmax)
     return placed
 
 
@@ -342,12 +529,13 @@ def callout_label(
     dy_pt: float,
     *,
     color: str = INK_PRIMARY,
-    fontsize: float = 6.5,
+    fontsize: float | None = None,
     fontweight: str = "normal",
     ha: str | None = None,
     halo: bool = True,
 ):
     """Attach a crisp point-offset annotation with hairline leader at label z-order."""
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0)
     align = ha or ("left" if dx_pt >= 0 else "right")
     ann = ax.annotate(
         text,
@@ -357,7 +545,7 @@ def callout_label(
         ha=align,
         va="center",
         color=color,
-        fontsize=fontsize,
+        fontsize=pt,
         fontweight=fontweight,
         arrowprops={"arrowstyle": "-", "color": INK_MUTED, "lw": 0.6, "shrinkA": 2, "shrinkB": 2},
         zorder=Z_LABEL,
@@ -371,34 +559,39 @@ def place_callouts(
     ax,
     items: list[tuple],
     *,
-    fontsize: float = 6.5,
+    fontsize: float | None = None,
     color: str = INK_PRIMARY,
     halo: bool = True,
     radius_pt: float = 18.0,
 ) -> list:
-    """Place multiple point callouts cleanly using an 8-compass-slot obstacle-avoidance scorer."""
+    """Place multiple point callouts cleanly using an 8-compass-slot obstacle-avoidance scorer (single canvas draw)."""
     if not items:
         return []
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0)
     ax.figure.canvas.draw()
     rend = ax.figure.canvas.get_renderer()
     px_per_pt = float(ax.figure.dpi) / 72.0
     ax_bb = ax.get_window_extent(rend)
 
-    # Collect obstacle points (scatter + sampled lines) in display coordinates
+    # Collect obstacle points (scatter + sampled transData lines) in display coordinates
     obs_pts: list[np.ndarray] = []
+    line_pts: list[np.ndarray] = []
     for col in ax.collections:
         if isinstance(col, PathCollection) and col.get_visible():
             offs = col.get_offsets()
             if len(offs):
-                obs_pts.append(ax.transData.transform(offs))
+                obs_pts.append(col.get_offset_transform().transform(offs))
     for ln in ax.lines:
         if ln.get_visible() and ln.get_transform() == ax.transData:
-            xd, yd = ln.get_xdata(), ln.get_ydata()
+            xd, yd = np.asarray(ln.get_xdata(), dtype=float), np.asarray(ln.get_ydata(), dtype=float)
             if len(xd) >= 2:
-                obs_pts.append(ax.transData.transform(np.column_stack([xd, yd])))
+                pts_d = ax.transData.transform(np.column_stack([xd, yd]))
+                obs_pts.append(pts_d)
+                if float(ln.get_linewidth() or 0.0) >= 1.0 and ln.get_linestyle() == "-":
+                    line_pts.append(pts_d)
     all_obs = np.vstack(obs_pts) if obs_pts else np.empty((0, 2))
+    all_curves = np.vstack(line_pts) if line_pts else np.empty((0, 2))
 
-    # Pre-existing text boxes to dodge
     occupied_bbs: list[tuple[float, float, float, float]] = []
     for t in ax.texts:
         if t.get_visible() and t.get_text().strip():
@@ -418,9 +611,12 @@ def place_callouts(
         pt_disp = ax.transData.transform((x, y))
         best_dx, best_dy = candidates[0]
         best_score = float("inf")
+        best_bb = (pt_disp[0], pt_disp[1], pt_disp[0] + 10.0, pt_disp[1] + 10.0)
 
-        est_w = max(len(text) * fontsize * 0.55, 16.0) * px_per_pt
-        est_h = fontsize * 1.4 * px_per_pt
+        lines_txt = text.splitlines() or [text]
+        max_len = max(len(line) for line in lines_txt)
+        est_w = max(max_len * pt * 0.56, 16.0) * px_per_pt
+        est_h = pt * 1.38 * len(lines_txt) * px_per_pt
 
         for dx_pt, dy_pt in candidates:
             cx = pt_disp[0] + dx_pt * px_per_pt
@@ -447,18 +643,22 @@ def place_callouts(
                     & (all_obs[:, 1] <= by1 + 2.0)
                 )
                 score += 25.0 * float(hits.sum())
+            if len(all_curves):
+                curve_hits = (
+                    (all_curves[:, 0] >= bx0 - 2.0)
+                    & (all_curves[:, 0] <= bx1 + 2.0)
+                    & (all_curves[:, 1] >= by0 - 2.0)
+                    & (all_curves[:, 1] <= by1 + 2.0)
+                )
+                score += 120.0 * float(curve_hits.sum())
             score += 0.05 * math.hypot(dx_pt, dy_pt)
             if score < best_score:
                 best_score = score
                 best_dx, best_dy = dx_pt, dy_pt
+                best_bb = (bx0, by0, bx1, by1)
 
-        ann = callout_label(ax, x, y, text, best_dx, best_dy, color=col, fontsize=fontsize, halo=halo)
-        ax.figure.canvas.draw()
-        try:
-            bb = ann.get_window_extent(rend)
-            occupied_bbs.append((bb.x0, bb.y0, bb.x1, bb.y1))
-        except Exception:
-            pass
+        ann = callout_label(ax, x, y, text, best_dx, best_dy, color=col, fontsize=pt, halo=halo)
+        occupied_bbs.append(best_bb)
         placed.append(ann)
     return placed
 
@@ -472,9 +672,11 @@ def align_panel_labels(
     x_shift_pt: float = -24.0,
     left_edge_fig: float | None = None,
 ) -> list:
-    """Place consistent panel letters snapped cleanly to same-row vertical baselines and aligned outer left."""
+    """Place consistent panel letters snapped cleanly to same-row title baselines without colliding with left neighbors."""
     if not axes:
         return []
+    if len(axes) > 26:
+        raise ValueError(f"align_panel_labels supports at most 26 panels (a-z), got {len(axes)}")
     fig_w_pt = max(float(fig.get_figwidth()) * 72.0, 72.0)
     fig_h_pt = max(float(fig.get_figheight()) * 72.0, 72.0)
 
@@ -492,6 +694,7 @@ def align_panel_labels(
             le.set(rect=(cur[0], cur[1], cur[2], max(0.15, needed_top - cur[1])))
 
     fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
     positions = [ax.get_position() for ax in axes]
     min_x0 = min(p.x0 for p in positions)
     row_groups: list[list[int]] = []
@@ -507,11 +710,19 @@ def align_panel_labels(
 
     row_y1_top = {}
     for grp in row_groups:
-        top = min(1.0 - (pt + 2.0) / fig_h_pt, max(positions[i].y1 for i in grp) + y_pad_pt / fig_h_pt)
+        row_top = max(positions[i].y1 for i in grp) + y_pad_pt / fig_h_pt
+        for i in grp:
+            t_art = getattr(axes[i], "title", None)
+            if t_art is not None and t_art.get_visible() and t_art.get_text().strip():
+                try:
+                    t_bb = t_art.get_window_extent(rend)
+                    row_top = max(row_top, float(fig.transFigure.inverted().transform((t_bb.x0, t_bb.y0))[1]))
+                except Exception:
+                    pass
+        top = min(1.0 - (pt + 2.0) / fig_h_pt, row_top)
         for i in grp:
             row_y1_top[i] = top
 
-    rend = fig.canvas.get_renderer()
     out = []
     for idx, (ax, p) in enumerate(zip(axes, positions)):
         letter = chr((ord("A") if upper else ord("a")) + idx)
@@ -520,14 +731,20 @@ def align_panel_labels(
         else:
             tick_left = p.x0
             if ax.yaxis.get_visible():
-                for tx in ax.get_yticklabels():
+                for tx in list(ax.get_yticklabels()) + ([ax.yaxis.get_label()] if ax.yaxis.get_label().get_text().strip() else []):
                     if tx.get_visible() and tx.get_text().strip():
                         try:
                             bb = tx.get_window_extent(rend)
                             tick_left = min(tick_left, float(fig.transFigure.inverted().transform((bb.x0, bb.y0))[0]))
                         except Exception:
                             pass
-            x_fig = max(0.008, min(p.x0 + x_shift_pt / fig_w_pt, tick_left - 8.0 / fig_w_pt))
+            prev_right = 0.0
+            for j, pj in enumerate(positions):
+                if j != idx and abs(pj.y1 - p.y1) < 0.12 and pj.x1 <= p.x0 + 0.02:
+                    prev_right = max(prev_right, float(pj.x1))
+            min_clear_x = prev_right + 4.0 / fig_w_pt if prev_right > 0.0 else 0.008
+            cand_x = min(p.x0 + x_shift_pt / fig_w_pt, tick_left - 8.0 / fig_w_pt)
+            x_fig = max(min_clear_x, min(cand_x, p.x1 - 8.0 / fig_w_pt))
         t = fig.text(
             x_fig,
             row_y1_top[idx],
@@ -553,60 +770,108 @@ def aligned_table(
     *,
     y_top: float = 0.94,
     row_h: float = 0.22,
-    fontsize: float = 6.8,
+    fontsize: float | None = None,
     zebra: bool = True,
     span_x: tuple[float, float] = (0.0, 1.0),
     row_colors: list[str | None] | None = None,
+    row_ys: list[float] | None = None,
+    header_y: float | None = None,
+    x_coords_in_data: bool = False,
 ) -> None:
-    """Render an aligned, span-bounded proportional table cleanly inside a dedicated GridSpec axis."""
-    ax.set_xlim(0.0, 1.0)
-    ax.set_ylim(0.0, 1.0)
-    ax.axis("off")
+    """Render an aligned table in axes or data coordinates without clobbering shared x/y limits."""
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt()
+    shared_any = len(ax.get_shared_x_axes().get_siblings(ax)) > 1 or len(ax.get_shared_y_axes().get_siblings(ax)) > 1
+    if row_ys is None and not x_coords_in_data and not shared_any:
+        ax.set_xlim(0.0, 1.0)
+        ax.set_ylim(0.0, 1.0)
+    for side in ("left", "right", "top", "bottom"):
+        if side in ax.spines:
+            ax.spines[side].set_visible(False)
+    ax.tick_params(axis="both", length=0, labelleft=False, labelbottom=False)
+    ax.patch.set_alpha(0.0)
 
-    for hx, h_txt, ha in zip(col_x, headers, col_ha):
-        ax.text(hx, y_top, h_txt, ha=ha, va="top", fontsize=fontsize, fontweight="bold", color=INK_PRIMARY, zorder=Z_LABEL)
+    if x_coords_in_data and row_ys is None:
+        trans = blended_transform_factory(ax.transData, ax.transAxes)
+    elif row_ys is not None and not x_coords_in_data:
+        trans = blended_transform_factory(ax.transAxes, ax.transData)
+    elif x_coords_in_data and row_ys is not None:
+        trans = ax.transData
+    else:
+        trans = ax.transAxes
 
-    y_cur = y_top - 0.85 * row_h
-    ax.plot([span_x[0], span_x[1]], [y_cur + 0.35 * row_h, y_cur + 0.35 * row_h], color="#cbd5e1", lw=0.65, zorder=Z_REF)
+    n_rows = max(len(rows), 1)
+    if row_ys is None:
+        row_h_eff = min(float(row_h), max((y_top - 0.04) / (n_rows + 1.05), 0.06))
+        y_hdr = y_top
+    else:
+        if len(row_ys) != len(rows):
+            raise ValueError(f"row_ys length ({len(row_ys)}) must match rows length ({len(rows)})")
+        diffs = [abs(b - a) for a, b in zip(row_ys[:-1], row_ys[1:]) if abs(b - a) > 1e-9]
+        row_h_eff = float(min(diffs)) * 0.72 if diffs else float(row_h)
+        y_hdr = float(header_y) if header_y is not None else (float(max(row_ys)) + 0.9 * row_h_eff)
+
+    for hx, h_txt, ha in zip(col_x, headers, col_ha, strict=True):
+        ax.text(hx, y_hdr, h_txt, transform=trans, ha=ha, va="top" if row_ys is None else "bottom", fontsize=pt, fontweight="bold", color=INK_PRIMARY, zorder=Z_LABEL)
+
+    if row_ys is None:
+        y_cur = y_hdr - 0.85 * row_h_eff
+        ax.plot([span_x[0], span_x[1]], [y_cur + 0.35 * row_h_eff, y_cur + 0.35 * row_h_eff], transform=trans, color="#cbd5e1", lw=0.65, zorder=Z_REF, clip_on=False)
+
+    col0_x = col_x[0] if col_x else 0.0
+    if row_colors and not x_coords_in_data and col_x and col_ha[0] == "left" and col0_x - span_x[0] < 0.022:
+        eff_col_x = [span_x[0] + 0.026] + list(col_x[1:])
+    else:
+        eff_col_x = list(col_x)
 
     for r_idx, row in enumerate(rows):
-        y_mid = y_cur - 0.5 * row_h
+        if row_ys is None:
+            y_mid = y_cur - 0.5 * row_h_eff
+            y_bot = y_cur - row_h_eff
+            y_cur -= row_h_eff
+        else:
+            y_mid = float(row_ys[r_idx])
+            y_bot = y_mid - 0.48 * row_h_eff
         if zebra and r_idx % 2 == 0:
             ax.add_patch(
                 Rectangle(
-                    (span_x[0], y_cur - row_h),
+                    (span_x[0], y_bot),
                     span_x[1] - span_x[0],
-                    row_h,
+                    row_h_eff * (0.96 if row_ys is not None else 1.0),
+                    transform=trans,
                     facecolor="#f4f6f8",
                     edgecolor="none",
                     zorder=Z_BAND,
+                    clip_on=False,
                 )
             )
         rc = row_colors[r_idx] if (row_colors and r_idx < len(row_colors)) else None
         if rc is not None:
+            bar_w = (span_x[1] - span_x[0]) * 0.015
             ax.add_patch(
                 Rectangle(
-                    (span_x[0], y_cur - 0.84 * row_h),
-                    0.012,
-                    0.68 * row_h,
+                    (span_x[0], y_bot + 0.14 * row_h_eff),
+                    bar_w,
+                    0.70 * row_h_eff,
+                    transform=trans,
                     facecolor=rc,
                     edgecolor="none",
                     zorder=Z_DATA,
+                    clip_on=False,
                 )
             )
-        for c_idx, (cx, val, ha) in enumerate(zip(col_x, row, col_ha)):
+        for c_idx, (cx, val, ha) in enumerate(zip(eff_col_x, row, col_ha, strict=True)):
             ax.text(
                 cx,
                 y_mid,
                 str(val),
+                transform=trans,
                 ha=ha,
                 va="center",
-                fontsize=fontsize,
+                fontsize=pt,
                 fontweight="bold" if (c_idx == 0 and rc is not None) else "normal",
                 color=rc if (c_idx > 0 and rc is not None) else INK_PRIMARY,
                 zorder=Z_LABEL,
             )
-        y_cur -= row_h
 
 
 def regime_band(
@@ -618,10 +883,11 @@ def regime_band(
     color: str = "#5c0d43",
     alpha: float = 0.055,
     text_color: str | None = None,
-    fontsize: float = 6.5,
+    fontsize: float | None = None,
     y_frac: float = 0.96,
 ) -> None:
     """Shade an analytical regime or reference band (e.g. baseline 1951-80 or post-reform)."""
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0)
     ax.axvspan(x0, x1, color=color, alpha=alpha, lw=0, zorder=Z_BAND)
     if label:
         ax.text(
@@ -631,7 +897,7 @@ def regime_band(
             transform=ax.get_xaxis_transform(),
             ha="center",
             va="top",
-            fontsize=fontsize,
+            fontsize=pt,
             color=text_color or INK_MUTED,
             fontweight="bold",
             zorder=Z_LABEL,
@@ -646,13 +912,14 @@ def sig_bracket(
     text: str,
     *,
     height: float | None = None,
-    fontsize: float = 6.5,
+    fontsize: float | None = None,
 ) -> None:
     """Draw a clean orthogonal significance bracket at label z-order with clip_on=False."""
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0)
     ymin, ymax = ax.get_ylim()
     h = height if height is not None else 0.03 * max(abs(ymax - ymin), 1e-6)
-    ax.plot([x1, x1, x2, x2], [y - h, y, y, y - h], color=INK_PRIMARY, lw=0.75, clip_on=False, zorder=Z_LABEL)
-    ax.text(0.5 * (x1 + x2), y + 0.25 * h, text, ha="center", va="bottom", fontsize=fontsize, color=INK_PRIMARY, clip_on=False, zorder=Z_LABEL)
+    ax.plot([x1, x1, x2, x2], [y - h, y, y, y - h], color=INK_PRIMARY, lw=0.75, clip_on=False, zorder=Z_LABEL, scalex=False, scaley=False)
+    ax.text(0.5 * (x1 + x2), y + 0.25 * h, text, ha="center", va="bottom", fontsize=pt, color=INK_PRIMARY, clip_on=False, zorder=Z_LABEL)
 
 
 def _get_layout_rect(le) -> tuple[float, float, float, float]:
@@ -672,20 +939,22 @@ def editorial_header(
     *,
     accent: str = "#5c0d43",
     rule: bool = True,
-    title_pt: float = 8.0,
-    sub_pt: float = 7.0,
+    title_pt: float | None = None,
+    sub_pt: float | None = None,
     left: float = 0.03,
     top_rect: float | None = None,
 ) -> None:
     """Place left-aligned declarative title, deck subtitle, and top accent rule using physical point metrics."""
+    t_pt = float(title_pt) if title_pt is not None else _rc_font_pt(1.0)
+    s_pt = float(sub_pt) if sub_pt is not None else _rc_font_pt()
     fig_h_pt = max(float(fig.get_figheight()) * 72.0, 72.0)
     n_title = title.count("\n") + 1
     n_sub = (subtitle.count("\n") + 1) if subtitle else 0
     rule_y = 1.0 - 4.0 / fig_h_pt
     title_y = 1.0 - (10.0 if rule else 5.0) / fig_h_pt
-    title_block_pt = n_title * title_pt * 1.28 + 3.0
+    title_block_pt = n_title * t_pt * 1.28 + 3.0
     sub_y = title_y - title_block_pt / fig_h_pt
-    sub_block_pt = (n_sub * sub_pt * 1.25 + 4.0) if subtitle else 0.0
+    sub_block_pt = (n_sub * s_pt * 1.25 + 4.0) if subtitle else 0.0
     needed_top = min(0.95, max(0.58, sub_y - (sub_block_pt + 5.0) / fig_h_pt))
     resolved_top = min(needed_top, float(top_rect)) if top_rect is not None else needed_top
 
@@ -694,7 +963,7 @@ def editorial_header(
         cur = _get_layout_rect(le)
         y0 = max(cur[1], 0.03)
         if resolved_top > y0 + 0.12:
-            le.set(rect=(0.0, y0, 1.0, resolved_top - y0))
+            le.set(rect=(cur[0], y0, cur[2], resolved_top - y0))
 
     if rule:
         fig.add_artist(
@@ -707,16 +976,18 @@ def editorial_header(
                 solid_capstyle="butt",
             )
         )
-    fig.text(left, title_y, title, fontsize=title_pt, fontweight="bold", color=INK_PRIMARY, ha="left", va="top")
+    hdr = fig.text(left, title_y, title, fontsize=t_pt, fontweight="bold", color=INK_PRIMARY, ha="left", va="top")
+    hdr._figurista_header = True
     if subtitle:
-        fig.text(left, sub_y, subtitle, fontsize=sub_pt, color=INK_MUTED, ha="left", va="top")
+        fig.text(left, sub_y, subtitle, fontsize=s_pt, color=INK_MUTED, ha="left", va="top")
 
 
-def source_footer(fig, text: str, *, left: float = 0.03, fontsize: float = 6.0) -> None:
+def source_footer(fig, text: str, *, left: float = 0.03, fontsize: float | None = None) -> None:
     """Add an unobtrusive bottom footer, preserving top rect while sizing bottom padding in points."""
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-1.0, floor=5.0)
     fig_h_pt = max(float(fig.get_figheight()) * 72.0, 72.0)
     n_lines = text.count("\n") + 1
-    pad_bottom = (n_lines * fontsize * 1.3 + 7.0) / fig_h_pt
+    pad_bottom = (n_lines * pt * 1.3 + 7.0) / fig_h_pt
 
     le = fig.get_layout_engine()
     if le is not None and hasattr(le, "set"):
@@ -724,8 +995,8 @@ def source_footer(fig, text: str, *, left: float = 0.03, fontsize: float = 6.0) 
         y0 = max(cur[1], pad_bottom)
         y_top = cur[1] + cur[3]
         if y_top > y0 + 0.12:
-            le.set(rect=(0.0, y0, 1.0, y_top - y0))
-    fig.text(left, 4.0 / fig_h_pt, text, fontsize=fontsize, color=INK_MUTED, ha="left", va="bottom")
+            le.set(rect=(cur[0], y0, cur[2], y_top - y0))
+    fig.text(left, 4.0 / fig_h_pt, text, fontsize=pt, color=INK_MUTED, ha="left", va="bottom")
 
 
 def flow_box(
@@ -742,14 +1013,16 @@ def flow_box(
     accent: str | None = None,
     title_color: str = INK_PRIMARY,
     body_color: str = INK_MUTED,
-    title_pt: float = 8.0,
-    body_pt: float = 7.0,
+    title_pt: float | None = None,
+    body_pt: float | None = None,
     lw: float = 0.9,
 ) -> tuple[float, float, float, float]:
     """Draw a zero-pad card with clipped left accent bar and containment-tagged text; returns exact (x0, y0, x1, y1)."""
+    t_pt = float(title_pt) if title_pt is not None else _rc_font_pt(1.0)
+    b_pt = float(body_pt) if body_pt is not None else _rc_font_pt()
     x0, y0 = cx - 0.5 * w, cy - 0.5 * h
     x1, y1 = cx + 0.5 * w, cy + 0.5 * h
-    rr = min(0.08 * min(w, h), 0.14)
+    rr = min(0.08 * min(w, h), 0.14 * min(w, h) if min(w, h) > 2 else 0.14)
     patch = FancyBboxPatch(
         (x0, y0),
         w,
@@ -762,17 +1035,17 @@ def flow_box(
     )
     ax.add_patch(patch)
     if accent:
-        bar_w = min(0.035 * w, 0.08)
+        bar_w = 0.03 * w
         bar = Rectangle((x0, y0), bar_w, h, facecolor=accent, edgecolor="none", zorder=3)
         ax.add_patch(bar)
         bar.set_clip_path(patch)
     if body:
-        t1 = ax.text(cx, cy + 0.16 * h, title, ha="center", va="center", fontsize=title_pt, fontweight="bold", color=title_color, zorder=4)
-        t2 = ax.text(cx, cy - 0.18 * h, body, ha="center", va="center", fontsize=body_pt, color=body_color, zorder=4)
+        t1 = ax.text(cx, cy + 0.16 * h, title, ha="center", va="center", fontsize=t_pt, fontweight="bold", color=title_color, zorder=4)
+        t2 = ax.text(cx, cy - 0.18 * h, body, ha="center", va="center", fontsize=b_pt, color=body_color, zorder=4)
         t1._figurista_box_patch = patch
         t2._figurista_box_patch = patch
     else:
-        t1 = ax.text(cx, cy, title, ha="center", va="center", fontsize=title_pt, fontweight="bold", color=title_color, zorder=4)
+        t1 = ax.text(cx, cy, title, ha="center", va="center", fontsize=t_pt, fontweight="bold", color=title_color, zorder=4)
         t1._figurista_box_patch = patch
     return (x0, y0, x1, y1)
 
@@ -807,7 +1080,7 @@ def contact_sheet(image_path: Path, out_path: Path) -> Path:
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(image_path) as im:
-        rgb = im.convert("RGB")
+        rgb = _to_rgb(im)
         w, h = rgb.size
         arr = np.asarray(rgb, dtype=float) / 255.0
 
