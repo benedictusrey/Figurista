@@ -1,7 +1,6 @@
 """Automated image + JATS caption coding for the 192 build+tune Gold Corpus figures."""
 from __future__ import annotations
 
-import csv
 import json
 import re
 from pathlib import Path
@@ -168,6 +167,8 @@ def code_corpus() -> None:
         integrity = "none"
         if img_stats["palette_type"] == "rainbow":
             integrity = "rainbow_palette"
+        elif img_stats["has_red_green"]:
+            integrity = "red_green"
         elif cap_stats["chart_form"] in {"points_interval", "bar", "line"} and cap_stats["n_stated"] == "no":
             integrity = "missing_n"
         elif cap_stats["chart_form"] in {"points_interval", "bar"} and cap_stats["uncertainty_named"] == "no":

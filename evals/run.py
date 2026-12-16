@@ -91,12 +91,26 @@ def blind(runs: list[Run], seed: int, out_dir: Path | None = None, focal_arm: st
             ):
                 pdir = Path(out_dir) / pair_id
                 pdir.mkdir(parents=True, exist_ok=True)
+                raster_exts = {".png", ".jpg", ".jpeg", ".tiff", ".tif"}
+                lext = left.output_path.suffix.lower() if left.output_path else ""
+                rext = right.output_path.suffix.lower() if right.output_path else ""
+                norm_raster = bool(lext != rext and lext in raster_exts and rext in raster_exts)
                 if left.output_path and left.output_path.exists():
-                    left_out = pdir / f"left{left.output_path.suffix}"
-                    _strip_metadata(left.output_path, left_out)
+                    out_ext = ".png" if norm_raster else left.output_path.suffix
+                    left_out = pdir / f"left{out_ext}"
+                    if norm_raster and lext != ".png":
+                        with Image.open(left.output_path) as im:
+                            _to_rgb(im).save(left_out, format="PNG")
+                    else:
+                        _strip_metadata(left.output_path, left_out)
                 if right.output_path and right.output_path.exists():
-                    right_out = pdir / f"right{right.output_path.suffix}"
-                    _strip_metadata(right.output_path, right_out)
+                    out_ext = ".png" if norm_raster else right.output_path.suffix
+                    right_out = pdir / f"right{out_ext}"
+                    if norm_raster and rext != ".png":
+                        with Image.open(right.output_path) as im:
+                            _to_rgb(im).save(right_out, format="PNG")
+                    else:
+                        _strip_metadata(right.output_path, right_out)
             comp = arm_b.arm if arm_a.arm == focal_arm else (arm_a.arm if arm_b.arm == focal_arm else arm_b.arm)
             pairs.append(
                 {

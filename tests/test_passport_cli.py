@@ -105,3 +105,30 @@ def test_clean_export_reports_glyph_missing_ok(tmp_path):
     rep = check(pdf, p, "single")
     gm = {f.id: f for f in rep.findings}["glyph.missing"]
     assert gm.level == "ok"
+
+
+def test_cli_rejects_directories_corrupt_pdfs_and_unknown_files(tmp_path):
+    d = tmp_path / "subdir"
+    d.mkdir()
+    p_dir = subprocess.run(
+        [sys.executable, "-m", "figurista", "check", str(d), "--journal", "nature", "--width", "single"],
+        capture_output=True,
+        text=True,
+    )
+    assert p_dir.returncode == 2
+
+    bad_pdf = tmp_path / "corrupt.pdf"
+    bad_pdf.write_bytes(b"NOT A REAL PDF")
+    p_bad = subprocess.run(
+        [sys.executable, "-m", "figurista", "check", str(bad_pdf), "--journal", "nature", "--width", "single"],
+        capture_output=True,
+        text=True,
+    )
+    assert p_bad.returncode == 2
+    assert "Traceback" not in p_bad.stderr
+
+    doc = tmp_path / "notes.docx"
+    doc.write_bytes(b"PK\x03\x04dummy")
+    rep = check(doc, load_profile("neutral"), "single")
+    assert not rep.passed
+    assert {f.id: f for f in rep.findings}["format.accepted"].level == "fail"

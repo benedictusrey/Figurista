@@ -36,8 +36,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 2
 
-    if not args.file.exists():
-        print(f"File not found: {args.file}", file=sys.stderr)
+    if not args.file.is_file():
+        print(f"Input file not found (or is a directory): {args.file}", file=sys.stderr)
         return 2
 
     if args.cmd == "advise":
@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
 
         try:
             adv = advise_dataset(args.file, journal=args.journal, claim=args.claim)
-        except UnverifiedJournal as exc:
+        except (UnverifiedJournal, FileNotFoundError, ValueError, OSError) as exc:
             print(str(exc), file=sys.stderr)
             return 2
         if args.as_json:
@@ -78,12 +78,20 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-        report = check(args.file, profile, width=args.width, colors=colors, raster_kind=args.raster_kind)
+        try:
+            report = check(args.file, profile, width=args.width, colors=colors, raster_kind=args.raster_kind)
+        except Exception as exc:
+            print(f"Could not inspect '{args.file}': {exc}", file=sys.stderr)
+            return 2
         print(format_report(report, args.file, args.journal, args.width))
         return 0 if report.passed else 1
 
     if args.cmd == "match":
-        reports = match(args.file, colors=colors)
+        try:
+            reports = match(args.file, colors=colors)
+        except Exception as exc:
+            print(f"Could not inspect '{args.file}': {exc}", file=sys.stderr)
+            return 2
         print(f"{'Journal':18s} | {'Status':6s} | Failing rules")
         print("-" * 60)
         for name, rep in reports.items():

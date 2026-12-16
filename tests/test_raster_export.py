@@ -34,3 +34,12 @@ def test_raster_has_no_transparency(tmp_path, sample_png):
     r = write_tiff(sample_png, tmp_path / "f.tiff", 300)
     assert r.compression == "lzw"
     assert Image.open(r.path).mode == "RGB"
+
+
+def test_write_tiff_propagates_os_replace_permission_error(tmp_path, monkeypatch, sample_png):
+    def _deny(src, dst):
+        raise PermissionError("locked target")
+
+    monkeypatch.setattr(export_module.os, "replace", _deny)
+    with pytest.raises(PermissionError, match="locked target"):
+        write_tiff(sample_png, tmp_path / "locked.tiff", 300)

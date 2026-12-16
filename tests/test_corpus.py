@@ -77,6 +77,9 @@ def test_promote_rule_thresholds_and_krippendorff_alpha():
     assert krippendorff_alpha(["a", "b", "c", "a"], ["a", "b", "c", "a"]) == 1.0
     assert krippendorff_alpha(["a", "b", "a", "b"], ["b", "a", "b", "a"]) < 0.67
 
+    only_good = df[df["quality_score"] >= 4].copy()
+    assert promote(only_good).empty
+
 
 def test_analysis_tune_coverage_bar_logic_and_code_corpus_word_boundaries():
     import sys

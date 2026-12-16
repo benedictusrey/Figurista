@@ -8,11 +8,7 @@ import io
 import json
 import random
 import ssl
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -359,7 +355,7 @@ def _fetch_batch_candidates(batch: list[dict]) -> list[list[dict]]:
     return results
 
 
-def _download_valid_image(cand: dict) -> tuple[dict, bytes, str, int, int] | None:
+def _download_valid_image(cand: dict) -> tuple[dict, bytes, str, int, int, str] | None:
     for img_url in cand["img_urls"]:
         try:
             _, _, img_bytes = _http_get(img_url, timeout=15, retries=2)
@@ -370,7 +366,7 @@ def _download_valid_image(cand: dict) -> tuple[dict, bytes, str, int, int] | Non
             if w < 100 or h < 100:
                 continue
             ext = ".jpg" if fmt in ("jpeg", "jpg") else ".png"
-            return cand, img_bytes, ext, w, h
+            return cand, img_bytes, ext, w, h, img_url
         except Exception:
             continue
     return None
@@ -407,14 +403,16 @@ def fetch_corpus(seed: int = 20261216) -> None:
                 continue
             try:
                 article_lists = _fetch_batch_candidates(batch)
-            except Exception:
+            except Exception as exc:
+                import sys
+                print(f"Skipping failed NCBI batch for {field_name}: {exc}", file=sys.stderr)
                 continue
             flat_cands = [c for lst in article_lists for c in lst]
             with ThreadPoolExecutor(max_workers=8) as ex:
                 downloaded = list(ex.map(_download_valid_image, flat_cands))
 
             # Group successful downloads by DOI so max 2/DOI and deterministic order
-            by_doi: dict[str, list[tuple[dict, bytes, str, int, int]]] = {}
+            by_doi: dict[str, list[tuple[dict, bytes, str, int, int, str]]] = {}
             for item in downloaded:
                 if item is None:
                     continue
@@ -426,7 +424,7 @@ def fetch_corpus(seed: int = 20261216) -> None:
                 if doi in used_dois:
                     continue
                 used_dois.add(doi)
-                for cand, img_bytes, ext, w, h in items[:2]:
+                for cand, img_bytes, ext, w, h, winning_url in items[:2]:
                     if field_count >= 24:
                         break
                     field_count += 1
@@ -436,7 +434,7 @@ def fetch_corpus(seed: int = 20261216) -> None:
                     rows.append(
                         {
                             **cand,
-                            "img_url": cand["img_urls"][0],
+                            "img_url": winning_url,
                             "figure_id": fig_id,
                             "field": field_name,
                             "local_path": f"inputs/corpus-figures/{field_name}/{img_path.name}",
@@ -476,16 +474,6 @@ def fetch_corpus(seed: int = 20261216) -> None:
 
     assert split_counts == split_targets, split_counts
 
-    sources_path = corpus_meta_dir / "sources.csv"
-    with sources_path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(
-            fh,
-            fieldnames=["figure_id", "doi", "figure_no", "journal", "year", "field", "licence", "licence_url", "split"],
-        )
-        w.writeheader()
-        for r in rows:
-            w.writerow({k: r[k] for k in w.fieldnames})
-
     attrib_path = staging / "ATTRIBUTION.csv"
     with attrib_path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(
@@ -499,10 +487,30 @@ def fetch_corpus(seed: int = 20261216) -> None:
         for r in rows:
             w.writerow({k: r[k] for k in w.fieldnames})
 
-    if cdir.exists():
-        shutil.rmtree(cdir)
     cdir.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(staging), str(cdir))
+    backup = cdir.with_name(f"{cdir.name}.bak")
+    if backup.exists():
+        shutil.rmtree(backup)
+    if cdir.exists():
+        shutil.move(str(cdir), str(backup))
+    try:
+        shutil.move(str(staging), str(cdir))
+    except Exception:
+        if backup.exists() and not cdir.exists():
+            shutil.move(str(backup), str(cdir))
+        raise
+    if backup.exists():
+        shutil.rmtree(backup)
+
+    sources_path = corpus_meta_dir / "sources.csv"
+    with sources_path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(
+            fh,
+            fieldnames=["figure_id", "doi", "figure_no", "journal", "year", "field", "licence", "licence_url", "split"],
+        )
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r[k] for k in w.fieldnames})
 
     # Save raw captions sidecar (gitignored if large or tracked cleanly in corpus/captions.json)
     captions_path = corpus_meta_dir / "captions.json"

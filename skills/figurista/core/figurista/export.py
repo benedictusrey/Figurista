@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import uuid
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
@@ -53,7 +54,7 @@ def write_tiff(image: Path, out: Path, dpi: int) -> TiffResult:
     """Write RGB TIFF trying LZW in a child process and falling back to uncompressed atomically."""
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp_out = out.with_name(f".{out.stem}.{os.getpid()}.tmp.tiff")
+    tmp_out = out.with_name(f".{out.stem}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp.tiff")
     if tmp_out.exists():
         tmp_out.unlink()
 
@@ -74,14 +75,18 @@ def write_tiff(image: Path, out: Path, dpi: int) -> TiffResult:
             except subprocess.TimeoutExpired:
                 exit_code = "timeout"
 
+            lzw_ok = False
             if exit_code == 0 and tmp_out.exists() and tmp_out.stat().st_size > 0:
                 try:
                     with Image.open(tmp_out) as check_im:
                         check_im.load()
-                    os.replace(tmp_out, out)
-                    return TiffResult(path=out, compression="lzw")
-                except Exception:
-                    pass
+                    lzw_ok = True
+                except Exception as exc:
+                    warnings.warn(f"LZW TIFF verification failed ({exc}); falling back to uncompressed.", UserWarning, stacklevel=2)
+
+            if lzw_ok:
+                os.replace(tmp_out, out)
+                return TiffResult(path=out, compression="lzw")
 
             with Image.open(flat_png) as src:
                 _to_rgb(src).save(tmp_out, format="TIFF", compression="raw", dpi=(dpi, dpi))
@@ -123,6 +128,7 @@ def export(
         warnings.simplefilter("always")
         with tempfile.TemporaryDirectory() as tmp:
             png_cache: Path | None = None
+            rgb_cache: Path | None = None
             for fmt in formats:
                 ext = fmt.lower().lstrip(".")
                 if ext not in SUPPORTED_FORMATS:
@@ -138,16 +144,18 @@ def export(
                     png_cache = Path(tmp) / "render.png"
                     fig.savefig(png_cache, format="png", dpi=dpi, facecolor=fig.get_facecolor())
 
-                with Image.open(png_cache) as im:
-                    rgb = _to_rgb(im)
+                if rgb_cache is None:
+                    rgb_cache = Path(tmp) / "render_rgb.png"
+                    with Image.open(png_cache) as im:
+                        _to_rgb(im).save(rgb_cache, format="PNG", dpi=(dpi, dpi))
+
+                with Image.open(rgb_cache) as rgb:
                     if ext == "png":
                         rgb.save(out, format="PNG", dpi=(dpi, dpi))
                     elif ext in {"jpg", "jpeg"}:
                         rgb.save(out, format="JPEG", quality=95, subsampling=0, dpi=(dpi, dpi))
                     else:
-                        flat_rgb = Path(tmp) / "rgb.png"
-                        rgb.save(flat_rgb, format="PNG", dpi=(dpi, dpi))
-                        write_tiff(flat_rgb, out, dpi)
+                        write_tiff(rgb_cache, out, dpi)
                 out_paths.append(out)
 
     for w in caught:

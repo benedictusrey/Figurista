@@ -828,7 +828,9 @@ def _check_with_info(
     # 1. format.accepted
     rejected = {_EXT_ALIASES.get(r, r) for r in profile.rejected_formats}
     accepted = {_EXT_ALIASES.get(f, f) for f in profile.formats}
-    if ext_norm in rejected:
+    if info.get("kind") == "other":
+        findings.append(Finding("format.accepted", "fail", ext, profile.formats, f"Unsupported or unrecognized figure format '{ext or '<none>'}'."))
+    elif ext_norm in rejected:
         findings.append(Finding("format.accepted", "fail", ext, profile.formats, f"Format '{ext}' is rejected by {profile.name}."))
     elif accepted and ext_norm not in accepted:
         findings.append(Finding("format.accepted", "warn", ext, profile.formats, f"Format '{ext}' is outside preferred formats {profile.formats}."))

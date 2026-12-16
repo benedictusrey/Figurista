@@ -80,8 +80,10 @@ def promote(annotations: pd.DataFrame) -> pd.DataFrame:
 
     good = flags[flags["quality_score"] >= 4]
     other = flags[flags["quality_score"] <= 3]
-    n_good = max(len(good), 1)
-    n_other = max(len(other), 1)
+    if good.empty or other.empty:
+        return pd.DataFrame(columns=["finding_id", "pattern", "description", "good_count", "good_total", "good_pct", "other_count", "other_total", "other_pct", "diff_pp", "promoted"])
+    n_good = len(good)
+    n_other = len(other)
 
     records = []
     for col, (pid, desc) in rows_meta.items():
@@ -121,22 +123,8 @@ def run_findings() -> None:
 
     res = promote(build_df)
 
-    # Check tuning-split (48 figures) recipe family match or justified upgrade
-    covered = 0
-    tune_notes = []
-    for _, row in tune_df.iterrows():
-        form = row["chart_form"]
-        raw = str(row["raw_data_visible"])
-        is_cov = _tune_covered(form)
-        if is_cov:
-            covered += 1
-        if form == "bar" and raw == "no":
-            reason = "bar without raw data -> upgraded to points_interval (raincloud/dot-plot)"
-        elif is_cov:
-            reason = f"matches Figurista recipe family ({form})"
-        else:
-            reason = f"other ({form})"
-        tune_notes.append((row["figure_id"], form, reason))
+    # Check tuning-split (48 figures) recipe family coverage
+    covered = sum(1 for _, row in tune_df.iterrows() if _tune_covered(row["chart_form"]))
 
     lines = [
         "# Gold Corpus Findings (Build Split, n = 144; Tuning Check, n = 48)",

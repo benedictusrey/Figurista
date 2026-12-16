@@ -10,6 +10,7 @@ if matplotlib.get_backend().lower() in {"tkagg", "qt5agg", "qtagg", "macosx", "w
     matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
+from matplotlib.text import Text
 from matplotlib.transforms import ScaledTranslation
 
 from figurista.palette import pick
@@ -184,7 +185,7 @@ def panel_label(
     profile: Profile,
     x_pt: float = -22.0,
     y_pt: float = 5.0,
-) -> None:
+) -> Text:
     """Place a journal-styled panel letter (a/A .. z/Z) at a fixed physical offset from top-left."""
     if not 0 <= index < 26:
         raise ValueError(f"panel_label index must be in 0..25, got {index}")
