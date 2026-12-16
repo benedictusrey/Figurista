@@ -8,7 +8,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import lxml.etree
+import numpy as np
+from matplotlib import colors as mcolors
+from matplotlib.collections import PathCollection
 from matplotlib.figure import Figure
+from matplotlib.patches import FancyBboxPatch
 from PIL import Image
 from pypdf import PdfReader
 from pypdf.generic import ContentStream
@@ -31,7 +35,7 @@ _SVG_UNITS_MM = {
 _EXT_ALIASES = {"tif": "tiff", "jpeg": "jpg"}
 _ASCII_LEAK_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?:\b\d+(?:\.\d+)?\s*um2?\b|\(um2?\))"), "Use µm / µm² instead of ASCII um/um2"),
-    (re.compile(r"(?:-log10\(|\blog10\b)", re.IGNORECASE), "Use −log₁₀ / log₁₀ instead of ASCII log10"),
+    (re.compile(r"(?:-log10\(|\blog10\b)", re.IGNORECASE), r"Use Matplotlib mathtext $-\mathrm{log}_{10}$ instead of ASCII log10"),
     (re.compile(r"->"), "Use Unicode arrow → instead of ->"),
     (re.compile(r"\b\d+\s+x\s+\d+\b"), "Use multiplication sign × instead of ASCII x"),
 ]
@@ -116,13 +120,14 @@ def _classify_text_runs(text_runs: list[tuple[str, float, bool]], profile: Profi
     return text_sizes, non_panel_sizes
 
 
-def _collect_pdf_fonts(resources, seen: set[int] | None = None) -> list[tuple[str, str]]:
+def _collect_pdf_fonts(resources, seen: set | None = None) -> list[tuple[str, str]]:
     if seen is None:
         seen = set()
     fonts: list[tuple[str, str]] = []
     if resources is None:
         return fonts
-    res_id = id(resources)
+    ref = getattr(resources, "indirect_reference", None)
+    res_id = (ref.idnum, ref.generation) if ref is not None else id(resources)
     if res_id in seen:
         return fonts
     seen.add(res_id)
@@ -227,7 +232,7 @@ def _inspect_pdf_raw(path: Path) -> dict:
             "size_px": None,
         }
     page = reader.pages[0]
-    box = page.mediabox
+    box = page.cropbox or page.mediabox
     width_mm = float(box.width) * PT_TO_MM
     height_mm = float(box.height) * PT_TO_MM
 
@@ -285,7 +290,12 @@ def _parse_len_mm(raw: str | None) -> float | None:
     return val * _SVG_UNITS_MM[unit]
 
 
-def _parse_len_pt(raw: str | None, scale: float = 1.0, has_viewbox: bool = False) -> float | None:
+def _parse_len_pt(
+    raw: str | None,
+    user_scale: float = 1.0,
+    has_viewbox: bool = False,
+    local_scale: float = 1.0,
+) -> float | None:
     if not raw:
         return None
     m = re.match(rf"^\s*({_NUM_RE})\s*([a-zA-Z]*)\s*$", raw)
@@ -294,13 +304,13 @@ def _parse_len_pt(raw: str | None, scale: float = 1.0, has_viewbox: bool = False
     val = float(m.group(1))
     unit = m.group(2).lower()
     if unit == "pt":
-        return val * scale
+        return val * local_scale
     if unit == "":
-        return val * scale
+        return val * user_scale
     if unit == "px":
-        return val * (scale if has_viewbox else 0.75 * scale)
+        return val * (user_scale if has_viewbox else 0.75 * local_scale)
     if unit in _SVG_UNITS_MM:
-        return val * _SVG_UNITS_MM[unit] / PT_TO_MM * scale
+        return val * _SVG_UNITS_MM[unit] / PT_TO_MM * local_scale
     return None
 
 
@@ -349,16 +359,21 @@ def _inspect_svg_raw(path: Path) -> dict:
     font_families: list[str] = []
     text_count = 0
 
-    def walk(elem, cum_scale: float, inherited: dict[str, str | None]):
+    def walk(elem, cum_scale: float, local_scale: float, inherited: dict[str, str | None]):
         nonlocal text_count
-        s_here = cum_scale * _svg_transform_scale(elem.get("transform"))
         tag = lxml.etree.QName(elem).localname
+        if tag == "defs":
+            return
+        tscale = _svg_transform_scale(elem.get("transform"))
+        s_here = cum_scale * tscale
+        l_here = local_scale * tscale
         style = _parse_style_dict(elem.get("style"))
 
-        fsize = elem.get("font-size") or style.get("font-size")
-        ffam = elem.get("font-family") or style.get("font-family")
-        fweight = (elem.get("font-weight") or style.get("font-weight") or "").lower()
-        stroke = elem.get("stroke") or style.get("stroke") or inherited.get("stroke")
+        fsize = style.get("font-size") or elem.get("font-size")
+        ffam = style.get("font-family") or elem.get("font-family")
+        fweight = (style.get("font-weight") or elem.get("font-weight") or "").lower()
+        stroke = style.get("stroke") or elem.get("stroke") or inherited.get("stroke")
+        stroke_op = style.get("stroke-opacity") or elem.get("stroke-opacity") or inherited.get("stroke-opacity")
 
         if "font" in style:
             m_sz = re.search(rf"(?:^|\s)({_NUM_RE})\s*(pt|px|mm|cm|in)\b", style["font"], re.I)
@@ -377,34 +392,42 @@ def _inspect_svg_raw(path: Path) -> dict:
         eff_ffam = ffam or inherited.get("font-family")
         eff_fweight = fweight or inherited.get("font-weight") or ""
 
-        sw = elem.get("stroke-width") or style.get("stroke-width")
-        if sw and stroke and stroke.lower() != "none":
-            lw = _parse_len_pt(sw, s_here, has_viewbox=has_viewbox)
+        op_zero = False
+        if stroke_op is not None:
+            try:
+                op_zero = float(stroke_op) <= 0.0
+            except ValueError:
+                pass
+        sw = style.get("stroke-width") or elem.get("stroke-width")
+        if tag != "g" and sw and stroke and stroke.lower() != "none" and not op_zero:
+            lw = _parse_len_pt(sw, s_here, has_viewbox=has_viewbox, local_scale=l_here)
             if lw is not None and lw >= 0:
                 line_widths.append(lw)
 
-        if tag == "text":
-            text_count += 1
-            txt = "".join(elem.itertext()).strip()
-            if eff_ffam:
+        if tag in {"text", "tspan"}:
+            if tag == "text":
+                text_count += 1
+            txt_here = "".join(elem.itertext()).strip() if tag == "tspan" or not len(elem) else (elem.text or "").strip()
+            if eff_ffam and txt_here:
                 first_fam = eff_ffam.split(",")[0].strip().strip("'\"")
                 if first_fam:
                     font_families.append(first_fam)
-            pt = _parse_len_pt(eff_fsize, s_here, has_viewbox=has_viewbox)
-            if pt is not None and pt > 0 and txt:
+            pt = _parse_len_pt(eff_fsize, s_here, has_viewbox=has_viewbox, local_scale=l_here)
+            if pt is not None and pt > 0 and txt_here:
                 is_bold = eff_fweight in {"bold", "700", "800", "900"}
-                text_runs.append((txt, pt, is_bold))
+                text_runs.append((txt_here, pt, is_bold))
 
         next_inherited = {
             "font-size": eff_fsize,
             "font-family": eff_ffam,
             "font-weight": eff_fweight,
             "stroke": stroke,
+            "stroke-opacity": stroke_op,
         }
         for child in elem:
-            walk(child, s_here, next_inherited)
+            walk(child, s_here, l_here, next_inherited)
 
-    walk(root, root_scale, {"font-size": None, "font-family": None, "font-weight": None, "stroke": None})
+    walk(root, root_scale, 1.0, {"font-size": None, "font-family": None, "font-weight": None, "stroke": None, "stroke-opacity": None})
     return {
         "kind": "vector",
         "width_mm": width_mm,
@@ -448,7 +471,8 @@ def _inspect_raster_raw(path: Path) -> dict:
         if dpi is None and hasattr(im, "tag_v2"):
             xres = im.tag_v2.get(282)
             if xres:
-                dpi = float(xres)
+                unit = im.tag_v2.get(296, 2)
+                dpi = float(xres) * (2.54 if unit == 3 else 1.0)
         w_px, h_px = im.size
     width_mm = (w_px / dpi * 25.4) if dpi else None
     height_mm = (h_px / dpi * 25.4) if dpi else None
@@ -491,12 +515,15 @@ def _inspect_raw(path: Path) -> dict:
 
 
 def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
-    """Inspect a live Matplotlib Figure after draw() for text overlaps, clips, and ASCII leaks."""
+    """Inspect a live Matplotlib Figure after draw() for layout, occlusion, tick bounds, profile rules, and ASCII leaks."""
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     fig_w, fig_h = fig.canvas.get_width_height()
+    px_per_pt = max(float(fig.dpi) / 72.0, 1.0)
+    pad = 0.75 * px_per_pt
+    edge_tol = 1.5 * px_per_pt
 
-    entries: list[tuple[str, tuple[float, float, float, float], float]] = []
+    entries: list[tuple[str, tuple[float, float, float, float], float, object]] = []
     seen_ids: set[int] = set()
 
     def _collect(tx, clip_box=None, clip_axis: str = "both"):
@@ -515,22 +542,44 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
         if bb.width <= 0.5 or bb.height <= 0.5:
             return
         if clip_box is not None:
-            if clip_axis in {"both", "x"} and (bb.x1 < clip_box.x0 - 2.0 or bb.x0 > clip_box.x1 + 2.0):
+            tol = 2.0 * px_per_pt
+            if clip_axis in {"both", "x"} and (bb.x1 < clip_box.x0 - tol or bb.x0 > clip_box.x1 + tol):
                 return
-            if clip_axis in {"both", "y"} and (bb.y1 < clip_box.y0 - 2.0 or bb.y0 > clip_box.y1 + 2.0):
+            if clip_axis in {"both", "y"} and (bb.y1 < clip_box.y0 - tol or bb.y0 > clip_box.y1 + tol):
                 return
         rot = float(tx.get_rotation() or 0.0) % 90.0
-        entries.append((txt, (float(bb.x0), float(bb.y0), float(bb.x1), float(bb.y1)), rot))
+        entries.append((txt, (float(bb.x0), float(bb.y0), float(bb.x1), float(bb.y1)), rot, tx))
 
     for tx in fig.texts:
         _collect(tx)
     if fig._suptitle is not None:
         _collect(fig._suptitle)
+    for leg in fig.legends:
+        if leg.get_visible():
+            _collect(leg.get_title())
+            for tx in leg.get_texts():
+                _collect(tx)
 
-    for ax in fig.axes:
+    def _all_axes(axes_list):
+        out = []
+        for ax in axes_list:
+            out.append(ax)
+            children = getattr(ax, "child_axes", None) or []
+            if children:
+                out.extend(_all_axes(children))
+        return out
+
+    all_axes = _all_axes(fig.axes)
+    detached_ticks: list[str] = []
+    dead_axes: list[str] = []
+    alignment_notes: list[str] = []
+    occlusion_notes: list[str] = []
+    has_visible_grid = False
+
+    for ax in all_axes:
         if not ax.get_visible():
             continue
-        for tx in [ax.title, ax._left_title, ax._right_title, ax.xaxis.label, ax.yaxis.label]:
+        for tx in [ax.title, ax._left_title, ax._right_title, ax.xaxis.label, ax.yaxis.label, ax.xaxis.get_offset_text(), ax.yaxis.get_offset_text()]:
             _collect(tx)
         for tx in ax.texts:
             _collect(tx)
@@ -539,23 +588,86 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
             if ax.xaxis.get_visible():
                 for tx in ax.get_xticklabels():
                     _collect(tx, clip_box=ax_bb, clip_axis="x")
+                b_bounds = ax.spines["bottom"].get_bounds() if "bottom" in ax.spines else None
+                if b_bounds is not None and ax.spines["bottom"].get_visible():
+                    lo, hi = min(b_bounds), max(b_bounds)
+                    for tk in ax.xaxis.get_major_ticks():
+                        if tk.label1.get_visible() and tk.label1.get_text().strip():
+                            loc = float(tk.get_loc())
+                            if loc < lo - 1e-6 or loc > hi + 1e-6:
+                                detached_ticks.append(f"x={tk.label1.get_text().strip()}")
+                if any(gl.get_visible() for gl in ax.xaxis.get_gridlines()):
+                    has_visible_grid = True
             if ax.yaxis.get_visible():
                 for tx in ax.get_yticklabels():
                     _collect(tx, clip_box=ax_bb, clip_axis="y")
+                l_bounds = ax.spines["left"].get_bounds() if "left" in ax.spines else None
+                if l_bounds is not None and ax.spines["left"].get_visible():
+                    lo, hi = min(l_bounds), max(l_bounds)
+                    for tk in ax.yaxis.get_major_ticks():
+                        if tk.label1.get_visible() and tk.label1.get_text().strip():
+                            loc = float(tk.get_loc())
+                            if loc < lo - 1e-6 or loc > hi + 1e-6:
+                                detached_ticks.append(f"y={tk.label1.get_text().strip()}")
+                if any(gl.get_visible() for gl in ax.yaxis.get_gridlines()):
+                    has_visible_grid = True
+                # Orphan tick marks on hidden-label left axis (skip shared colorbars & plain spine)
+                lbl_vis = [tk.label1.get_visible() and bool(tk.label1.get_text().strip()) for tk in ax.yaxis.get_major_ticks()]
+                mark_vis = [tk.tick1line.get_visible() and float(tk.tick1line.get_markersize() or 0.0) > 0.0 for tk in ax.yaxis.get_major_ticks()]
+                if any(mark_vis) and not any(lbl_vis) and ax.spines["left"].get_visible():
+                    alignment_notes.append("orphan y-tick marks on unlabeled axis")
+            if not (ax.lines or ax.collections or ax.patches or ax.images or ax.texts):
+                dead_axes.append(ax.get_title() or "unnamed panel")
+
         leg = ax.get_legend()
         if leg is not None and leg.get_visible():
+            _collect(leg.get_title())
             for tx in leg.get_texts():
                 _collect(tx)
 
+        # Interior text vs dense scatter occlusion check (skip haloed/bboxed labels)
+        pts_disp = []
+        for col in ax.collections:
+            if isinstance(col, PathCollection) and col.get_visible():
+                offs = col.get_offsets()
+                if len(offs):
+                    pts_disp.append(ax.transData.transform(offs))
+        if pts_disp:
+            all_pts = np.vstack(pts_disp)
+            for tx in ax.texts:
+                if not tx.get_visible() or not tx.get_text().strip():
+                    continue
+                if getattr(tx, "_figurista_panel_label", False) or tx.get_path_effects() or tx.get_bbox_patch() is not None:
+                    continue
+                try:
+                    tbb = tx.get_window_extent(renderer)
+                except Exception:
+                    continue
+                inside = (
+                    (all_pts[:, 0] >= tbb.x0)
+                    & (all_pts[:, 0] <= tbb.x1)
+                    & (all_pts[:, 1] >= tbb.y0)
+                    & (all_pts[:, 1] <= tbb.y1)
+                )
+                if int(inside.sum()) >= 3:
+                    occlusion_notes.append(f"'{tx.get_text().strip()}' covers {int(inside.sum())} points")
+
     collisions: list[str] = []
-    pad = 1.25  # shrink boxes slightly so tight adjacent lines do not false-positive
     for i in range(len(entries)):
-        t1, b1, r1 = entries[i]
+        t1, b1, r1, tx1 = entries[i]
         a1 = max(1.0, (b1[2] - b1[0] - 2 * pad) * (b1[3] - b1[1] - 2 * pad))
-        if b1[0] < -1.5 or b1[1] < -1.5 or b1[2] > fig_w + 1.5 or b1[3] > fig_h + 1.5:
+        if b1[0] < -edge_tol or b1[1] < -edge_tol or b1[2] > fig_w + edge_tol or b1[3] > fig_h + edge_tol:
             collisions.append(f"clipped:'{t1}'")
+        box_patch = getattr(tx1, "_figurista_box_patch", None)
+        if isinstance(box_patch, FancyBboxPatch):
+            try:
+                pbb = box_patch.get_window_extent(renderer)
+                if b1[0] < pbb.x0 - edge_tol or b1[2] > pbb.x1 + edge_tol or b1[1] < pbb.y0 - edge_tol or b1[3] > pbb.y1 + edge_tol:
+                    collisions.append(f"box-overflow:'{t1}'")
+            except Exception:
+                pass
         for j in range(i + 1, len(entries)):
-            t2, b2, r2 = entries[j]
+            t2, b2, r2, _tx2 = entries[j]
             ix0 = max(b1[0] + pad, b2[0] + pad)
             iy0 = max(b1[1] + pad, b2[1] + pad)
             ix1 = min(b1[2] - pad, b2[2] - pad)
@@ -568,8 +680,18 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
                 if inter > frac * min(a1, a2):
                     collisions.append(f"'{t1}' <-> '{t2}'")
 
+    # Panel-letter same-row alignment check
+    panel_entries = [(t, bb, tx) for t, bb, _, tx in entries if getattr(tx, "_figurista_panel_label", False)]
+    for i in range(len(panel_entries)):
+        for j in range(i + 1, len(panel_entries)):
+            t1, b1, _ = panel_entries[i]
+            t2, b2, _ = panel_entries[j]
+            dy = abs(b1[1] - b2[1])
+            if 4.0 * px_per_pt < dy < 28.0 * px_per_pt and abs(b1[0] - b2[0]) > 20.0 * px_per_pt:
+                alignment_notes.append(f"panel '{t1}' vs '{t2}' row drift {dy / px_per_pt:.1f} pt")
+
     leaks: list[str] = []
-    for txt, _, _ in entries:
+    for txt, _, _, _ in entries:
         for pat, hint in _ASCII_LEAK_PATTERNS:
             if pat.search(txt):
                 leaks.append(f"'{txt}' ({hint})")
@@ -586,6 +708,15 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
             else "No text collisions or canvas clips detected.",
         ),
         Finding(
+            "layout.detached_ticks",
+            "fail" if detached_ticks else "ok",
+            detached_ticks[:5],
+            [],
+            f"Tick(s) outside range-frame spine bounds: {'; '.join(detached_ticks[:3])}"
+            if detached_ticks
+            else "All visible ticks anchored inside spine bounds.",
+        ),
+        Finding(
             "text.ascii_leak",
             "fail" if leaks else "ok",
             leaks[:5],
@@ -594,7 +725,93 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
             if leaks
             else "No ASCII unit/operator leaks detected.",
         ),
+        Finding(
+            "layout.occlusion",
+            "warn" if occlusion_notes else "ok",
+            occlusion_notes[:5],
+            [],
+            f"Un-haloed text overlaps scatter data: {'; '.join(occlusion_notes[:3])}"
+            if occlusion_notes
+            else "No text-over-scatter occlusions detected.",
+        ),
+        Finding(
+            "layout.alignment",
+            "warn" if alignment_notes else "ok",
+            alignment_notes[:5],
+            [],
+            f"Alignment drift detected: {'; '.join(alignment_notes[:3])}"
+            if alignment_notes
+            else "Panel alignment and ticks consistent.",
+        ),
+        Finding(
+            "layout.dead_space",
+            "warn" if dead_axes else "ok",
+            dead_axes[:3],
+            [],
+            f"Empty visible subplot(s): {'; '.join(dead_axes[:3])}"
+            if dead_axes
+            else "No empty subplots detected.",
+        ),
     ]
+
+    if profile is not None:
+        non_panel_sizes = [float(tx.get_fontsize()) for _, _, _, tx in entries if not getattr(tx, "_figurista_panel_label", False)]
+        lo_pt, hi_pt = profile.text_pt
+        if non_panel_sizes:
+            min_pt = min(non_panel_sizes)
+            findings.append(
+                Finding(
+                    "figure.text_min",
+                    "fail" if min_pt + 0.1 < lo_pt else "ok",
+                    round(min_pt, 2),
+                    lo_pt,
+                    f"Smallest Matplotlib text {min_pt:.2f} pt < {lo_pt} pt for {profile.name}."
+                    if min_pt + 0.1 < lo_pt
+                    else "Matplotlib minimum text size ok.",
+                )
+            )
+            if hi_pt is not None:
+                max_pt = max(non_panel_sizes)
+                findings.append(
+                    Finding(
+                        "figure.text_max",
+                        "fail" if max_pt - 0.1 > hi_pt else "ok",
+                        round(max_pt, 2),
+                        hi_pt,
+                        f"Largest Matplotlib text {max_pt:.2f} pt > {hi_pt} pt for {profile.name}."
+                        if max_pt - 0.1 > hi_pt
+                        else "Matplotlib maximum text size ok.",
+                    )
+                )
+
+        forbids_low = " | ".join(f.lower() for f in profile.forbids)
+        forbid_hits: list[str] = []
+        if "gridline" in forbids_low and has_visible_grid:
+            forbid_hits.append("visible background gridlines")
+        if ("coloured text" in forbids_low or "colored text" in forbids_low):
+            for t, _, _, tx in entries:
+                try:
+                    r, g, b = mcolors.to_rgb(tx.get_color())
+                    if max(r, g, b) - min(r, g, b) > 0.12:
+                        forbid_hits.append(f"colored text '{t}'")
+                        break
+                except Exception:
+                    pass
+        if "title inside" in forbids_low and fig._suptitle is not None and fig._suptitle.get_visible() and fig._suptitle.get_text().strip():
+            forbid_hits.append("figure-level suptitle inside figure")
+        if profile.forbids:
+            findings.append(
+                Finding(
+                    "figure.forbids",
+                    "fail" if forbid_hits else "ok",
+                    forbid_hits,
+                    [],
+                    f"Forbidden element(s) for {profile.name}: {'; '.join(forbid_hits)}"
+                    if forbid_hits
+                    else f"No forbidden elements found for {profile.name}.",
+                )
+            )
+
     return findings
 
 
@@ -683,12 +900,16 @@ def _check_with_info(
             )
         )
         bad_fonts = [f for f in info["font_families"] if not _font_allowed(f, profile.fonts)]
-        if (
+        if not info["font_families"]:
+            findings.append(Finding("font.family", "no-rule", [], profile.fonts, "No font families embedded (outlined paths or no text)."))
+        elif (
             bad_fonts
             and all(_normalize_font(f) in {"arimo", "liberation sans"} for f in bad_fonts)
             and any(_normalize_font(p) in {"arial", "helvetica"} for p in profile.fonts)
         ):
             findings.append(Finding("font.family", "warn", info["font_families"], profile.fonts, "Using metric-compatible Arial/Helvetica fallback."))
+        elif bad_fonts and profile.name == "neutral" and all(_normalize_font(f) in {"dejavu sans", "arimo", "liberation sans"} for f in bad_fonts):
+            findings.append(Finding("font.family", "warn", info["font_families"], profile.fonts, "Using neutral DejaVu/Arimo fallback."))
         else:
             findings.append(
                 Finding(
@@ -860,6 +1081,11 @@ def match(path: Path, colors: list[str] | None = None) -> dict[str, Report]:
     results: dict[str, Report] = {}
     for name in list_profiles(status="read"):
         prof = load_profile(name)
+        if prof.graphical_abstract_px and info["kind"] == "raster" and info["size_px"]:
+            req_w_px, req_h_px = prof.graphical_abstract_px
+            if info["size_px"][0] >= req_w_px and info["size_px"][1] >= req_h_px:
+                results[name] = _check_with_info(path, info, prof, width="graphical_abstract", colors=colors)
+                continue
         if not prof.widths_mm:
             width_key = "single"
         elif measured_w is None:

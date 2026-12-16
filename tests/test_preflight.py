@@ -258,3 +258,105 @@ def test_check_figure_catches_text_collision_and_ascii_leaks():
         findings_ok = {f.id: f for f in check_figure(clean_fig, p)}
         assert findings_ok["layout.collision"].level == "ok"
         assert findings_ok["text.ascii_leak"].level == "ok"
+
+
+def test_check_figure_enforces_profile_detached_ticks_dead_space_and_occlusion():
+    from matplotlib.patches import FancyBboxPatch
+
+    plos = load_profile("plos")
+    with figure(plos, "single", 60) as fig_plos:
+        ax = fig_plos.add_subplot()
+        ax.plot([0, 1], [0, 1])
+        ax.text(0.5, 0.5, "Tiny PLOS text", fontsize=6.2)
+        fmap = {f.id: f for f in check_figure(fig_plos, plos)}
+        assert fmap["figure.text_min"].level == "fail"
+
+    nat = load_profile("nature")
+    with figure(nat, "single", 60) as fig_nat:
+        ax = fig_nat.add_subplot()
+        ax.plot([0, 1], [0, 1])
+        ax.grid(True, axis="y")
+        ax.text(0.2, 0.8, "Loud red text", color="#d62728", fontsize=6.5)
+        fmap_nat = {f.id: f for f in check_figure(fig_nat, nat)}
+        assert fmap_nat["figure.forbids"].level == "fail"
+        msg = fmap_nat["figure.forbids"].message.lower()
+        assert "grid" in msg and "color" in msg
+
+    with figure(nat, "single", 60) as fig_det:
+        ax = fig_det.add_subplot()
+        ax.plot([0, 10], [0, 10])
+        ax.set_xticks([0, 5, 10, 12])
+        ax.spines["bottom"].set_bounds(0.0, 10.0)
+        fmap_det = {f.id: f for f in check_figure(fig_det, nat)}
+        assert fmap_det["layout.detached_ticks"].level == "fail"
+
+    with figure(plos, "single", 60) as fig_empty:
+        gs = fig_empty.add_gridspec(1, 2)
+        ax1 = fig_empty.add_subplot(gs[0])
+        ax1.plot([0, 1], [0, 1])
+        _ax_empty = fig_empty.add_subplot(gs[1])
+        fmap_empty = {f.id: f for f in check_figure(fig_empty, plos)}
+        assert fmap_empty["layout.dead_space"].level == "warn"
+
+    with figure(plos, "single", 60) as fig_box:
+        ax = fig_box.add_subplot()
+        ax.set_xlim(0, 10)
+        ax.set_ylim(0, 5)
+        ax.axis("off")
+        box = FancyBboxPatch((4.0, 2.0), 1.2, 1.0, boxstyle="round,pad=0.0,rounding_size=0.08")
+        ax.add_patch(box)
+        tx = ax.text(4.6, 2.5, "Way Too Wide Overflow Label", ha="center", va="center", fontsize=8.0)
+        tx._figurista_box_patch = box
+        fmap_box = {f.id: f for f in check_figure(fig_box, plos)}
+        assert fmap_box["layout.collision"].level == "fail"
+
+
+def test_pdf_cropbox_svg_defs_tspan_tiff_cm_and_match_ga(tmp_path):
+    from PIL import Image
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import RectangleObject
+    from figurista.preflight import match
+
+    nat = load_profile("nature")
+    with figure(nat, "single", 60) as fig:
+        fig.add_subplot().plot([0, 1], [0, 1])
+        [pdf] = export(fig, tmp_path / "crop_src", nat, ["pdf"])
+    rd = PdfReader(str(pdf))
+    wr = PdfWriter()
+    page = wr.add_page(rd.pages[0])
+    crop = RectangleObject((0, 0, float(page.mediabox.width), float(page.mediabox.height)))
+    page.mediabox = RectangleObject((0, 0, 595.0, 842.0))
+    page.cropbox = crop
+    cropped_pdf = tmp_path / "cropped.pdf"
+    with cropped_pdf.open("wb") as fh:
+        wr.write(fh)
+    assert "size.width" in ids(check(cropped_pdf, nat, "single"), "ok")
+
+    svg = tmp_path / "defs_tspan.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="89mm" height="50mm" viewBox="0 0 252.28 141.73">'
+        '<defs><path d="M0 0 L10 10" style="stroke:#000;stroke-width:0.05pt"/><text font-size="2pt">X</text></defs>'
+        '<path d="M0 0 L10 10" style="stroke:#000;stroke-width:1pt;stroke-opacity:0"/>'
+        '<path d="M0 10 L50 10" style="stroke:#000;stroke-width:0.8pt"/>'
+        '<text x="10" y="20" style="font-family:Arial;font-size:7pt"><tspan style="font-size:6.5pt">Hello</tspan></text>'
+        "</svg>",
+        encoding="utf-8",
+    )
+    rep_svg = {f.id: f for f in check(svg, nat, "single").findings}
+    assert rep_svg["text.min"].level == "ok" and rep_svg["line.min"].level == "ok"
+
+    # TIFF with ResolutionUnit=3 (cm): 118.11 px/cm == 300 dpi
+    from PIL.TiffImagePlugin import IFDRational
+
+    plos = load_profile("plos")
+    tiff_cm = tmp_path / "cm300.tiff"
+    im = Image.new("RGB", (1559, 600), (255, 255, 255))
+    im.save(tiff_cm, format="TIFF", tiffinfo={296: 3, 282: IFDRational(11811, 100), 283: IFDRational(11811, 100)})
+    rep_cm = {f.id: f for f in check(tiff_cm, plos, "single").findings}
+    assert rep_cm["raster.dpi"].level == "ok"
+
+    # Match evaluates graphical_abstract pixels for Elsevier
+    els_ga = tmp_path / "ga.jpg"
+    Image.new("RGB", (1328, 531), (255, 255, 255)).save(els_ga, format="JPEG", dpi=(500, 500))
+    matches = match(els_ga)
+    assert matches["elsevier"].passed is True
