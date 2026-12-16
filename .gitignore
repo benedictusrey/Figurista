@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .superpowers/
+docs/superpowers/
+Figurista_development plan.md
 *.egg-info/
 dist/
 build/
