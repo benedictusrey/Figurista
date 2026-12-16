@@ -3,7 +3,7 @@
   "displayName": "Figurista",
   "version": "0.0.1",
   "description": "Craft publication-grade scientific and social-science figures, graphical abstracts, and journal-verified outputs with deterministic code.",
-  "logo": "assets/logo.svg",
+  "logo": "assets/Figurista.png",
   "suggestedPrompts": [
     "Create a Nature double-column figure comparing three groups with rainclouds and direct labels",
     "Build an Economist-style event study figure and audit it for collisions and colorblind safety",

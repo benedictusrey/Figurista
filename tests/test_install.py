@@ -30,7 +30,7 @@ def test_cross_platform_install_dry_run_and_uninstall(tmp_path, harness):
     if harness == "antigravity":
         pdir = tmp_path / "figurista"
         assert (pdir / "plugin.json").is_file()
-        assert (pdir / "assets" / "logo.svg").is_file()
+        assert (pdir / "assets" / "Figurista.png").is_file()
         skill_dir = pdir / "skills" / "figurista"
     else:
         skill_dir = tmp_path / "figurista"

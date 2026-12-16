@@ -72,8 +72,10 @@ def install(target: Path, *, harness: str = "claude", dry_run: bool = False, for
         if harness == "antigravity":
             dest.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / "plugin.json", dest / "plugin.json")
-            (dest / "assets").mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / "assets" / "logo.svg", dest / "assets" / "logo.svg")
+            plugin_meta = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
+            logo_rel = Path(plugin_meta["logo"])
+            (dest / logo_rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / logo_rel, dest / logo_rel)
             shutil.copytree(SKILL_SOURCE, dest / "skills" / "figurista", ignore=_copy_ignore)
         else:
             shutil.copytree(SKILL_SOURCE, dest, ignore=_copy_ignore)
