@@ -14,7 +14,7 @@ from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
-from figurista.style import INK_PRIMARY, figure
+from figurista.style import INK_MUTED, INK_PRIMARY, Z_BAND, Z_DATA, Z_LABEL, figure
 
 HERE = Path(__file__).resolve().parent
 
@@ -34,75 +34,62 @@ def main(out_dir: Path) -> None:
 
     prof = load_profile("neutral")
     inks = pick(3, "journal")
-    col_tl = inks[0].fill       # #5c0d43 plum
-    col_ar = "#e1e5ec"          # calm neutral paper-gray
-    col_tm = inks[2].fill       # #7679cb periwinkle
+    col_tl = inks[0].fill
+    col_ar = "#e1e5ec"
+    col_tm = inks[2].fill
 
-    with figure(prof, "double", 78, look="editorial", mode="editorial") as fig:
+    with figure(prof, "double", 80, look="editorial", mode="editorial") as fig:
         ax = fig.add_subplot()
         yy = np.arange(len(countries))
         tl = ct.loc[countries, "Too Little"].to_numpy()
         ar = ct.loc[countries, "About Right"].to_numpy()
         tm = ct.loc[countries, "Too Much"].to_numpy()
 
-        ax.barh(yy, tl, left=-tl - 0.5 * ar, color=col_tl, edgecolor="white", linewidth=0.9, height=0.58, zorder=3)
-        ax.barh(yy, ar, left=-0.5 * ar, color=col_ar, edgecolor="white", linewidth=0.9, height=0.58, zorder=3)
-        ax.barh(yy, tm, left=0.5 * ar, color=col_tm, edgecolor="white", linewidth=0.9, height=0.58, zorder=3)
-        ax.plot([0.0, 0.0], [-0.5, len(countries) - 0.45], color="#3a414d", linewidth=0.85, linestyle=":", zorder=4)
+        # Draw 0% reference centerline STRICTLY BEHIND bars (Z_BAND < Z_DATA) so zero dots touch numbers
+        ax.plot([0.0, 0.0], [-0.52, len(countries) - 0.42], color="#64748b", linewidth=0.85, linestyle=":", zorder=Z_BAND)
+
+        ax.barh(yy, tl, left=-tl - 0.5 * ar, color=col_tl, edgecolor="white", linewidth=0.9, height=0.58, zorder=Z_DATA)
+        ax.barh(yy, ar, left=-0.5 * ar, color=col_ar, edgecolor="white", linewidth=0.9, height=0.58, zorder=Z_DATA)
+        ax.barh(yy, tm, left=0.5 * ar, color=col_tm, edgecolor="white", linewidth=0.9, height=0.58, zorder=Z_DATA)
 
         for i in range(len(countries)):
-            # Too little label inside left plum bar
-            tl_cx = -0.5 * ar[i] - 0.5 * tl[i]
-            ax.text(tl_cx, i, f"{tl[i]:.0f}%", va="center", ha="center", color="white", fontsize=6.8, fontweight="bold", zorder=6)
-            # About right label inside center neutral bar (pill masks 0% dotted rule cleanly)
+            ax.text(-0.5 * ar[i] - 0.5 * tl[i], i, f"{tl[i]:.0f}%", va="center", ha="center", color="white", fontsize=6.8, fontweight="bold", zorder=Z_LABEL)
             if ar[i] >= 8.0:
-                ax.text(
-                    0.0,
-                    i,
-                    f"{ar[i]:.0f}%",
-                    va="center",
-                    ha="center",
-                    color=INK_PRIMARY,
-                    fontsize=6.5,
-                    fontweight="bold",
-                    bbox={"facecolor": col_ar, "edgecolor": "none", "pad": 1.1},
-                    zorder=6,
-                )
-            # Too much label inside or outside right bar
+                ax.text(0.0, i, f"{ar[i]:.0f}%", va="center", ha="center", color=INK_PRIMARY, fontsize=6.5, fontweight="bold", zorder=Z_LABEL)
             tm_right = 0.5 * ar[i] + tm[i]
             if tm[i] >= 8.0:
-                ax.text(0.5 * ar[i] + 0.5 * tm[i], i, f"{tm[i]:.0f}%", va="center", ha="center", color=INK_PRIMARY, fontsize=6.5, fontweight="bold", zorder=5)
+                ax.text(0.5 * ar[i] + 0.5 * tm[i], i, f"{tm[i]:.0f}%", va="center", ha="center", color=INK_PRIMARY, fontsize=6.5, fontweight="bold", zorder=Z_LABEL)
             else:
-                ax.text(tm_right + 1.8, i, f"{tm[i]:.0f}%", va="center", ha="left", color=inks[2].stroke, fontsize=6.5, fontweight="bold", zorder=5)
+                ax.text(tm_right + 1.8, i, f"{tm[i]:.0f}%", va="center", ha="left", color=inks[2].stroke, fontsize=6.5, fontweight="bold", zorder=Z_LABEL)
 
-        left_min = float((-tl - 0.5 * ar).min())
-        right_max = float((0.5 * ar + tm).max())
-        x_lo = min(-85.0, np.floor((left_min - 6.0) / 10.0) * 10.0)
-        x_hi = max(55.0, np.ceil((right_max + 10.0) / 10.0) * 10.0)
-        ax.set_xlim(x_lo, x_hi)
-        ax.set_ylim(-0.6, len(countries) - 0.15)
+            net_pp = int(round(tl[i] - tm[i]))
+            ax.text(56.0, i, f"+{net_pp} pp" if net_pp >= 0 else f"{net_pp} pp", va="center", ha="right", color=col_tl, fontsize=6.8, fontweight="bold", zorder=Z_LABEL)
 
-        xticks = [t for t in range(-80, 61, 20) if x_lo <= t <= x_hi]
+        ax.set_xlim(-82.0, 58.0)
+        ax.set_ylim(-0.6, len(countries) + 0.15)
+        xticks = [-80, -60, -40, -20, 0, 20, 40]
         ax.set_xticks(xticks, [f"{abs(t)}%" for t in xticks])
         ax.set_yticks(yy, [f"{c} (n = {int(counts[c]):,})" for c in countries])
+        ax.spines["left"].set_visible(False)
+        ax.tick_params(axis="y", length=0, pad=6)
         ax.set_xlabel("Share of respondents (%) \u00b7 centered on 'About right'")
 
-        # Directional header strip just above top bar
-        y_hdr = len(countries) - 0.36
-        ax.text(-36.0, y_hdr, "\u2190 Too little", color=col_tl, fontsize=7.0, fontweight="bold", ha="right", va="bottom")
-        ax.text(0.0, y_hdr, "About right", color="#4a5160", fontsize=7.0, fontweight="bold", ha="center", va="bottom")
-        ax.text(18.0, y_hdr, "Too much \u2192", color=inks[2].stroke, fontsize=7.0, fontweight="bold", ha="left", va="bottom")
+        y_hdr = len(countries) - 0.30
+        ax.text(-34.0, y_hdr, "\u2190 Too little", color=col_tl, fontsize=7.0, fontweight="bold", ha="right", va="bottom")
+        ax.text(0.0, y_hdr, "About right", color=INK_MUTED, fontsize=7.0, fontweight="bold", ha="center", va="bottom")
+        ax.text(16.0, y_hdr, "Too much \u2192", color=inks[2].stroke, fontsize=7.0, fontweight="bold", ha="left", va="bottom")
+        ax.text(56.0, y_hdr, "Net gap", color=INK_PRIMARY, fontsize=7.0, fontweight="bold", ha="right", va="bottom")
         ax.grid(False)
-        range_frame(ax, (float(xticks[0]), float(xticks[-1])), (0.0, float(len(countries) - 1)))
+        range_frame(ax, (-80.0, 40.0), None)
 
         editorial_header(
             fig,
-            "Majorities across sampled countries say poverty spending is too little",
-            "World Values Survey (unweighted share) \u00b7 'Are governments doing too little, about right, or too much on poverty?'",
+            "Majorities in three of four countries\u2014and a 40% US plurality\u2014say poverty spending is too little",
+            "World Values Survey (unweighted share) \u00b7 Net gap = Too little \u2212 Too much",
             accent=col_tl,
-            top_rect=0.84,
+            top_rect=0.81,
         )
-        source_footer(fig, "Missing / Don't know responses: 0% across all sampled countries (n = 4,606 total).")
+        source_footer(fig, "Missing / Don't know: 0% across all countries (n = 4,606 total); row sums 99\u2013100% reflect integer rounding.")
 
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])

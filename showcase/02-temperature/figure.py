@@ -8,12 +8,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from figurista.craft import callout_label, range_frame, regime_band
+from figurista.craft import align_panel_labels, callout_label, range_frame, ref_line, regime_band
 from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
-from figurista.style import INK_MUTED, figure, panel_label
+from figurista.style import INK_MUTED, Z_BAND, Z_DATA, Z_LABEL, figure
 
 HERE = Path(__file__).resolve().parent
 
@@ -44,76 +44,84 @@ def main(out_dir: Path) -> None:
     prof = load_profile("science")
     inks = pick(3, "journal")
     col_nh = inks[2].fill  # #7679cb periwinkle
-    col_sh = inks[1].stroke  # #946200 ochre (zero red-green, CVD ΔE2000 >= 10)
+    col_sh = inks[1].stroke  # #946200 ochre (zero red-green)
 
     glb_roll = glb["J-D"].rolling(11, center=True).mean()
     nh_roll = nh["J-D"].rolling(11, center=True).mean()
     sh_roll = sh["J-D"].rolling(11, center=True).mean()
+    last_yr = int(glb["Year"].iloc[-1])
+    last_val = float(glb["J-D"].iloc[-1])
+    xticks_hero = [1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020]
+    xticks_sub = [1880, 1920, 1960, 2000, 2020]
 
-    with figure(prof, "double", 96, look="journal") as fig:
-        gs = fig.add_gridspec(2, 2, height_ratios=[1.42, 1.12], hspace=0.34, wspace=0.10)
+    with figure(prof, "double", 92, look="journal") as fig:
+        gs = fig.add_gridspec(2, 2, height_ratios=[1.35, 1.15], hspace=0.25, wspace=0.10)
         ax_hero = fig.add_subplot(gs[0, :])
         ax_nh = fig.add_subplot(gs[1, 0])
         ax_sh = fig.add_subplot(gs[1, 1], sharey=ax_nh)
 
-        regime_band(ax_hero, 1951, 1980, label="1951\u20131980 ref.", color="#6e7782", alpha=0.09, fontsize=6.0)
-        ax_hero.axhline(0.0, color="#8d96a0", linestyle="--", linewidth=0.65, zorder=1)
-        ax_hero.plot(glb["Year"], glb["J-D"], color="#9aa1aa", linewidth=0.75, alpha=0.75, zorder=2)
-        ax_hero.plot(glb["Year"], glb_roll, color=inks[0].fill, linewidth=1.9, zorder=4)
+        regime_band(ax_hero, 1951, 1980, label="1951\u20131980 baseline", color="#6e7782", alpha=0.085, fontsize=6.0)
+        ref_line(ax_hero, 0.0, axis="y", span=(1880.0, float(last_yr)), color="#8d96a0", linewidth=0.65)
+        ax_hero.plot(glb["Year"], glb["J-D"], color="#9aa1aa", linewidth=0.75, alpha=0.75, zorder=Z_DATA - 0.5)
+        ax_hero.plot(glb["Year"], glb_roll, color=inks[0].fill, linewidth=1.95, zorder=Z_DATA + 0.5)
 
-        last_yr = int(glb["Year"].iloc[-1])
-        last_val = float(glb["J-D"].iloc[-1])
-        ax_hero.scatter([last_yr], [last_val], color=inks[0].fill, edgecolor="white", linewidth=0.6, s=22, zorder=6)
-        callout_label(ax_hero, 1944, float(glb.loc[glb["Year"] == 1944, "J-D"].iloc[0]), "Annual mean", -10, 18, color=INK_MUTED, fontsize=6.2)
+        ax_hero.scatter([last_yr], [last_val], facecolor="white", edgecolor=inks[0].fill, linewidth=1.35, s=26, zorder=Z_LABEL)
+        callout_label(ax_hero, 1942, float(glb.loc[glb["Year"] == 1942, "J-D"].iloc[0]), "Annual mean", -8, 18, color=INK_MUTED, fontsize=6.0)
         callout_label(
             ax_hero,
             2014,
             float(glb_roll.loc[glb["Year"] == 2014].iloc[0]),
             f"11-yr rolling mean (n = {len(glb)} yr)",
-            -44,
-            15,
+            -18,
+            20,
             color=inks[0].fill,
-            fontsize=6.5,
+            fontsize=6.3,
             fontweight="bold",
         )
-        ax_hero.text(last_yr + 2.5, last_val, f"{last_yr}\n+{last_val:.2f} \u00b0C", color=inks[0].fill, fontsize=6.2, fontweight="bold", va="center", ha="left")
-        xticks_t = [1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020]
-        ax_hero.set_xticks(xticks_t)
+        ax_hero.text(last_yr + 2.5, last_val, f"{last_yr} annual:\n+{last_val:.2f} \u00b0C", color=inks[0].fill, fontsize=6.0, fontweight="bold", va="center", ha="left")
+        ax_hero.set_title("Global mean", fontsize=7.5, fontweight="bold", loc="left", pad=4)
+        ax_hero.set_xticks(xticks_hero)
         ax_hero.set_yticks([-0.5, 0.0, 0.5, 1.0, 1.5])
-        ax_hero.set_xlim(1878, last_yr + 16)
-        ax_hero.set_ylim(-0.62, 1.58)
-        ax_hero.set_ylabel("Temp. anomaly (\u00b0C vs. 1951\u201380)")
+        ax_hero.set_xlim(1878, last_yr + 21)
+        ax_hero.set_ylim(-0.62, 1.60)
+        ax_hero.set_ylabel("Anomaly (\u00b0C vs. 1951\u201380)")
         range_frame(ax_hero, (1880.0, float(last_yr)), (-0.6, 1.5))
-        panel_label(ax_hero, 0, prof, x_pt=-24.0, y_pt=4.0)
 
-        for idx, (ax, df_h, roll_h, title_h, col_h) in enumerate(
-            [
-                (ax_nh, nh, nh_roll, "Northern Hemisphere", col_nh),
-                (ax_sh, sh, sh_roll, "Southern Hemisphere", col_sh),
-            ],
-            start=1,
-        ):
+        for ax, df_h, roll_h, title_h, col_h in [
+            (ax_nh, nh, nh_roll, "Northern Hemisphere (amplified post-1980)", col_nh),
+            (ax_sh, sh, sh_roll, "Southern Hemisphere (ocean-buffered)", col_sh),
+        ]:
             regime_band(ax, 1951, 1980, color="#6e7782", alpha=0.08)
-            ax.axhline(0.0, color="#8d96a0", linestyle="--", linewidth=0.6, zorder=1)
-            ax.plot(glb["Year"], glb_roll, color="#c2c8d0", linestyle="--", linewidth=0.95, zorder=2)
-            ax.plot(df_h["Year"], df_h["J-D"], color="#9aa1aa", linewidth=0.55, alpha=0.6, zorder=2)
-            ax.plot(df_h["Year"], roll_h, color=col_h, linewidth=1.6, zorder=4)
+            ref_line(ax, 0.0, axis="y", span=(1880.0, float(last_yr)), color="#8d96a0", linewidth=0.6)
+            valid = glb_roll.notna() & roll_h.notna()
+            ax.fill_between(
+                glb.loc[valid, "Year"],
+                glb_roll.loc[valid],
+                roll_h.loc[valid],
+                color=col_h,
+                alpha=0.14,
+                lw=0,
+                zorder=Z_BAND + 0.5,
+            )
+            ax.plot(glb["Year"], glb_roll, color="#8d96a0", linestyle="--", linewidth=1.0, zorder=Z_DATA - 0.5)
+            ax.plot(df_h["Year"], df_h["J-D"], color="#9aa1aa", linewidth=0.55, alpha=0.55, zorder=Z_DATA - 0.8)
+            ax.plot(df_h["Year"], roll_h, color=col_h, linewidth=1.65, zorder=Z_DATA + 0.5)
             y_last = float(df_h["J-D"].iloc[-1])
-            ax.scatter([last_yr], [y_last], color=col_h, edgecolor="white", linewidth=0.5, s=18, zorder=6)
-            ax.text(last_yr + 2.0, y_last, f"+{y_last:.2f} \u00b0C", color=col_h, fontsize=6.0, fontweight="bold", va="center", ha="left")
-            ax.set_xticks(xticks_t)
+            ax.scatter([last_yr], [y_last], facecolor="white", edgecolor=col_h, linewidth=1.25, s=22, zorder=Z_LABEL)
+            ax.text(last_yr + 2.5, y_last, f"{last_yr}:\n+{y_last:.2f} \u00b0C", color=col_h, fontsize=6.0, fontweight="bold", va="center", ha="left")
+            ax.set_xticks(xticks_sub)
             ax.set_yticks([-0.5, 0.0, 0.5, 1.0, 1.5])
-            ax.set_xlim(1878, last_yr + 16)
+            ax.set_xlim(1878, last_yr + 22)
             ax.set_ylim(-0.72, 1.88)
             ax.set_title(title_h, fontsize=7.5, fontweight="bold", loc="left", pad=4)
             ax.set_xlabel("Year")
             range_frame(ax, (1880.0, float(last_yr)), (-0.7, 1.8))
-            panel_label(ax, idx, prof, x_pt=-24.0 if idx == 1 else -10.0, y_pt=4.0)
 
-        ax_nh.text(1916, 0.25, "Global 11-yr ref.", color="#7c848e", fontsize=6.0, ha="left")
-        ax_nh.set_ylabel("Temp. anomaly (\u00b0C)")
-        ax_sh.tick_params(labelleft=False)
+        callout_label(ax_nh, 1988, float(glb_roll.loc[glb["Year"] == 1988].iloc[0]), "Global 11-yr ref.", -40, 22, color="#4a5160", fontsize=6.0)
+        ax_nh.set_ylabel("Anomaly (\u00b0C)")
+        ax_sh.tick_params(axis="y", left=False, labelleft=False)
 
+        align_panel_labels(fig, [ax_hero, ax_nh, ax_sh], prof, left_edge_fig=0.015)
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])
 

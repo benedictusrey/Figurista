@@ -6,15 +6,14 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
-from figurista.craft import editorial_header, range_frame, regime_band, source_footer
+from figurista.craft import editorial_header, halo_text, inline_top_unit, range_frame, ref_line, regime_band, source_footer
 from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
-from figurista.style import INK_MUTED, INK_PRIMARY, figure
+from figurista.style import INK_MUTED, INK_PRIMARY, Z_DATA, Z_LABEL, figure
 
 HERE = Path(__file__).resolve().parent
 
@@ -34,17 +33,18 @@ def main(out_dir: Path) -> None:
     accent = inks[0].fill
     slate = "#6e7782"
 
-    with figure(prof, "double", 82, look="spotlight", mode="editorial") as fig:
+    with figure(prof, "double", 76, look="spotlight", mode="editorial") as fig:
         ax = fig.add_subplot()
-        regime_band(ax, -0.5, 5.45, label="Post-reform", color=accent, alpha=0.055, text_color=accent, fontsize=7.0)
-        ax.axhline(0.0, color="#64748b", linestyle="-", linewidth=0.8, zorder=1)
-        ax.axvline(-0.5, color=INK_PRIMARY, linestyle=":", linewidth=0.95, zorder=2)
+        regime_band(ax, -0.5, 5.0, label="Post-reform", color=accent, alpha=0.055, text_color=accent, fontsize=7.0)
+        ax.text(-2.75, 0.42, "Pre-reform", ha="center", va="top", fontsize=7.0, fontweight="bold", color=INK_MUTED)
+        ref_line(ax, 0.0, axis="y", span=(-5.0, 5.0), color="#64748b", linestyle="-", linewidth=0.8)
+        ref_line(ax, -0.5, axis="x", span=(-0.14, 0.44), color=INK_PRIMARY, linestyle=":", linewidth=0.95)
 
         pre = df[df["rel_time"] < 0]
         post = df[df["rel_time"] >= 0]
 
-        ax.plot(pre["rel_time"], pre["estimate"], color=slate, linestyle="-", linewidth=1.25, alpha=0.8, zorder=3)
-        ax.plot(post["rel_time"], post["estimate"], color=accent, linestyle="-", linewidth=1.8, zorder=4)
+        ax.plot(pre["rel_time"], pre["estimate"], color=slate, linewidth=1.25, alpha=0.85, zorder=Z_DATA - 0.5)
+        ax.plot(post["rel_time"], post["estimate"], color=accent, linewidth=1.85, zorder=Z_DATA)
 
         for sub_df, col, mk in [(pre, slate, "s"), (post, accent, "o")]:
             for _, r in sub_df.iterrows():
@@ -52,8 +52,8 @@ def main(out_dir: Path) -> None:
                 est = float(r["estimate"])
                 half95 = 0.5 * float(r["ci_high"] - r["ci_low"])
                 half90 = half95 * (1.645 / 1.96)
-                ax.plot([t, t], [est - half95, est + half95], color=col, linestyle="-", linewidth=1.15, zorder=3)
-                ax.plot([t, t], [est - half90, est + half90], color=col, linestyle="-", linewidth=2.7, solid_capstyle="round", zorder=4)
+                ax.plot([t, t], [est - half95, est + half95], color=col, linewidth=1.15, zorder=Z_DATA - 0.2)
+                ax.plot([t, t], [est - half90, est + half90], color=col, linewidth=2.7, solid_capstyle="round", zorder=Z_DATA + 0.1)
                 ax.scatter(
                     [t],
                     [est],
@@ -62,37 +62,49 @@ def main(out_dir: Path) -> None:
                     linewidth=0.85,
                     marker=mk,
                     s=34 if t >= 0 else 28,
-                    zorder=6,
+                    zorder=Z_LABEL - 0.5,
                 )
 
+        # Anchor post mean directly to a clipped horizontal dashed ref_line
         post_mean = float(post["estimate"].mean())
-        ax.text(-1.0, -0.07, "Ref (t = \u22121)", ha="center", va="top", fontsize=6.5, color=INK_MUTED)
-        ax.text(
-            5.15,
-            0.035,
+        ref_line(ax, post_mean, axis="y", span=(0.0, 5.0), color=accent, linestyle="--", linewidth=1.0, alpha=0.85)
+        halo_text(
+            ax,
+            5.0,
+            post_mean - 0.032,
             f"Mean post ATT: +{post_mean:.2f}",
+            bg="#f7eef2",
             ha="right",
-            va="bottom",
-            fontsize=7.0,
+            va="top",
+            fontsize=6.8,
             fontweight="bold",
             color=accent,
         )
+        ax.text(-1.0, -0.075, "Ref (t = \u22121)", ha="center", va="top", fontsize=6.5, color=INK_MUTED)
+        ax.text(-2.75, 0.17, "Pre-trend \u2248 0", ha="center", va="bottom", fontsize=6.3, color=INK_MUTED)
+
+        # Compact inline 90%/95% CI micro-key in upper-left open zone
+        ax.plot([-4.9, -4.3], [0.32, 0.32], color=accent, lw=2.8, solid_capstyle="round")
+        ax.text(-4.15, 0.32, "90% CI", fontsize=6.2, va="center", color=INK_MUTED)
+        ax.plot([-2.8, -2.2], [0.32, 0.32], color=accent, lw=1.2)
+        ax.text(-2.05, 0.32, "95% CI", fontsize=6.2, va="center", color=INK_MUTED)
 
         ticks = [int(t) for t in df["rel_time"]]
         ax.set_xticks(ticks, [f"\u2212{abs(t)}" if t < 0 else f"+{t}" if t > 0 else "0" for t in ticks])
         ax.set_yticks([-0.1, 0.0, 0.1, 0.2, 0.3, 0.4])
-        ax.set_xlim(-5.45, 5.45)
-        ax.set_ylim(-0.17, 0.47)
+        ax.set_xlim(-5.4, 5.35)
+        ax.set_ylim(-0.16, 0.45)
+        fig.canvas.draw()
+        inline_top_unit(ax, "a.u.")
         ax.set_xlabel("Event time relative to reform (periods)")
-        ax.set_ylabel("ATT estimate (a.u.)")
         range_frame(ax, (-5.0, 5.0), (-0.15, 0.45))
 
         editorial_header(
             fig,
-            "Estimated treatment effect rises immediately after reform",
-            "Simulated panel \u00b7 unit-clustered 90% (thick) & 95% (thin) CI \u00b7 zero pre-trend slope",
+            "Post-reform treatment effect turns positive (95% CI > 0 from t = +1)",
+            "Simulated panel \u00b7 unit-clustered 90% & 95% CI \u00b7 zero pre-trend slope",
             accent=accent,
-            top_rect=0.84,
+            top_rect=0.83,
         )
         source_footer(fig, "Simulated data for methodology demonstration (not empirical findings).")
 

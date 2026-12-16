@@ -10,12 +10,12 @@ from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
 
-from figurista.craft import editorial_header, range_frame, regime_band, source_footer
+from figurista.craft import editorial_header, halo_text, range_frame, ref_line, regime_band, source_footer
 from figurista.export import export
 from figurista.palette import FIVE
 from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
-from figurista.style import INK_MUTED, INK_PRIMARY, figure
+from figurista.style import INK_MUTED, INK_PRIMARY, Z_DATA, Z_GRID, figure
 
 HERE = Path(__file__).resolve().parent
 
@@ -23,7 +23,6 @@ HERE = Path(__file__).resolve().parent
 def main(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     df = pd.read_csv(HERE / "data" / "palette_benchmark.csv")
-    # Display strongest at top
     df_ord = df.iloc[::-1].reset_index(drop=True)
 
     fig_b, ax_b = plt.subplots(figsize=(4.8, 3.5), layout="constrained")
@@ -37,30 +36,34 @@ def main(out_dir: Path) -> None:
     accent = FIVE[0]
     slate = "#6e7782"
 
-    with figure(prof, "double", 88, look="editorial", mode="editorial") as fig:
-        gs = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.0], wspace=0.14)
+    with figure(prof, "double", 86, look="editorial", mode="editorial") as fig:
+        gs = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.0], wspace=0.12)
         ax1 = fig.add_subplot(gs[0])
         ax2 = fig.add_subplot(gs[1], sharey=ax1)
 
         y_pos = np.arange(len(df_ord))
-        regime_band(ax1, 0.0, 10.0, label="Below CVD floor", color="#b83a2d", alpha=0.055, text_color="#8a2c22", fontsize=6.5)
-        ax1.axvline(10.0, color="#8a2c22", linestyle="--", linewidth=0.85, zorder=2)
+        regime_band(ax1, 0.0, 10.0, label="CVD floor: \u0394E2000 \u2265 10", color="#b83a2d", alpha=0.055, text_color="#8a2c22", fontsize=6.2)
+        ref_line(ax1, 10.0, axis="x", span=(-0.45, len(df_ord) - 0.55), color="#8a2c22", linewidth=0.85)
 
-        regime_band(ax2, 0.0, 15.0, label="Below B&W floor", color="#6e7782", alpha=0.06, text_color=INK_MUTED, fontsize=6.5)
-        ax2.axvline(15.0, color="#535c68", linestyle="--", linewidth=0.85, zorder=2)
+        regime_band(ax2, 0.0, 15.0, label="B&W floor: \u0394L* \u2265 15", color="#6e7782", alpha=0.06, text_color=INK_MUTED, fontsize=6.2)
+        ref_line(ax2, 15.0, axis="x", span=(-0.45, len(df_ord) - 0.55), color="#535c68", linewidth=0.85)
 
         for idx, row in df_ord.iterrows():
             is_five = row["palette"] == "Figurista Five"
             col = accent if is_five else slate
             lw = 2.6 if is_five else 1.5
+            v1 = float(row["min_delta_e_cvd"])
+            v2 = float(row["min_delta_l_gray"])
 
-            ax1.plot([0, 24.5], [idx, idx], color="#d9dee5", ls=":", lw=0.75, zorder=1)
-            ax1.plot([0, float(row["min_delta_e_cvd"])], [idx, idx], color=col, lw=lw, solid_capstyle="round", zorder=3)
-            ax1.scatter([float(row["min_delta_e_cvd"])], [idx], color=col, edgecolor="white", lw=0.8, s=55 if is_five else 36, zorder=5)
-            ax1.text(
-                float(row["min_delta_e_cvd"]) + 0.55,
+            ax1.plot([0, 22.0], [idx, idx], color="#d9dee5", ls=":", lw=0.75, zorder=Z_GRID)
+            ax1.plot([0, v1], [idx, idx], color=col, lw=lw, solid_capstyle="round", zorder=Z_DATA)
+            ax1.scatter([v1], [idx], color=col, edgecolor="white", lw=0.8, s=55 if is_five else 36, zorder=Z_DATA + 1)
+            halo_text(
+                ax1,
+                v1 + 0.55,
                 idx,
-                f"{row['min_delta_e_cvd']:.1f}",
+                f"{v1:.1f}",
+                bg="#f4eaea" if v1 < 10.0 else "#faf7f2",
                 va="center",
                 ha="left",
                 fontsize=7.2,
@@ -68,28 +71,30 @@ def main(out_dir: Path) -> None:
                 color=col if is_five else INK_PRIMARY,
             )
 
-            ax2.plot([0, 19.5], [idx, idx], color="#d9dee5", ls=":", lw=0.75, zorder=1)
-            ax2.plot([0, float(row["min_delta_l_gray"])], [idx, idx], color=col, lw=lw, solid_capstyle="round", zorder=3)
-            ax2.scatter([float(row["min_delta_l_gray"])], [idx], color=col, edgecolor="white", lw=0.8, s=55 if is_five else 36, zorder=5)
-            ax2.text(
-                float(row["min_delta_l_gray"]) + (-0.55 if is_five is False and 13.5 <= float(row["min_delta_l_gray"]) <= 16.5 else 0.45),
+            ax2.plot([0, 17.5], [idx, idx], color="#d9dee5", ls=":", lw=0.75, zorder=Z_GRID)
+            ax2.plot([0, v2], [idx, idx], color=col, lw=lw, solid_capstyle="round", zorder=Z_DATA)
+            ax2.scatter([v2], [idx], color=col, edgecolor="white", lw=0.8, s=55 if is_five else 36, zorder=Z_DATA + 1)
+            # Nudge 14.6 cleanly right/slightly clear without crossing stem or x=15 line
+            x_txt2 = 15.35 if (not is_five and 14.0 <= v2 <= 15.2) else v2 + 0.5
+            halo_text(
+                ax2,
+                x_txt2,
                 idx,
-                f"{row['min_delta_l_gray']:.1f}",
+                f"{v2:.1f}",
+                bg="#efeeec" if x_txt2 < 15.0 else "#faf7f2",
                 va="center",
-                ha="right" if (not is_five and 13.5 <= float(row["min_delta_l_gray"]) <= 16.5) else "left",
+                ha="left",
                 fontsize=7.2,
                 fontweight="bold" if is_five else "normal",
                 color=col if is_five else INK_PRIMARY,
-                bbox={"facecolor": "#ffffff", "edgecolor": "none", "pad": 0.6},
             )
 
-            # Embedded 5-color mini swatch chips right beside left spine
             cols = str(row["colors"]).split("|")
             for k, hc in enumerate(cols[:5]):
                 ax1.add_patch(
                     Rectangle(
-                        (-3.6 + k * 0.62, idx - 0.14),
-                        0.54,
+                        (-3.9 + k * 0.62, idx - 0.14),
+                        0.52,
                         0.28,
                         facecolor=hc,
                         edgecolor="#d1d5db",
@@ -104,30 +109,31 @@ def main(out_dir: Path) -> None:
             if name == "Figurista Five":
                 tick_lbl.set_fontweight("bold")
                 tick_lbl.set_color(accent)
-        ax1.tick_params(axis="y", pad=34)
+        ax1.tick_params(axis="y", pad=38)
 
-        ax1.set_xticks([0, 5, 10, 15, 20, 25])
-        ax1.set_xlim(0, 26.0)
+        ax1.set_xticks([0, 5, 10, 15, 20])
+        ax1.set_xlim(0, 22.8)
         ax1.set_ylim(-0.6, len(df_ord) - 0.35)
         ax1.set_xlabel("Worst-case CVD separability (min \u0394E2000)")
         ax1.grid(False)
-        range_frame(ax1, (0.0, 25.0), (0.0, float(len(df_ord) - 1)))
+        range_frame(ax1, (0.0, 21.0), (0.0, float(len(df_ord) - 1)))
 
-        ax2.set_xticks([0, 5, 10, 15, 20])
-        ax2.set_xlim(0, 21.0)
+        ax2.set_xticks([0, 5, 10, 15])
+        ax2.set_xlim(0, 18.2)
         ax2.set_xlabel("Grayscale step separability (min \u0394L*)")
-        ax2.tick_params(labelleft=False)
+        ax2.tick_params(axis="y", left=False, labelleft=False)
+        ax2.spines["left"].set_visible(False)
         ax2.grid(False)
-        range_frame(ax2, (0.0, 20.0), (0.0, float(len(df_ord) - 1)))
+        range_frame(ax2, (0.0, 16.5), None)
 
         editorial_header(
             fig,
-            "Figurista Five leads both colorblind and grayscale separation",
+            "Only Figurista Five clears both colorblind and grayscale separation floors",
             "Deterministic Machado (2009) CVD & ITU-R BT.709 luminance audit across 5-color categorical sets",
             accent=accent,
             top_rect=0.84,
         )
-        source_footer(fig, "Zero synthetic jitter; measured directly with figurista.palette.audit().")
+        source_footer(fig, "Deterministic pairwise CIEDE2000 & BT.709 L* measurements across full 5-stop palettes (zero synthetic jitter).")
 
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])

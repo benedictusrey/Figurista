@@ -2,7 +2,7 @@
 
 ## G1 Showcase Technical + Visual Preflight (12/12 PASS)
 
-Every showcase figure passes journal format, dimensions, vector fonts, stroke weights, Machado (2009) CVD/grayscale checks, `layout.collision` (`0` overlaps/clips), and `text.ascii_leak` (`0` ASCII leaks).
+Every showcase figure passes journal format, dimensions, vector fonts, stroke weights, Machado (2009) CVD/grayscale checks, `figure.text_min`/`max`/`forbids`, `layout.collision`, `layout.detached_ticks`, `layout.occlusion`, `layout.alignment`, `layout.dead_space`, and `text.ascii_leak`.
 
 | # | Showcase | Command | Target Deliverable | Journal Profile | Width | Result |
 |---|---|---|---|---|---|---|
