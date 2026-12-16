@@ -92,3 +92,41 @@ def test_held_out_tasks_and_traps_complete():
         assert (tdir / meta["data_file"]).exists(), f"{tdir.name}: missing data_file"
         lic = (tdir / "LICENCE.txt").read_text(encoding="utf-8")
         assert "https://" in lic, f"{tdir.name}: missing https licence link"
+
+
+def test_blind_keeps_three_arms_and_strips_svg_and_xmp(tmp_path):
+    from run import Run, blind
+    from score import summarise
+
+    svg_a = tmp_path / "figurista.svg"
+    svg_b = tmp_path / "baseline.svg"
+    svg_c = tmp_path / "kdense.svg"
+    for p, label in [(svg_a, "figurista"), (svg_b, "baseline"), (svg_c, "kdense")]:
+        p.write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg"><!-- {label} --><metadata>{label}</metadata></svg>',
+            encoding="utf-8",
+        )
+
+    runs = [
+        Run("01", "figurista", 1, svg_a),
+        Run("01", "baseline", 1, svg_b),
+        Run("01", "kdense", 1, svg_c),
+    ]
+    out = tmp_path / "blind3"
+    pairs = blind(runs, seed=7, out_dir=out)
+    # 3 arms -> 2 pairs involving figurista (vs baseline and vs kdense), never drops an arm
+    assert len(pairs) == 2
+    comps = {tuple(sorted(p["key"].values())) for p in pairs}
+    assert comps == {("baseline", "figurista"), ("figurista", "kdense")}
+    for pair in pairs:
+        for side in ("left_path", "right_path"):
+            raw = Path(pair[side]).read_text(encoding="utf-8").lower()
+            assert "figurista" not in raw and "baseline" not in raw and "kdense" not in raw
+
+    votes = [
+        {"task_id": "01", "comparator": "baseline", "winner": "figurista"},
+        {"task_id": "01", "comparator": "kdense", "winner": "kdense"},
+    ]
+    s = summarise(votes)
+    assert s.per_comparator["baseline"].wins == 1
+    assert s.per_comparator["kdense"].wins == 0

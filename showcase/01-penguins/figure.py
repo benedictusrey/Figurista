@@ -30,7 +30,9 @@ def _write_report(out_dir: Path, target: Path, journal: str, width: str, colors:
 
 def main(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    df = pd.read_csv(HERE / "data" / "penguins.csv").dropna(subset=["species", "body_mass_g", "flipper_length_mm"])
+    raw_df = pd.read_csv(HERE / "data" / "penguins.csv")
+    df = raw_df.dropna(subset=["species", "body_mass_g", "flipper_length_mm"])
+    n_missing = len(raw_df) - len(df)
     species = ["Adelie", "Chinstrap", "Gentoo"]
 
     # Honest baseline Matplotlib chart without Figurista
@@ -72,7 +74,7 @@ def main(out_dir: Path) -> None:
             ax1.errorbar(idx, m, yerr=sd, fmt="_", color="#262626", markersize=11, elinewidth=1.2, capsize=3, zorder=5)
         ax1.set_xticks(range(3), labels)
         ax1.set_ylabel("Body mass (g)")
-        ax1.text(0.03, 0.96, "Mean ± SD", transform=ax1.transAxes, va="top", fontsize=6)
+        ax1.text(0.03, 0.96, f"Mean ± SD\nExcluded (missing): {n_missing}", transform=ax1.transAxes, va="top", fontsize=6)
         panel_label(ax1, 0, prof)
 
         for idx, sp in enumerate(species):

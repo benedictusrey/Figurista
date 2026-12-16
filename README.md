@@ -58,12 +58,12 @@ python -m figurista match showcase/01-penguins/after.pdf
 | 03 | Colon cancer trial KM survival + risk table (GPL-2) | `/scientific-resultsdata /elsevier-style /spotlight` | `elsevier` | [report](showcase/03-survival/report.txt) / [after.png](showcase/03-survival/after.png) |
 | 04 | NCI60 Melanoma vs Leukemia volcano + heatmap (GPL-2) | `/scientific-resultsdata /pnas-style` | `pnas` | [report](showcase/04-rnaseq/report.txt) / [after.png](showcase/04-rnaseq/after.png) |
 | 05 | Figurista Five CVD & grayscale benchmark (CC0) | `/scientific-resultsdata /monochrome` | `neutral` | [report](showcase/05-benchmark/report.txt) / [after.png](showcase/05-benchmark/after.png) |
-| 06 | Microscopy image + nuclei scatter (CC0) | `/scientific-viz /plos-style` | `plos` (`TIFF`) | [report](showcase/06-microscopy/report.txt) / [after.png](showcase/06-microscopy/after.png) |
+| 06 | Quantitative phase cell image + line profile (`skimage.data.cell`, CC0) | `/scientific-viz /plos-style` | `plos` (`TIFF`) | [report](showcase/06-microscopy/report.txt) / [after.png](showcase/06-microscopy/after.png) |
 | 07 | Gapminder 2007 life-expectancy OLS coefficients (CC BY 4.0) | `/social-resultsdata /apsr-style /monochrome` | `apsr` | [report](showcase/07-coefficients/report.txt) / [after.png](showcase/07-coefficients/after.png) |
 | 08 | Simulated DiD event study (CC0, labeled `Simulated`) | `/social-resultsdata /spotlight` | `neutral` | [report](showcase/08-event-study/report.txt) / [after.png](showcase/08-event-study/after.png) |
 | 09 | World Values Survey diverging Likert + missing column | `/social-resultsdata /colorful` | `neutral` | [report](showcase/09-likert/report.txt) / [after.png](showcase/09-likert/after.png) |
 | 10 | Continental life-expectancy trend & 2007 range (CC BY 4.0) | `/social-introduction /fierce` | `neutral` | [report](showcase/10-map-trend/report.txt) / [after.png](showcase/10-map-trend/after.png) |
-| 11 | PRISMA 2020 corpus screening flow (CC BY 4.0) | `/social-method /plos-style` | `plos` (`TIFF`) | [report](showcase/11-prisma/report.txt) / [after.png](showcase/11-prisma/after.png) |
+| 11 | PRISMA 2020 illustrative screening flow -> 240 Gold Corpus (CC BY 4.0) | `/social-method /plos-style` | `plos` (`TIFF`) | [report](showcase/11-prisma/report.txt) / [after.png](showcase/11-prisma/after.png) |
 | 12 | Vector graphical abstract from Fig. 1 (CC0) | `/graphical-abstract /elsevier-style` | `elsevier` | [report](showcase/12-graphical-abstract/report.txt) / [after.png](showcase/12-graphical-abstract/after.png) |
 
 ---
@@ -77,7 +77,7 @@ python -m figurista match showcase/01-penguins/after.pdf
 | **G3 Honesty Traps** | **PENDING** | 10 trap scenarios (`evals/traps/01..10`) defined; live LLM runs await Claude Code CLI host. |
 | **G4 Human Blind Eyes** | **PENDING** | Requires >= 5 independent researchers (>= 2 social scientists). |
 
-- **Gold Corpus (`corpus/`):** 240 real **CC BY** open-access published figures across 10 scientific and social fields (`inputs/corpus-figures/`), split `144 build / 48 tune / 48 heldout` with zero DOI split leakage. Four build-split patterns met the `>= 60%` & `+15 pp` promotion rule (`corpus/findings.md`: `F3` state `n`, `F5` no gridlines, `F6` CVD-safe palette, `F10` zero integrity issues); human Coder 2 (`corpus/coder2_sheet_48.csv`) reliability pruning awaits human annotation.
+- **Gold Corpus (`corpus/`):** 240 real **CC BY** open-access published figures across 10 scientific and social fields (`inputs/corpus-figures/`), split `144 build / 48 tune / 48 heldout` with zero DOI split leakage. Four build-split patterns (`F3` state `n`, `F5` no gridlines, `F6` CVD-safe palette, `F10` zero integrity issues) are **provisional automated-rubric signals** (`ai_v1` scoring uses those same criteria); human Coder 2 (`corpus/coder2_sheet_48.csv`) reliability pruning awaits human annotation.
 
 ---
 

@@ -17,7 +17,11 @@ class InstallResult:
 
 
 def _copy_ignore(_dir: str, names: list[str]) -> set[str]:
-    return {n for n in names if n in {"__pycache__", ".pytest_cache"} or n.endswith((".pyc", ".pyo"))}
+    return {
+        n
+        for n in names
+        if n in {"__pycache__", ".pytest_cache"} or n.endswith((".pyc", ".pyo", ".egg-info"))
+    }
 
 
 def install(target: Path, dry_run: bool = False) -> InstallResult:

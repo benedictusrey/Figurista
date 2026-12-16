@@ -1,5 +1,5 @@
-Dataset: scikit-image built-in sample image (CC0)
-Source URL: https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coins
+Dataset: Quantitative phase microscopy image of a cell in saline (skimage.data.cell; Muller et al. 2018)
+Source URL: https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.cell
 Licence: CC0 1.0 Public Domain Dedication
 Licence URL: https://creativecommons.org/publicdomain/zero/1.0/
-Notes: Included in scikit-image sample dataset collection under CC0.
+Notes: Pixel spacing 0.107 um; DOI 10.1364/OE.26.010729.

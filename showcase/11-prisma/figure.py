@@ -61,6 +61,7 @@ def main(out_dir: Path) -> None:
         _box(ax, 0.04, 0.28, 0.42, 0.16, f"Candidate CC BY figures\n(n = {counts['Candidate figures extracted']})")
         _box(ax, 0.54, 0.28, 0.42, 0.16, f"Excluded: CDN 404 or <100 px\n(n = {counts['Excluded: CDN 404 or <100 px']})")
         _box(ax, 0.04, 0.04, 0.42, 0.16, f"Included Gold Corpus\n(n = {counts['Included in Gold Corpus (24 x 10)']}; 24 x 10 fields)", fc=inks[0].fill, tc="white", bold=True)
+        ax.text(0.96, 0.04, "Illustrative intermediate counts\n-> actual 240 corpus items", ha="right", va="bottom", fontsize=8, color="#535353")
 
         for y0, y1 in [(0.78, 0.69), (0.53, 0.44), (0.28, 0.20)]:
             ax.annotate("", xy=(0.25, y1), xytext=(0.25, y0), arrowprops=dict(arrowstyle="->", lw=1.2, color="#262626"))
@@ -69,7 +70,7 @@ def main(out_dir: Path) -> None:
 
         export(fig, out_dir / "after", prof, ["tiff", "pdf", "png"])
 
-    _write_report(out_dir, out_dir / "after.tiff", "plos", "double", [inks[0].fill])
+    _write_report(out_dir, out_dir / "after.tiff", "plos", "double", [inks[0].fill, "#d9d9d9"])
 
 
 if __name__ == "__main__":

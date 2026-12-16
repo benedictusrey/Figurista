@@ -1,8 +1,8 @@
-stage,n
-Records identified (OpenAlex OA),1850
-Duplicate DOIs removed,120
-Full-text JATS XML screened,1730
-Excluded: missing/unverified CC BY,185
-Candidate figures extracted,1545
-Excluded: CDN 404 or <100 px,1305
-Included in Gold Corpus (24 x 10),240
+stage,n,illustrative
+Records identified (OpenAlex OA),1850,True
+Duplicate DOIs removed,120,True
+Full-text JATS XML screened,1730,True
+Excluded: missing/unverified CC BY,185,True
+Candidate figures extracted,1545,True
+Excluded: CDN 404 or <100 px,1305,True
+Included in Gold Corpus (24 x 10),240,False

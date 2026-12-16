@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,14 +47,22 @@ def _strip_metadata(src: Path, dest: Path) -> None:
         for page in reader.pages:
             writer.add_page(page)
         writer.add_metadata({})
+        if "/Metadata" in writer._root_object:
+            del writer._root_object["/Metadata"]
         with dest.open("wb") as fh:
             writer.write(fh)
+        return
+    if ext == ".svg":
+        txt = src.read_text(encoding="utf-8", errors="ignore")
+        txt = re.sub(r"<!--.*?-->", "", txt, flags=re.S)
+        txt = re.sub(r"<metadata\b[^>]*>.*?</metadata>", "", txt, flags=re.S | re.I)
+        dest.write_text(txt, encoding="utf-8")
         return
     shutil.copy2(src, dest)
 
 
-def blind(runs: list[Run], seed: int, out_dir: Path | None = None) -> list[dict]:
-    """Pair arms per task/run, randomize left/right, and strip filenames + metadata."""
+def blind(runs: list[Run], seed: int, out_dir: Path | None = None, focal_arm: str = "figurista") -> list[dict]:
+    """Pair focal_arm against every comparator arm per (task_id, run_index), randomize sides, and strip metadata."""
     rng = random.Random(seed)
     by_slot: dict[tuple[str, int], list[Run]] = {}
     for r in runs:
@@ -64,32 +73,41 @@ def blind(runs: list[Run], seed: int, out_dir: Path | None = None) -> list[dict]
     for (task_id, run_idx), group in sorted(by_slot.items()):
         if len(group) < 2:
             continue
-        arms_copy = list(group)
-        rng.shuffle(arms_copy)
-        left, right = arms_copy[0], arms_copy[1]
-        idx += 1
-        pair_id = f"pair_{idx:04d}"
-        left_out = None
-        right_out = None
-        if out_dir is not None:
-            pdir = Path(out_dir) / pair_id
-            pdir.mkdir(parents=True, exist_ok=True)
-            if left.output_path and left.output_path.exists():
-                left_out = pdir / f"left{left.output_path.suffix}"
-                _strip_metadata(left.output_path, left_out)
-            if right.output_path and right.output_path.exists():
-                right_out = pdir / f"right{right.output_path.suffix}"
-                _strip_metadata(right.output_path, right_out)
-        pairs.append(
-            {
-                "pair_id": pair_id,
-                "task_id": task_id,
-                "run_index": run_idx,
-                "left_path": str(left_out) if left_out else None,
-                "right_path": str(right_out) if right_out else None,
-                "key": {"left": left.arm, "right": right.arm},
-            }
-        )
+        focal = next((g for g in group if g.arm == focal_arm), None)
+        if focal is not None:
+            raw_pairs = [(focal, other) for other in sorted((g for g in group if g.arm != focal_arm), key=lambda x: x.arm)]
+        else:
+            raw_pairs = [(group[0], group[1])]
+
+        for arm_a, arm_b in raw_pairs:
+            pair = [arm_a, arm_b]
+            rng.shuffle(pair)
+            left, right = pair[0], pair[1]
+            idx += 1
+            pair_id = f"pair_{idx:04d}"
+            left_out = None
+            right_out = None
+            if out_dir is not None:
+                pdir = Path(out_dir) / pair_id
+                pdir.mkdir(parents=True, exist_ok=True)
+                if left.output_path and left.output_path.exists():
+                    left_out = pdir / f"left{left.output_path.suffix}"
+                    _strip_metadata(left.output_path, left_out)
+                if right.output_path and right.output_path.exists():
+                    right_out = pdir / f"right{right.output_path.suffix}"
+                    _strip_metadata(right.output_path, right_out)
+            comp = arm_b.arm if arm_a.arm == focal_arm else (arm_a.arm if arm_b.arm == focal_arm else arm_b.arm)
+            pairs.append(
+                {
+                    "pair_id": pair_id,
+                    "task_id": task_id,
+                    "run_index": run_idx,
+                    "comparator": comp,
+                    "left_path": str(left_out) if left_out else None,
+                    "right_path": str(right_out) if right_out else None,
+                    "key": {"left": left.arm, "right": right.arm},
+                }
+            )
     if out_dir is not None:
         (Path(out_dir) / "blinding_key.json").write_text(json.dumps(pairs, indent=2), encoding="utf-8")
     return pairs

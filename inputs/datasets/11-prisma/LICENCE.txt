@@ -1,5 +1,5 @@
-Dataset: PRISMA 2020 Template Flow on Figurista Gold Corpus
+Dataset: PRISMA 2020 Template Flow (Illustrative Intermediate Funnel -> 240 Gold Corpus Figures)
 Source URL: https://www.prisma-statement.org/prisma-2020-flow-diagram
 Licence: CC BY 4.0
 Licence URL: https://creativecommons.org/licenses/by/4.0/
-Notes: PRISMA 2020 diagram structure is CC BY 4.0 (Page et al. 2021).
+Notes: PRISMA 2020 diagram structure is CC BY 4.0 (Page et al. 2021). Intermediate screening steps are illustrative.

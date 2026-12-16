@@ -1,6 +1,6 @@
 # Gold Corpus Findings (Build Split, n = 144; Tuning Check, n = 48)
 
-> **Reliability status:** Coded by automated image + JATS caption analysis (`coder_id = ai_v1`). Human second-coder overlap (`corpus/coder2_sheet_48.csv`) is pending human annotation for Krippendorff's alpha (`>= 0.67`) pruning.
+> **Provisional status & circularity note:** Coded by automated image + JATS caption heuristics (`coder_id = ai_v1`), where `quality_score` is itself a linear combination of `uncertainty_named`, `n_stated`, `gridlines`, `raw_data_visible`, and palette checks. Promoted flags below (`F3`, `F5`, `F6`, `F10`) are therefore **provisional automated-rubric signals** pending independent human scoring on `corpus/coder2_sheet_48.csv` and Krippendorff's alpha (`>= 0.67`) pruning.
 
 ## Pattern Promotion Results (Rule: Good >= 60.0% AND Good - Other >= +15.0 pp)
 

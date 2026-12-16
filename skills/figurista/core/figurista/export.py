@@ -89,7 +89,7 @@ def export(
     """Export fig at exact size (never bbox_inches='tight') and record glyph warnings."""
     stem = Path(stem)
     stem.parent.mkdir(parents=True, exist_ok=True)
-    warnings_path = stem.parent / f"{stem.name}.warnings.json"
+    warnings_path = Path(f"{stem}.warnings.json")
     dpi = int(profile.raster_dpi.get("mixed", 300))
 
     out_paths: list[Path] = []
@@ -103,7 +103,7 @@ def export(
                 ext = fmt.lower().lstrip(".")
                 if ext not in SUPPORTED_FORMATS:
                     raise ValueError(f"Unsupported format '{fmt}'. Expected one of {sorted(SUPPORTED_FORMATS)}.")
-                out = stem.with_suffix(f".{ext}")
+                out = Path(f"{stem}.{ext}")
                 if ext in {"pdf", "svg", "eps"}:
                     fig.savefig(out, format=ext)
                     out_paths.append(out)

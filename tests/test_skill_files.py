@@ -100,3 +100,11 @@ def test_all_28_non_house_commands_exist():
     present = {s.name for s in all_skills()}
     missing = sorted(expected - present)
     assert not missing, f"Missing commands: {missing}"
+
+
+def test_graphical_abstract_and_figure_story_link_core():
+    for name in ("graphical-abstract", "figure-story"):
+        text = (SKILLS_DIR / name / "SKILL.md").read_text(encoding="utf-8")
+        assert "../figurista/SKILL.md" in text
+        assert "../figurista/core/" in text
+        assert "figurista check" in text

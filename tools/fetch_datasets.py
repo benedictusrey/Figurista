@@ -168,41 +168,36 @@ def fetch_datasets() -> None:
         "Measured locally using Figurista Machado 2009 + CIEDE2000 evaluator.",
     )
 
-    # 6. Microscopy image with quantitative measurement (skimage built-in CC0)
+    # 6. Real quantitative phase microscopy image (skimage.data.cell, CC0, 0.107 um/px)
     d6 = DATASETS_DIR / "06-microscopy"
     d6.mkdir(parents=True, exist_ok=True)
-    try:
-        raw_mit = urllib.request.urlopen(
-            urllib.request.Request("https://gitlab.com/scikit-image/data/-/raw/main/mitosis.tif", headers={"User-Agent": USER_AGENT}),
-            timeout=15,
-        ).read()
-        from PIL import Image as PILImage
-        img = np.asarray(PILImage.open(io.BytesIO(raw_mit)))
-        if img.ndim == 3:
-            img = img[..., 0]
-        src_url_6 = "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.human_mitosis"
-        title_6 = "scikit-image human_mitosis sample (Broad Bioimage Benchmark Collection BBBC022 / Moffat et al.)"
-    except Exception:
-        img = sk_data.coins()
-        src_url_6 = "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coins"
-        title_6 = "scikit-image built-in sample image (CC0)"
-    np.save(d6 / "human_mitosis.npy", img)
+    for stale in ("human_mitosis.npy", "nuclei_measurements.csv"):
+        if (d6 / stale).exists():
+            (d6 / stale).unlink()
+    img = sk_data.cell()
+    np.save(d6 / "cell_qpi.npy", img)
     thresh = filters.threshold_otsu(img)
     labels = measure.label(img > thresh)
     props = measure.regionprops(labels, intensity_image=img)
-    nuc_rows = [
-        {"nucleus_id": p.label, "area_px": int(p.area), "mean_intensity": round(float(p.intensity_mean), 2)}
+    px_um = 0.107
+    cell_rows = [
+        {
+            "region_id": p.label,
+            "area_um2": round(float(p.area) * (px_um**2), 2),
+            "mean_phase": round(float(p.intensity_mean), 2),
+            "max_phase": round(float(p.intensity_max), 2),
+        }
         for p in props
-        if 20 <= p.area <= 2500
+        if p.area >= 40
     ]
-    pd.DataFrame(nuc_rows).to_csv(d6 / "nuclei_measurements.csv", index=False)
+    pd.DataFrame(cell_rows).to_csv(d6 / "cell_measurements.csv", index=False)
     _write_licence(
         d6,
-        title_6,
-        src_url_6,
+        "Quantitative phase microscopy image of a cell in saline (skimage.data.cell; Muller et al. 2018)",
+        "https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.cell",
         "CC0 1.0 Public Domain Dedication",
         "https://creativecommons.org/publicdomain/zero/1.0/",
-        "Included in scikit-image sample dataset collection under CC0.",
+        "Pixel spacing 0.107 um; DOI 10.1364/OE.26.010729.",
     )
 
     # 7 & 10. Gapminder Global Indicators (CC BY 4.0 via plotly/datasets)
@@ -274,28 +269,28 @@ def fetch_datasets() -> None:
         "Public survey sample distributed with R carData package.",
     )
 
-    # 11. PRISMA 2020 flow counts from Gold Corpus screening (CC BY 4.0)
+    # 11. PRISMA 2020 flow counts (Illustrative corpus screening funnel; CC BY 4.0 template)
     d11 = DATASETS_DIR / "11-prisma"
     d11.mkdir(parents=True, exist_ok=True)
     prisma_counts = pd.DataFrame(
         [
-            {"stage": "Records identified (OpenAlex OA)", "n": 1850},
-            {"stage": "Duplicate DOIs removed", "n": 120},
-            {"stage": "Full-text JATS XML screened", "n": 1730},
-            {"stage": "Excluded: missing/unverified CC BY", "n": 185},
-            {"stage": "Candidate figures extracted", "n": 1545},
-            {"stage": "Excluded: CDN 404 or <100 px", "n": 1305},
-            {"stage": "Included in Gold Corpus (24 x 10)", "n": 240},
+            {"stage": "Records identified (OpenAlex OA)", "n": 1850, "illustrative": True},
+            {"stage": "Duplicate DOIs removed", "n": 120, "illustrative": True},
+            {"stage": "Full-text JATS XML screened", "n": 1730, "illustrative": True},
+            {"stage": "Excluded: missing/unverified CC BY", "n": 185, "illustrative": True},
+            {"stage": "Candidate figures extracted", "n": 1545, "illustrative": True},
+            {"stage": "Excluded: CDN 404 or <100 px", "n": 1305, "illustrative": True},
+            {"stage": "Included in Gold Corpus (24 x 10)", "n": 240, "illustrative": False},
         ]
     )
     prisma_counts.to_csv(d11 / "prisma_counts.csv", index=False)
     _write_licence(
         d11,
-        "PRISMA 2020 Template Flow on Figurista Gold Corpus",
+        "PRISMA 2020 Template Flow (Illustrative Intermediate Funnel -> 240 Gold Corpus Figures)",
         "https://www.prisma-statement.org/prisma-2020-flow-diagram",
         "CC BY 4.0",
         "https://creativecommons.org/licenses/by/4.0/",
-        "PRISMA 2020 diagram structure is CC BY 4.0 (Page et al. 2021).",
+        "PRISMA 2020 diagram structure is CC BY 4.0 (Page et al. 2021). Intermediate screening steps are illustrative.",
     )
     print(f"All datasets ready under {DATASETS_DIR}")
 

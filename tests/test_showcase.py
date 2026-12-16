@@ -64,3 +64,13 @@ def test_simulated_and_graphical_abstract_constraints():
     # Graphical abstract 12 must satisfy Elsevier >= 1328 x 531 px
     with Image.open(SHOWCASE_DIR / "12-graphical-abstract" / "after.png") as im:
         assert im.width >= 1328 and im.height >= 531
+
+
+def test_showcase_06_and_11_honest_data_attribution():
+    lic06 = (SHOWCASE_DIR / "06-microscopy" / "LICENCE.txt").read_text(encoding="utf-8")
+    assert "skimage.data.cell" in lic06 and "10.1364/OE.26.010729" in lic06
+    assert (SHOWCASE_DIR / "06-microscopy" / "data" / "cell_qpi.npy").exists()
+
+    pdf_11 = SHOWCASE_DIR / "11-prisma" / "after.pdf"
+    txt_11 = "\n".join((page.extract_text() or "") for page in PdfReader(str(pdf_11)).pages)
+    assert "illustrative" in txt_11.lower()

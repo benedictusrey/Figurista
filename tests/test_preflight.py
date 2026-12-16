@@ -41,3 +41,54 @@ def test_missing_characters_are_caught(tmp_path):
         fig.add_subplot().set_xlabel("体温")
         [pdf] = export(fig, tmp_path / "f", p, ["pdf"])
     assert "glyph.missing" in ids(check(pdf, p, "single"), "fail")
+
+
+def test_pdf_hairline_is_caught_and_unmeasured_never_ok(tmp_path):
+    p = load_profile("nature")
+    with figure(p, "single", 60) as fig:
+        ax = fig.add_subplot()
+        ax.plot([0, 1], [0, 1], linewidth=0.1)
+        [pdf] = export(fig, tmp_path / "hairline", p, ["pdf"])
+    rep = check(pdf, p, "single")
+    assert "line.min" in ids(rep, "fail")
+
+
+def test_nature_extended_max_dpi_and_neutral_no_dejavu(tmp_path):
+    from PIL import Image
+
+    ext_p = load_profile("nature-extended")
+    hi_img = tmp_path / "hi.jpg"
+    Image.new("RGB", (600, 400), (255, 255, 255)).save(hi_img, dpi=(600, 600))
+    ok_img = tmp_path / "ok.jpg"
+    Image.new("RGB", (600, 400), (255, 255, 255)).save(ok_img, dpi=(250, 250))
+
+    assert "raster.dpi" in ids(check(hi_img, ext_p, "single"), "fail")
+    assert "raster.dpi" in ids(check(ok_img, ext_p, "single"), "ok")
+    assert "DejaVu Sans" not in load_profile("neutral").fonts
+
+
+def test_unknown_width_eps_svg_css_and_dotted_stem(tmp_path):
+    p = load_profile("nature")
+    with figure(p, "single", 60) as fig:
+        fig.add_subplot().set_xlabel("体温")
+        [pdf] = export(fig, tmp_path / "Fig1.v2", p, ["pdf"])
+    assert pdf.name == "Fig1.v2.pdf"
+    assert "glyph.missing" in ids(check(pdf, p, "single"), "fail")
+    assert "size.width" in ids(check(pdf, p, "doubl"), "fail")
+
+    # SVG CSS font shorthand weight 700 must not parse as 700 pt
+    svg = tmp_path / "css.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="252.28pt" height="170pt">'
+        '<text style="font: 700 6pt \'Arial\', sans-serif">Hello</text></svg>',
+        encoding="utf-8",
+    )
+    rep_svg = check(svg, p, "single")
+    assert "text.max" not in ids(rep_svg, "fail")
+    assert "font.family" not in ids(rep_svg, "fail")
+    assert "glyph.missing" in ids(rep_svg, "no-rule")
+
+    # EPS bounding box measured
+    eps = tmp_path / "box.eps"
+    eps.write_text("%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 252 170\nshowpage\n", encoding="utf-8")
+    assert "size.width" in ids(check(eps, p, "single"), "ok")

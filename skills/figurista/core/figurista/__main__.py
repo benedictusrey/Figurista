@@ -47,6 +47,12 @@ def main(argv: list[str] | None = None) -> int:
         except UnverifiedJournal as exc:
             print(str(exc), file=sys.stderr)
             return 2
+        if profile.widths_mm and args.width not in profile.widths_mm:
+            print(
+                f"Unknown width '{args.width}' for {args.journal}; choose from {sorted(profile.widths_mm)}",
+                file=sys.stderr,
+            )
+            return 2
         report = check(args.file, profile, width=args.width, colors=colors)
         print(_format_report(report, args.file, args.journal, args.width))
         return 0 if report.passed else 1

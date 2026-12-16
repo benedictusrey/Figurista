@@ -212,19 +212,12 @@ def code_corpus() -> None:
     ann_df = pd.DataFrame(coded_rows, columns=FIELDS_ORDER)
     ann_df.to_csv(CORPUS_DIR / "annotations.csv", index=False)
 
-    # Generate 48-figure Coder 2 sheet from build split
+    # Generate 48-figure Coder 2 sheet covering all 19 codebook columns
     build_ids = sources.loc[sources["split"] == "build", "figure_id"].tolist()[:48]
+    sheet_cols = [c for c in FIELDS_ORDER if c != "coder_id"]
     sheet = pd.DataFrame(
         [
-            {
-                "figure_id": fid,
-                "local_path": captions[fid]["local_path"],
-                "coder2_quality_score": "",
-                "coder2_raw_data_visible": "",
-                "coder2_uncertainty_named": "",
-                "coder2_n_stated": "",
-                "coder2_gridlines": "",
-            }
+            {"figure_id": fid, "local_path": captions[fid]["local_path"], **{c: "" for c in sheet_cols if c != "figure_id"}}
             for fid in build_ids
         ]
     )
