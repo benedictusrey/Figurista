@@ -801,8 +801,10 @@ def aligned_table(
         trans = ax.transAxes
 
     n_rows = max(len(rows), 1)
+    hdr_lines = max((str(h).count("\n") + 1 for h in headers if h), default=1) if row_ys is None else 1
+    hdr_weight = 0.85 + 0.95 * max(hdr_lines - 1, 0)
     if row_ys is None:
-        row_h_eff = min(float(row_h), max((y_top - 0.04) / (n_rows + 1.05), 0.06))
+        row_h_eff = min(float(row_h), max((y_top - 0.04) / (n_rows + hdr_weight + 0.2), 0.06))
         y_hdr = y_top
     else:
         if len(row_ys) != len(rows):
@@ -815,8 +817,9 @@ def aligned_table(
         ax.text(hx, y_hdr, h_txt, transform=trans, ha=ha, va="top" if row_ys is None else "bottom", fontsize=pt, fontweight="bold", color=INK_PRIMARY, zorder=Z_LABEL)
 
     if row_ys is None:
-        y_cur = y_hdr - 0.85 * row_h_eff
-        ax.plot([span_x[0], span_x[1]], [y_cur + 0.35 * row_h_eff, y_cur + 0.35 * row_h_eff], transform=trans, color="#cbd5e1", lw=0.65, zorder=Z_REF, clip_on=False)
+        y_cur = y_hdr - hdr_weight * row_h_eff
+        rule_y = y_cur + (0.24 if hdr_lines > 1 else 0.35) * row_h_eff
+        ax.plot([span_x[0], span_x[1]], [rule_y, rule_y], transform=trans, color="#cbd5e1", lw=0.65, zorder=Z_REF, clip_on=False)
 
     col0_x = col_x[0] if col_x else 0.0
     if row_colors and not x_coords_in_data and col_x and col_ha[0] == "left" and col0_x - span_x[0] < 0.022:

@@ -320,3 +320,26 @@ def test_wrap_labels_attach_colorbar_aligned_table_sharing_plos_defaults_and_cra
     cs = contact_sheet(rgba_p, tmp_path / "sheet.png")
     with Image.open(cs) as im_cs:
         assert im_cs.getpixel((5, im_cs.height - 5)) == (255, 255, 255)
+
+    # Multiline aligned_table headers must sit strictly above the header rule, and rows strictly below it
+    els = load_profile("elsevier")
+    with figure(els, "double", 66, look="journal") as fig_ml:
+        ax_ml = fig_ml.add_axes([0.04, 0.30, 0.24, 0.32])
+        aligned_table(
+            ax_ml,
+            headers=["Species (n)", "Flipper\n(mm)", "Mass\n(kg)"],
+            rows=[["Adelie (146)", "190", "3.70"], ["Gentoo (119)", "217", "5.09"]],
+            col_x=[0.02, 0.66, 0.98],
+            col_ha=["left", "right", "right"],
+            y_top=0.95,
+            row_h=0.19,
+            fontsize=6.0,
+        )
+        fig_ml.canvas.draw()
+        rend_ml = fig_ml.canvas.get_renderer()
+        rule_ln = ax_ml.lines[0]
+        rule_y_px = float(ax_ml.transAxes.transform((0.5, float(rule_ln.get_ydata()[0])))[1])
+        hdr_bbs = [tx.get_window_extent(rend_ml) for tx in ax_ml.texts if "\n" in tx.get_text() or "Species" in tx.get_text()]
+        row0_bbs = [tx.get_window_extent(rend_ml) for tx in ax_ml.texts if "Adelie" in tx.get_text() or tx.get_text() == "190"]
+        assert min(bb.y0 for bb in hdr_bbs) > rule_y_px
+        assert max(bb.y1 for bb in row0_bbs) < rule_y_px
