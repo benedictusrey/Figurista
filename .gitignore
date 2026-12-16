@@ -8,4 +8,8 @@ dist/
 build/
 inputs/journals/*.html
 inputs/journals/*.pdf
+inputs/corpus-figures/**/*.png
+inputs/corpus-figures/**/*.jpg
+inputs/corpus-figures/**/*.jpeg
+inputs/corpus-figures/**/*.webp
 outputs/tmp/

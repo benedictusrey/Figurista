@@ -1,3 +1,9 @@
+import importlib.resources
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from figurista.profiles import UnverifiedJournal, list_profiles, load_profile
@@ -33,3 +39,26 @@ def test_unknown_journal_is_refused_not_guessed():
 def test_every_profile_has_a_dated_source(name):
     for s in load_profile(name).sources:
         assert s.url.startswith("https://") and s.read_on and s.status in {"read", "extract"}
+
+
+def test_profiles_packaged_inside_figurista_module():
+    pkg_profiles = importlib.resources.files("figurista") / "profiles"
+    assert (pkg_profiles / "nature.json").is_file()
+    assert (pkg_profiles / "schema.json").is_file()
+
+
+def test_portable_cli_script_runs_without_installed_package(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "skills" / "figurista" / "scripts" / "figurista_cli.py"
+    assert script.is_file()
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(tmp_path)  # isolate from cwd/editable expectations
+    proc = subprocess.run(
+        [sys.executable, str(script), "--help"],
+        cwd=str(tmp_path),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0
+    assert "Figurista" in proc.stdout

@@ -1,5 +1,0 @@
-Dataset: NASA GISS Surface Temperature Analysis (GISTEMP v4)
-Source URL: https://data.giss.nasa.gov/gistemp/
-Licence: U.S. Government Works (Public Domain)
-Licence URL: https://www.nasa.gov/nasa-brand-center/images-and-media/
-Notes: NASA open scientific data (no copyright restrictions for scientific/educational reuse with attribution).

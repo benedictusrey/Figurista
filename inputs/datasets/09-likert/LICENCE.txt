@@ -1,5 +1,0 @@
-Dataset: World Values Survey Subset (carData::WVS via Rdatasets)
-Source URL: https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/master/csv/carData/WVS.csv
-Licence: GPL-2+ / Open Academic Teaching Dataset
-Licence URL: https://cran.r-project.org/web/packages/carData/index.html
-Notes: Public survey sample distributed with R carData package.

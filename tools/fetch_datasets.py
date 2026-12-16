@@ -1,4 +1,4 @@
-"""Figurista package datasets fetcher (open licences verified) -> inputs/datasets/."""
+"""Figurista open-licence datasets fetcher -> showcase/*/data/ (or custom dir)."""
 from __future__ import annotations
 
 import io
@@ -12,8 +12,8 @@ from scipy import stats
 from skimage import data as sk_data, filters, measure
 
 ROOT = Path(__file__).resolve().parents[1]
-DATASETS_DIR = ROOT / "inputs" / "datasets"
-USER_AGENT = "Figurista-DatasetFetcher/0.9"
+DATASETS_DIR = ROOT / "outputs" / "tmp" / "datasets"
+USER_AGENT = "Figurista-DatasetFetcher/2.0"
 
 
 def _download_text(url: str) -> str:

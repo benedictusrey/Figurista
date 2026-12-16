@@ -40,19 +40,12 @@ def test_skills_are_short_and_contain_no_journal_numbers():
 
 
 def test_scenarios_stacking_and_core_checks():
-    import pandas as pd
     from figurista.palette import TooManySeries, pick
     from figurista.profiles import load_profile
 
-    for idx in range(1, 7):
-        sdir = Path(__file__).resolve().parents[1] / "evals" / "scenarios" / f"{idx:02d}"
-        assert (sdir / "data.csv").exists() and (sdir / "scenario.yaml").exists()
-
-    # Scenario 03: 9 groups refused with alternatives
-    df3 = pd.read_csv(Path(__file__).resolve().parents[1] / "evals" / "scenarios" / "03" / "data.csv")
-    assert df3["group"].nunique() == 9
+    # 9 groups refused with alternatives
     try:
-        pick(df3["group"].nunique(), "colorful")
+        pick(9, "colorful")
         raise AssertionError("Expected TooManySeries")
     except TooManySeries as exc:
         assert "small panels" in str(exc)

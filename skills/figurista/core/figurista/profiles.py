@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.resources
 import json
 import warnings
 from dataclasses import dataclass
@@ -8,7 +9,7 @@ from pathlib import Path
 
 import jsonschema
 
-PROFILES_DIR = Path(__file__).resolve().parents[2] / "profiles"
+PROFILES_DIR = Path(str(importlib.resources.files("figurista") / "profiles"))
 SCHEMA_PATH = PROFILES_DIR / "schema.json"
 STALE_DAYS = 365
 

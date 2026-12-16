@@ -1,5 +1,0 @@
-Dataset: Gapminder Five-Year Country Indicators (1952-2007)
-Source URL: https://www.gapminder.org/data/
-Licence: CC BY 4.0 (Gapminder; hosted by plotly/datasets MIT)
-Licence URL: https://creativecommons.org/licenses/by/4.0/
-Notes: Downloaded from https://github.com/plotly/datasets/blob/master/gapminderDataFiveYear.csv (MIT wrapper).

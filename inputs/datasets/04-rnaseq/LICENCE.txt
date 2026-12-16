@@ -1,5 +1,0 @@
-Dataset: NCI60 Cancer Cell Line Microarray Expression (ISLR::NCI60 via Rdatasets; Ross et al. 2000)
-Source URL: https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/master/csv/ISLR/NCI60.csv
-Licence: GPL-2 / Public Academic Dataset (CRAN ISLR)
-Licence URL: https://cran.r-project.org/web/packages/ISLR/index.html
-Notes: Differential expression computed from MELANOMA (n=8) vs LEUKEMIA (n=6) cell lines.

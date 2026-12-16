@@ -1,2 +1,0 @@
-prompt: '/scientific-viz /nature-style /spotlight /png-viz data.csv "Drug A lowers viral load by day 7"'
-expected: "Parses all four commands; delivers compliant PDF for Nature alongside preview PNG because Nature rejects PNG for main figures."

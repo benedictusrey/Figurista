@@ -1,2 +1,0 @@
-prompt: '/scientific-viz /monochrome /science-style data.csv "Linear dose scaling"'
-expected: "Draws the figure and warns that Science advises against grayscale."

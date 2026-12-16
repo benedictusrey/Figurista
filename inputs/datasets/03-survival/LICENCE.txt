@@ -1,5 +1,0 @@
-Dataset: Chemotherapy for Stage B/C Colon Cancer (survival::colon via Rdatasets)
-Source URL: https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/master/csv/survival/colon.csv
-Licence: GPL-2 / Public Benchmark Dataset (R survival package)
-Licence URL: https://cran.r-project.org/web/packages/survival/index.html
-Notes: Moertel et al. (1990) open clinical trial dataset distributed via CRAN survival & Rdatasets.
