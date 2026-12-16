@@ -64,3 +64,39 @@ def test_scenarios_stacking_and_core_checks():
     # Scenario 05: Science forbids grayscale
     sci = load_profile("science")
     assert "grayscale" in sci.forbids
+
+
+def test_all_28_non_house_commands_exist():
+    expected = {
+        "figurista",
+        "scientific-viz",
+        "scientific-introduction",
+        "scientific-method",
+        "scientific-resultsdata",
+        "scientific-discussion",
+        "social-viz",
+        "social-introduction",
+        "social-method",
+        "social-resultsdata",
+        "social-discussion",
+        "graphical-abstract",
+        "figure-story",
+        "colorful",
+        "monochrome",
+        "spotlight",
+        "fierce",
+        "svg-viz",
+        "png-viz",
+        "jpg-viz",
+        "pdf-viz",
+        "submission-pack",
+        "figure-check",
+        "reviewer-two",
+        "figure-rescue",
+        "figure-legend",
+        "alt-text",
+        "journal-match",
+    }
+    present = {s.name for s in all_skills()}
+    missing = sorted(expected - present)
+    assert not missing, f"Missing commands: {missing}"
