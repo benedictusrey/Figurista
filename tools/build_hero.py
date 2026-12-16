@@ -44,7 +44,7 @@ def build_hero(
 
         ax_bg.add_patch(FancyBboxPatch((bx0, by0), bw, bh, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="#ffffff", edgecolor="#d1d5db", linewidth=0.9))
         ax_bg.add_patch(FancyBboxPatch((bx0, by0 + bh - hdr_h), bw, hdr_h, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="#eef2f6", edgecolor="none"))
-        ax_bg.text(bx0 + 1.4, by0 + bh - 0.5 * hdr_h, "BEFORE  \u00b7  Default Matplotlib Bar + SE", fontsize=7.0, fontweight="bold", color=INK_MUTED, ha="left", va="center")
+        ax_bg.text(bx0 + 1.4, by0 + bh - 0.5 * hdr_h, "BEFORE  \u00b7  Default Matplotlib Bar + SD", fontsize=7.0, fontweight="bold", color=INK_MUTED, ha="left", va="center")
 
         ax_bg.add_patch(FancyBboxPatch((ax0, ay0), aw, ah, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="#ffffff", edgecolor="#5c0d43", linewidth=1.15))
         ax_bg.add_patch(FancyBboxPatch((ax0, ay0 + ah - hdr_h), aw, hdr_h, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="#5c0d43", edgecolor="none"))

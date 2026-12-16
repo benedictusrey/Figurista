@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 from skimage import filters, measure
 
-from figurista.craft import align_panel_labels, place_callouts, range_frame, ref_line
+from figurista.craft import align_panel_labels, callout_label, range_frame, ref_line
 from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
@@ -92,35 +92,28 @@ def main(out_dir: Path) -> None:
         # Match peak dot to bright Viridis yellow-green intensity
         peak_viridis = plt.get_cmap("viridis")(y_peak / 255.0)
         ax2.scatter([x_peak], [y_peak], color=peak_viridis, edgecolor=ink.stroke, linewidth=0.9, s=36, zorder=Z_LABEL)
-        ax2.text(23.8, bg_med + 4.0, f"Background ({int(round(bg_med))})", ha="right", va="bottom", fontsize=8.0, color=INK_MUTED)
-        ax2.set_ylim(0, max(215.0, y_peak * 1.18))
+        ax2.set_ylim(0, max(278.0, y_peak * 1.18))
         ax2.set_xlim(0.0, 25.2)
         ax2.set_xticks([0, 6, 12, 18, 24])
-        ax2.set_yticks([0, 50, 100, 150, 200])
+        ax2.set_yticks([0, 50, 100, 150, 200, 250])
         ax2.set_xlabel("Lateral position A \u2192 A' (\u00b5m)")
         ax2.set_ylabel("Phase intensity (8-bit)")
 
         top_area = float(cells["area_um2"].max()) if len(cells) else 0.0
         ax2.text(
-            0.03,
-            0.97,
+            0.98,
+            0.98,
             f"Area: {top_area:.1f} \u00b5m\u00b2 \u00b7 \u00d8 {x_hi - x_lo:.1f} \u00b5m",
             transform=ax2.transAxes,
-            ha="left",
+            ha="right",
             va="top",
             fontsize=8.0,
             color=INK_PRIMARY,
         )
-        range_frame(ax2, (0.0, 24.0), (0.0, 200.0))
-        place_callouts(
-            ax2,
-            [
-                (x_peak, y_peak, f"Core peak ({int(round(y_peak))})", INK_PRIMARY),
-                (x_trough, y_trough, f"Phase halo ({int(round(y_trough))})", INK_MUTED),
-            ],
-            fontsize=8.0,
-            radius_pt=24.0,
-        )
+        range_frame(ax2, (0.0, 24.0), (0.0, 250.0))
+        callout_label(ax2, x_peak, y_peak, f"Core peak ({int(round(y_peak))})", -14, 0, ha="right", color=INK_PRIMARY, fontsize=8.0, fontweight="bold")
+        callout_label(ax2, x_trough, y_trough, f"Phase halo ({int(round(y_trough))})", -16, 44, ha="left", color=INK_MUTED, fontsize=8.0)
+        callout_label(ax2, 23.6, bg_med, f"Background ({int(round(bg_med))})", 0, 36, ha="right", color=INK_MUTED, fontsize=8.0)
 
         align_panel_labels(fig, [ax1, ax2], prof)
         extra = check_figure(fig, prof)

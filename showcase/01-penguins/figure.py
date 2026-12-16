@@ -100,7 +100,7 @@ def main(out_dir: Path) -> None:
                 tx, ty = 213.5, 3150.0
                 ha = "left"
             else:
-                ax_x, ax_y = 223.0, slope * 223.0 + intercept
+                ax_x, ax_y = float(x.min() + 2.0), slope * float(x.min() + 2.0) + intercept
                 tx, ty = 197.5, 6100.0
                 ha = "right"
             ax2.plot([ax_x, tx], [ax_y, ty], color=INK_SPINE, lw=0.55, alpha=0.75, zorder=Z_LABEL - 0.5)
@@ -119,10 +119,10 @@ def main(out_dir: Path) -> None:
             )
 
         ax2.set_xticks([170, 180, 190, 200, 210, 220, 230])
-        ax2.set_xlim(169, 234)
+        ax2.set_xlim(169, 235)
         ax2.set_xlabel("Flipper length (mm)")
         ax2.tick_params(axis="y", left=False, labelleft=False)
-        range_frame(ax2, (170.0, 230.0), (2650.0, 6500.0))
+        range_frame(ax2, (170.0, 232.0), (2650.0, 6500.0))
 
         align_panel_labels(fig, [ax1, ax2], prof)
         extra = check_figure(fig, prof)

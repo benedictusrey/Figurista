@@ -62,29 +62,34 @@ def main(out_dir: Path) -> None:
         flow_arrow(ax, (26.5, 17.9), (29.0, 17.9), color=accent, lw=1.4, mutation_scale=10)
         flow_arrow(ax, (69.5, 17.9), (72.0, 17.9), color=accent, lw=1.4, mutation_scale=10)
 
-        # Card 1: Clean aligned proportional table + balanced Claim box
+        # Card 1: Clean aligned proportional table + balanced Claim box (exact sample means matching showcase 01)
         ax.add_patch(FancyBboxPatch((1.8, 15.0), 23.4, 13.0, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="white", edgecolor="#e2e8f0", linewidth=0.7, zorder=2))
         ax_tbl = fig.add_axes([0.036, 0.365, 0.218, 0.285])
         ax_tbl.patch.set_alpha(0.0)
+        summary_rows = []
+        for sp in species:
+            sub_sp = df[df["species"] == sp]
+            summary_rows.append([
+                f"{sp} ({len(sub_sp)})",
+                f"{sub_sp['flipper_length_mm'].mean():.0f}",
+                f"{sub_sp['body_mass_g'].mean():,.0f}",
+            ])
         aligned_table(
             ax_tbl,
-            headers=["Species", "Flipper (mm)", "Mass (g)"],
-            rows=[
-                ["Adelie", "181", "3,750"],
-                ["Chinstrap", "195", "3,800"],
-                ["Gentoo", "221", "5,076"],
-            ],
-            col_x=[0.02, 0.63, 0.98],
+            headers=["Species (n)", "Flipper (mm)", "Mean (g)"],
+            rows=summary_rows,
+            col_x=[0.02, 0.67, 0.98],
             col_ha=["left", "right", "right"],
             y_top=0.94,
             row_h=0.22,
-            fontsize=6.0,
+            fontsize=5.9,
             zebra=True,
         )
 
         ax.add_patch(FancyBboxPatch((1.8, 3.6), 23.4, 9.6, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="#f4ecf1", edgecolor="none", zorder=2))
-        ax.text(3.0, 11.4, "Claim (Palmer Penguins, n = 342)", fontsize=6.2, fontweight="bold", color=accent, va="top", ha="left", zorder=3)
-        ax.text(3.0, 8.2, "Gentoo exceed Adelie & Chinstrap\nmass across all cohorts (CC0).", fontsize=6.0, color=INK_PRIMARY, va="top", ha="left", zorder=3)
+        ax.text(3.0, 11.4, f"Claim (Palmer Penguins, n = {len(df)})", fontsize=6.2, fontweight="bold", color=accent, va="top", ha="left", zorder=3)
+        delta_kg = (df.loc[df["species"] == "Gentoo", "body_mass_g"].mean() - df.loc[df["species"].isin(["Adelie", "Chinstrap"]), "body_mass_g"].mean()) / 1000.0
+        ax.text(3.0, 8.2, f"Gentoo average +{delta_kg:.2f} kg heavier\nthan Adelie & Chinstrap (CC0).", fontsize=6.0, color=INK_PRIMARY, va="top", ha="left", zorder=3)
 
         # Card 2: Embedded Matplotlib raincloud mini-plot with ample left margin for y-label
         ax_mini = fig.add_axes([0.365, 0.225, 0.295, 0.435])

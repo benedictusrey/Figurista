@@ -69,10 +69,10 @@ def main(out_dir: Path) -> None:
         pick_rows = pd.concat([top_up, top_sig, top_down]).drop_duplicates(subset=["gene"])
         called_genes = set(pick_rows["gene"].astype(str))
         offsets_by_gene = {
-            "Probe_5872": (-28, -8),
-            "Probe_5868": (8, -14),
-            "Probe_4244": (-12, 14),
-            "Probe_4354": (-14, -14),
+            "Probe_5872": (-22, -2),
+            "Probe_5868": (10, -14),
+            "Probe_4244": (10, 12),
+            "Probe_4354": (10, -10),
             "Probe_2080": (22, 0),
         }
         for _, r in pick_rows.iterrows():
@@ -80,14 +80,11 @@ def main(out_dir: Path) -> None:
             xv = float(r["log2fc"])
             gid = str(r["gene"])
             dx, dy = offsets_by_gene.get(gid, (16, 10))
-            if gid == "Probe_5872":
-                # Keep cleanly left of x=+1 dashed threshold in open space
-                dx, dy = -20, -2
             callout_label(ax1, xv, yv, gid.replace("Probe_", "ID "), dx, dy, color=INK_PRIMARY, fontsize=6.0)
 
         ax1.set_xticks([-6, -4, -2, 0, 2, 4, 6])
         ax1.set_yticks([0, 1, 2, 3, 4, 5, 6])
-        ax1.set_xlim(-6.2, 6.2)
+        ax1.set_xlim(-6.2, 7.6)
         ax1.set_ylim(-0.2, float(neg_log10.max()) * 1.15)
         ax1.set_xlabel("Mean diff. (Melanoma \u2212 Leukemia)")
         ax1.set_ylabel(r"$-\mathrm{log}_{10}(\mathrm{FDR})$", fontsize=8.8)

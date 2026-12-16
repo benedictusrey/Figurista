@@ -89,7 +89,7 @@ def main(out_dir: Path) -> None:
             accent=col_tl,
             top_rect=0.81,
         )
-        source_footer(fig, "Missing / Don't know: 0% across all countries (n = 4,606 total); row sums 99\u2013100% reflect integer rounding.")
+        source_footer(fig, f"Missing / Don't know: 0% across all countries (n = {int(counts.sum()):,} total); row sums 99\u2013100% reflect integer rounding.")
 
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])

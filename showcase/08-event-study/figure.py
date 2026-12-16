@@ -65,20 +65,20 @@ def main(out_dir: Path) -> None:
                     zorder=Z_LABEL - 0.5,
                 )
 
-        # Anchor post mean directly to a clipped horizontal dashed ref_line
+        # Anchor post mean directly to clipped horizontal dashed ref_line cleanly below +4/+5 CIs
         post_mean = float(post["estimate"].mean())
         ref_line(ax, post_mean, axis="y", span=(0.0, 5.0), color=accent, linestyle="--", linewidth=1.0, alpha=0.85)
-        halo_text(
-            ax,
-            5.0,
-            post_mean - 0.032,
+        ax.annotate(
             f"Mean post ATT: +{post_mean:.2f}",
-            bg="#f7eef2",
+            xy=(3.5, post_mean),
+            xytext=(4.95, 0.035),
             ha="right",
-            va="top",
+            va="bottom",
             fontsize=6.8,
             fontweight="bold",
             color=accent,
+            arrowprops={"arrowstyle": "-", "color": accent, "lw": 0.65, "shrinkA": 2, "shrinkB": 1},
+            zorder=Z_LABEL,
         )
         ax.text(-1.0, -0.075, "Ref (t = \u22121)", ha="center", va="top", fontsize=6.5, color=INK_MUTED)
         ax.text(-2.75, 0.17, "Pre-trend \u2248 0", ha="center", va="bottom", fontsize=6.3, color=INK_MUTED)
