@@ -1,0 +1,5 @@
+Dataset: scikit-image built-in sample image (CC0)
+Source URL: https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coins
+Licence: CC0 1.0 Public Domain Dedication
+Licence URL: https://creativecommons.org/publicdomain/zero/1.0/
+Notes: Included in scikit-image sample dataset collection under CC0.
