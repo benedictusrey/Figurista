@@ -29,3 +29,37 @@ def sample_png(tmp_path):
     im.save(path, dpi=(300, 300))
     return path
 
+
+@pytest.fixture
+def plain_mpl_pdf(tmp_path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    path = tmp_path / "plain.pdf"
+    with matplotlib.rc_context({"pdf.fonttype": 3}):
+        fig = plt.figure(figsize=(89.0 / 25.4, 60.0 / 25.4))
+        ax = fig.add_subplot()
+        ax.plot([0, 1, 2], [0, 1, 4])
+        ax.set_xlabel("Time (h)")
+        fig.savefig(path, format="pdf")
+        plt.close(fig)
+    return path
+
+
+@pytest.fixture
+def tight_bbox_svg(tmp_path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    path = tmp_path / "tight.svg"
+    with matplotlib.rc_context({"svg.fonttype": "none"}):
+        fig = plt.figure(figsize=(89.0 / 25.4, 60.0 / 25.4))
+        ax = fig.add_subplot()
+        ax.plot([0, 1, 2], [0, 1, 4])
+        ax.set_xlabel("Time (h)")
+        fig.savefig(path, format="svg", bbox_inches="tight")
+        plt.close(fig)
+    return path
+
