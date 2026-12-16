@@ -4,14 +4,21 @@ import argparse
 import sys
 from pathlib import Path
 
+from figurista.advise import advise_dataset, format_advice
 from figurista.palette import _hex_to_rgb
 from figurista.preflight import check, format_report, match
 from figurista.profiles import UnverifiedJournal, load_profile
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="figurista", description="Figurista figure checker and matcher")
+    parser = argparse.ArgumentParser(prog="figurista", description="Figurista data advisor, preflight checker, and matcher")
     sub = parser.add_subparsers(dest="cmd")
+
+    p_advise = sub.add_parser("advise", help="Inspect dataset read-only and emit optimal figure blueprint")
+    p_advise.add_argument("file", type=Path)
+    p_advise.add_argument("--journal", default="neutral")
+    p_advise.add_argument("--claim", default="")
+    p_advise.add_argument("--json", action="store_true", dest="as_json")
 
     p_check = sub.add_parser("check", help="Check a figure against a verified journal profile")
     p_check.add_argument("file", type=Path)
@@ -32,6 +39,20 @@ def main(argv: list[str] | None = None) -> int:
     if not args.file.exists():
         print(f"File not found: {args.file}", file=sys.stderr)
         return 2
+
+    if args.cmd == "advise":
+        import json as _json
+
+        try:
+            adv = advise_dataset(args.file, journal=args.journal, claim=args.claim)
+        except UnverifiedJournal as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        if args.as_json:
+            print(_json.dumps(adv.to_dict(), indent=2))
+        else:
+            print(format_advice(adv))
+        return 0
 
     colors = [c.strip() for c in args.colors.split(",") if c.strip()] or None
     if colors:
