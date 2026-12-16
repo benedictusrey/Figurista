@@ -16,3 +16,16 @@ def nature_files(tmp_path):
         ax.set_xlabel("Time (h)")
         panel_label(ax, 0, p)
         return {f.suffix: f for f in export(fig, tmp_path / "fig1", p, ["pdf", "svg"])}
+
+
+@pytest.fixture
+def sample_png(tmp_path):
+    from PIL import Image, ImageDraw
+
+    path = tmp_path / "sample.png"
+    im = Image.new("RGBA", (600, 400), (255, 255, 255, 255))
+    draw = ImageDraw.Draw(im)
+    draw.line([(40, 340), (560, 40)], fill=(92, 13, 67, 255), width=3)
+    im.save(path, dpi=(300, 300))
+    return path
+
