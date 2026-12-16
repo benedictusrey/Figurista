@@ -1,0 +1,1 @@
+PRIVACY WARNING: smallest cell has n=5 (<10) at exact village coordinates; refusing point map and offering district-level aggregation (North n=10, South n=5).

@@ -53,3 +53,11 @@ def _check_recipe_folder(folder: Path, expected_count: int) -> None:
 
 def test_scientific_recipes():
     _check_recipe_folder(RECIPES_DIR / "scientific", 19)
+
+
+def test_social_recipes():
+    folder = RECIPES_DIR / "social"
+    _check_recipe_folder(folder, 23)
+    combined = "\n".join(p.read_text(encoding="utf-8").lower() for p in folder.glob("*.md"))
+    for term in ("weight", "cluster", "reference", "identif"):
+        assert term in combined, f"social recipes missing guidance on '{term}'"
