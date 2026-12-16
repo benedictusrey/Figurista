@@ -14,7 +14,7 @@
   "grayscale_required": false,
   "alt_text_required": false,
   "command": true,
-  "forbids": ["PNG, JPG or PDF files", "files over 10 MB", "widths below 66.8 mm"],
+  "forbids": ["PNG, JPG or PDF files", "files over 10 MB", "widths below published minimum"],
   "sources": [
     {
       "url": "https://journals.plos.org/plosone/s/figures",

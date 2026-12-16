@@ -14,7 +14,7 @@
   "grayscale_required": false,
   "alt_text_required": false,
   "command": true,
-  "forbids": ["unembedded fonts", "hairlines under 0.25 pt"],
+  "forbids": ["unembedded fonts", "hairlines below profile minimum line width"],
   "sources": [
     {
       "url": "https://www.pnas.org/pb-assets/authors/digitalart-1632338833767.pdf",

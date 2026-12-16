@@ -14,7 +14,7 @@
   "grayscale_required": false,
   "alt_text_required": false,
   "command": false,
-  "forbids": ["CMYK", "files over 10 MB", "resolution above 300 dpi"],
+  "forbids": ["CMYK", "files over 10 MB", "resolution above published maximum"],
   "sources": [
     {
       "url": "https://research-figure-guide.nature.com/figures/building-and-exporting-figure-panels/",
