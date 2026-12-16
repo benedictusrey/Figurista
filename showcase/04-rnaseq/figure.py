@@ -57,7 +57,7 @@ def main(out_dir: Path) -> None:
         ref_line(ax1, fdr_y, axis="y", span=(-6.0, 6.0), color="#8d96a0", linewidth=0.65)
         ref_line(ax1, 1.0, axis="x", span=(0.0, 6.2), color="#8d96a0", linewidth=0.65)
         ref_line(ax1, -1.0, axis="x", span=(0.0, 6.2), color="#8d96a0", linewidth=0.65)
-        ax1.text(-3.7, fdr_y + 0.14, "FDR = 0.05", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=Z_LABEL)
+        ax1.text(-5.85, fdr_y - 0.12, "FDR = 0.05", fontsize=6.0, color=INK_MUTED, ha="left", va="top", zorder=Z_LABEL)
         ax1.text(0.0, 6.12, "|\u0394| = 1", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=Z_LABEL)
 
         ax1.text(0.02, 0.99, f"\u2190 Down ({int(down.sum())})", transform=ax1.transAxes, color=inks[2].stroke, fontsize=6.2, fontweight="bold", va="top", ha="left")

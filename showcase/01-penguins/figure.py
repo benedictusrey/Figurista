@@ -46,23 +46,23 @@ def main(out_dir: Path) -> None:
         groups = [df.loc[df["species"] == sp, "body_mass_g"].to_numpy() for sp in species]
         _, y_hi = raincloud(ax1, groups, [0, 1, 2], inks, width=0.33, summary="mean_sd", point_size=9.5)
         delta_g = int(round(groups[2].mean() - groups[0].mean()))
-        sig_bracket(ax1, 0, 2, y_hi + 160, f"+{delta_g:,} g vs. Adelie", height=110, fontsize=5.8)
+        sig_bracket(ax1, 0, 2, y_hi + 120, f"+{delta_g:,} g vs. Adelie", height=105, fontsize=5.8)
 
         labels = [f"{sp}\n(n = {len(g)})" for sp, g in zip(species, groups)]
         ax1.set_xticks([0, 1, 2], labels)
         yticks_g = [2500, 3500, 4500, 5500, 6500]
         ax1.set_yticks(yticks_g, [f"{y:,}" for y in yticks_g])
         ax1.set_xlim(-0.55, 2.55)
-        ax1.set_ylim(2450, 6900)
+        ax1.set_ylim(2450, 7250)
         ax1.set_ylabel("Body mass (g)")
         ax1.text(
-            0.03,
-            0.97,
-            f"Half-KDE \u00b7 Mean \u00b7 \u00b11 SD\nExcluded: n = {n_missing} incomplete",
+            0.025,
+            0.985,
+            f"Half-KDE \u00b7 Mean \u00b7 \u00b11 SD  \u00b7  Excluded: n = {n_missing} incomplete",
             transform=ax1.transAxes,
             va="top",
             ha="left",
-            fontsize=5.5,
+            fontsize=5.4,
             color=INK_MUTED,
         )
         range_frame(ax1, (0.0, 2.0), (2500.0, 6500.0))
@@ -93,25 +93,25 @@ def main(out_dir: Path) -> None:
             ax2.plot(xg, yg, color=inks[idx].stroke, lw=1.25, zorder=Z_DATA + 0.5)
 
             if sp == "Adelie":
-                ax_x, ax_y = 179.0, slope * 179.0 + intercept
-                tx, ty = 172.0, 4880.0
+                ax_x, ax_y = 175.5, slope * 175.5 + intercept
+                tx, ty, ha_mode, text_dx = 172.0, 4880.0, "left", 2.1
             elif sp == "Chinstrap":
-                ax_x, ax_y = 205.0, slope * 205.0 + intercept
-                tx, ty = 211.0, 3020.0
+                ax_x, ax_y = 211.5, slope * 211.5 + intercept
+                tx, ty, ha_mode, text_dx = 212.5, 3020.0, "left", 2.1
             else:
-                ax_x, ax_y = 213.0, slope * 213.0 + intercept
-                tx, ty = 203.0, 6180.0
+                ax_x, ax_y = 231.0, slope * 231.0 + intercept
+                tx, ty, ha_mode, text_dx = 229.0, 6520.0, "right", -2.1
             ax2.plot([ax_x, tx], [ax_y, ty], color=INK_SPINE, lw=0.55, alpha=0.72, zorder=Z_LABEL - 0.5, scalex=False, scaley=False)
             ax2.scatter([tx], [ty], color=inks[idx].fill, marker=inks[idx].marker, edgecolor="white", linewidth=0.35, s=20, zorder=Z_LABEL)
             halo_text(
                 ax2,
-                tx + 2.1,
+                tx + text_dx,
                 ty,
                 f"{sp} (r = {np.corrcoef(x, y)[0, 1]:.2f})",
                 color=INK_PRIMARY,
                 fontsize=6.0,
                 fontweight="bold",
-                ha="left",
+                ha=ha_mode,
                 va="center",
             )
 

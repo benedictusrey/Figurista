@@ -83,7 +83,7 @@ def build_hero(
         ax_b.imshow(b_arr)
         ax_b.axis("off")
 
-        ax_a = fig.add_axes([0.360, 0.095, 0.620, 0.610])
+        ax_a = fig.add_axes([0.358, 0.090, 0.624, 0.625])
         ax_a.imshow(a_arr)
         ax_a.axis("off")
 

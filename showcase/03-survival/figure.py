@@ -161,14 +161,13 @@ def main(out_dir: Path) -> None:
         direct_labels(ax, 8.0, label_entries, min_sep=9.0, x_pad_frac=0.02, fontsize=6.8, colored_text=True, auto_xlim=True)
 
         ax_risk.set_ylim(-0.55, 2.75)
-        ax_risk.text(-0.22, 2.55, "Number at risk", fontsize=7.0, fontweight="bold", color=INK_PRIMARY, ha="right", va="bottom", clip_on=False)
+        ax_risk.text(-0.50, 2.55, "Number at risk", fontsize=7.0, fontweight="bold", color=INK_PRIMARY, ha="right", va="bottom", clip_on=False)
         risk_rows = []
         risk_cols = []
         for row_y, (arm_key, label_txt, col, _, _) in enumerate(arm_styles):
             sub = df[df["rx"] == arm_key]
             y_pos = 2 - row_y
-            ax_risk.plot([-0.26, -0.26], [y_pos - 0.24, y_pos + 0.24], color=col, lw=2.5, solid_capstyle="butt", clip_on=False, zorder=Z_DATA + 1)
-            ax_risk.text(-0.38, y_pos, label_txt, ha="right", va="center", fontsize=6.6, fontweight="bold" if row_y == 0 else "normal", color=col if row_y == 0 else INK_PRIMARY, clip_on=False)
+            ax_risk.text(-0.50, y_pos, label_txt, ha="right", va="center", fontsize=6.6, fontweight="bold" if row_y == 0 else "normal", color=col if row_y == 0 else INK_PRIMARY, clip_on=False)
             risk_rows.append([str(int((sub["years"] >= tk).sum())) for tk in ticks])
             risk_cols.append(col)
         aligned_table(
@@ -181,7 +180,7 @@ def main(out_dir: Path) -> None:
             header_y=2.55,
             fontsize=6.6,
             zebra=True,
-            span_x=(-0.22, 8.22),
+            span_x=(-0.34, 8.24),
             row_colors=risk_cols,
             x_coords_in_data=True,
         )

@@ -38,7 +38,7 @@ Figurista preflight: PASS | file=after.jpg | journal=elsevier | width=graphical_
   [NO-RULE] text.max: text.max not inspected for jpg. (measured=None, required=None)
   [NO-RULE] line.min: No min line width rule for elsevier. (measured=None, required=None)
   [OK     ] raster.dpi: Raster DPI ok. (measured=500.0, required=500)
-  [NO-RULE] file.size: No max file size rule for elsevier. (measured=0.747, required=None)
+  [NO-RULE] file.size: No max file size rule for elsevier. (measured=0.742, required=None)
   [OK     ] colour.cvd: Palette passes CVD ΔE2000 >= 10. (measured=30.77, required=10.0)
   [NO-RULE] colour.grayscale: Grayscale not required by elsevier. (measured=16.22, required=None)
   [OK     ] glyph.missing: No missing glyphs. (measured=[], required=[])

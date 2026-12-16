@@ -81,12 +81,12 @@ def main(out_dir: Path) -> None:
             ])
         aligned_table(
             ax_tbl,
-            headers=["Species (n)", "Flipper", "Mass (kg)"],
+            headers=["Species (n)", "Flipper\n(mm)", "Mass\n(kg)"],
             rows=summary_rows,
-            col_x=[0.02, 0.61, 0.98],
+            col_x=[0.02, 0.66, 0.98],
             col_ha=["left", "right", "right"],
-            y_top=0.94,
-            row_h=0.22,
+            y_top=0.95,
+            row_h=0.19,
             fontsize=6.0,
             zebra=True,
         )
@@ -97,17 +97,17 @@ def main(out_dir: Path) -> None:
         ax.text(2.9, 7.6, f"Gentoo average +{delta_kg:.2f} kg heavier\nthan Adelie & Chinstrap (CC0).", fontsize=6.0, color=INK_PRIMARY, va="top", ha="left", zorder=3)
 
         # Card 2: Raincloud with uniform 2.5-6.5 kg ticks + quantitative +1.37 kg proof bracket
-        ax_mini = fig.add_axes([0.365, 0.225, 0.295, 0.425])
+        ax_mini = fig.add_axes([0.365, 0.245, 0.295, 0.405])
         ax_mini.patch.set_facecolor("#ffffff")
         groups = [df.loc[df["species"] == sp, "body_mass_g"].to_numpy() / 1000.0 for sp in species]
-        _, y_hi_kg = raincloud(ax_mini, groups, [0, 1, 2], inks, width=0.33, summary="mean_sd", point_size=5.0)
-        sig_bracket(ax_mini, 0.5, 2.0, y_hi_kg - 0.15, f"+{delta_kg:.2f} kg mean", height=0.14, fontsize=6.0)
+        raincloud(ax_mini, groups, [0, 1, 2], inks, width=0.33, summary="mean_sd", point_size=5.0)
+        sig_bracket(ax_mini, 0.5, 2.0, 6.42, f"+{delta_kg:.2f} kg mean", height=0.14, fontsize=6.0)
         ax_mini.set_xticks([0, 1, 2], ["Adelie", "Chinstrap", "Gentoo"], fontsize=6.0)
         ax_mini.set_yticks([2.5, 3.5, 4.5, 5.5, 6.5])
-        ax_mini.set_ylim(2.4, 6.65)
+        ax_mini.set_ylim(2.4, 7.05)
         ax_mini.set_ylabel("Mass (kg)", fontsize=6.0)
         ax_mini.tick_params(axis="y", labelsize=6.0)
-        ax.text(49.5, 2.7, "Elsevier 190 mm  \u00b7  TrueType Arial  \u00b7  0.6 pt rules", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=4)
+        ax.text(49.5, 2.95, "Elsevier 190 mm  \u00b7  TrueType Arial  \u00b7  0.6 pt rules", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=4)
 
         # Card 3: Crisp check badges + clear scientific verification + quantified proof strip
         checks = [
