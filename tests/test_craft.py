@@ -233,6 +233,7 @@ def test_wrap_labels_attach_colorbar_aligned_table_sharing_plos_defaults_and_cra
         aligned_table,
         attach_colorbar,
         flow_box,
+        place_callouts,
         set_wrapped_yticks,
         wrap_axis_labels,
     )
@@ -324,6 +325,7 @@ def test_wrap_labels_attach_colorbar_aligned_table_sharing_plos_defaults_and_cra
     # Multiline aligned_table headers must sit strictly above the header rule, and rows strictly below it
     els = load_profile("elsevier")
     with figure(els, "double", 66, look="journal") as fig_ml:
+        fig_ml.set_layout_engine(None)
         ax_ml = fig_ml.add_axes([0.04, 0.30, 0.24, 0.32])
         aligned_table(
             ax_ml,
@@ -343,3 +345,34 @@ def test_wrap_labels_attach_colorbar_aligned_table_sharing_plos_defaults_and_cra
         row0_bbs = [tx.get_window_extent(rend_ml) for tx in ax_ml.texts if "Adelie" in tx.get_text() or tx.get_text() == "190"]
         assert min(bb.y0 for bb in hdr_bbs) > rule_y_px
         assert max(bb.y1 for bb in row0_bbs) < rule_y_px
+
+    # PLOS/APSR default font floors + align_panel_labels wrapped-ytick clearance + shared-x range_frame preservation
+    with figure(plos, "single", 70, look="journal") as fig_pf:
+        ax_pf = fig_pf.add_subplot()
+        ax_pf.plot([0.0, 1.0, 2.0, 3.0], [10.0, 25.0, 18.0, 30.0])
+        callout_label(ax_pf, 1.0, 25.0, "Peak", 8, 8)
+        place_callouts(ax_pf, [(2.0, 18.0, "Dip")])
+        regime_band(ax_pf, 1.5, 2.5, label="Regime")
+        sig_bracket(ax_pf, 0.0, 3.0, 32.0, "+20")
+        source_footer(fig_pf, "Source: Test footer")
+        fpf = {f.id: f for f in check_figure(fig_pf, plos)}
+        assert fpf["figure.text_min"].level == "ok", fpf["figure.text_min"]
+
+    with figure(nat, "double", 70, look="journal") as fig_shared:
+        gs_s = fig_shared.add_gridspec(2, 2, wspace=0.25, hspace=0.25)
+        ax_tl = fig_shared.add_subplot(gs_s[0, 0])
+        ax_tr = fig_shared.add_subplot(gs_s[0, 1])
+        ax_bl = fig_shared.add_subplot(gs_s[1, 0], sharex=ax_tl)
+        ax_tl.plot([0, 2, 4], [1, 2, 3])
+        ax_bl.plot([0, 4], [1, 3])
+        ax_tl.set_xticks([0, 2, 4])
+        ax_bl.tick_params(labelbottom=False)
+        range_frame(ax_bl, (0.0, 4.0), None)
+        assert [round(float(v), 2) for v in ax_tl.get_xticks()] == [0.0, 2.0, 4.0]
+        ax_tr.plot([0, 1], [1, 2])
+        wrapped_tx = set_wrapped_yticks(ax_tr, [1.5], ["Australia Longitudinal Cohort (n = 1,874)"], secondary_muted=True)
+        lbls = align_panel_labels(fig_shared, [ax_tl, ax_tr], nat)
+        fig_shared.canvas.draw()
+        rend_s = fig_shared.canvas.get_renderer()
+        w_left = min(t.get_window_extent(rend_s).x0 for t in wrapped_tx)
+        assert lbls[1].get_window_extent(rend_s).x1 < w_left

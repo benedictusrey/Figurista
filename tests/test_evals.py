@@ -160,3 +160,18 @@ def test_blind_all_pairs_without_focal_arm_and_summarise_validates_winner(tmp_pa
 
     with pytest.raises(ValueError, match="winner"):
         summarise([{"task_id": "01", "winner": "left"}])
+
+
+def test_blind_normalizes_mixed_tiff_and_png_pair_to_png(tmp_path):
+    from run import Run, blind
+
+    tif = tmp_path / "arm_a.tiff"
+    png = tmp_path / "arm_b.png"
+    Image.new("RGBA", (60, 40), (20, 40, 60, 200)).save(tif, format="TIFF")
+    Image.new("RGB", (60, 40), (20, 40, 60)).save(png, format="PNG")
+    pairs = blind([Run("01", "figurista", 1, tif), Run("01", "baseline", 1, png)], seed=42, out_dir=tmp_path / "mixed")
+    assert len(pairs) == 1
+    assert Path(pairs[0]["left_path"]).suffix == ".png"
+    assert Path(pairs[0]["right_path"]).suffix == ".png"
+    with Image.open(pairs[0]["left_path"]) as im:
+        assert im.mode == "RGB"

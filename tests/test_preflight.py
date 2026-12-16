@@ -468,11 +468,11 @@ def test_high_if_spatial_gates_geometry_label_bloat_gutter_occlusion_axis_and_bo
     with figure(nat, "double", 80, look="journal") as fig_hi:
         fig_hi.set_layout_engine(None)
         ax = fig_hi.add_axes([0.35, 0.18, 0.35, 0.68])
-        x = np.linspace(0, 10, 40)
+        x = np.linspace(0, 10, 80)
         ax.plot(x, 2 * x, lw=1.8)
         ax.scatter(np.full(15, 5.0), np.full(15, 10.0), s=10)
-        # Haloed text stamped directly on 15 scatter points + primary solid line
-        ax.text(5.0, 10.0, "Curve Chew", fontsize=6.5, fontweight="bold")
+        # Centered text stamped directly over 15 scatter points + primary solid line
+        ax.text(5.0, 10.0, "Curve Chew", ha="center", va="center", fontsize=6.5, fontweight="bold")
         ax.set_yticks([0, 10])
         ax.set_yticklabels(["Log GDP/cap (base 10, +1 SD)", "Short"], fontsize=6.5)
         ax.set_xticks([0, 4, 8, 9])  # Non-uniform (4, 4, 1)
@@ -489,6 +489,7 @@ def test_high_if_spatial_gates_geometry_label_bloat_gutter_occlusion_axis_and_bo
         assert fhi["layout.label_bloat"].level == "warn"
         assert fhi["layout.gutter_balance"].level == "warn"
         assert fhi["layout.occlusion"].level == "warn"
+        assert any("crosses primary curve" in m for m in fhi["layout.occlusion"].measured)
         assert fhi["layout.axis_integrity"].level == "warn"
         assert fhi["layout.box_pad"].level == "warn"
 
@@ -506,3 +507,35 @@ def test_high_if_spatial_gates_geometry_label_bloat_gutter_occlusion_axis_and_bo
         )
         fann = {f.id: f for f in check_figure(fig_ann, nat)}
         assert fann["layout.occlusion"].level == "ok"
+
+    # Categorical & datetime Line2D must never crash check_figure or place_callouts; also test layout.geometry warn + layout.engine fail
+    import datetime as dt
+    from figurista.craft import place_callouts
+
+    with figure(nat, "single", 70, look="journal") as fig_cat:
+        ax_cat = fig_cat.add_subplot()
+        cats = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"]
+        ax_cat.plot(cats, [1.0, 3.0, 2.0, 5.0, 4.0], lw=1.5)
+        range_frame(ax_cat, (0.0, 4.0), None)
+        place_callouts(ax_cat, [(2.0, 2.0, "Mid")])
+        fcat = {f.id: f for f in check_figure(fig_cat, nat)}
+        assert fcat["layout.occlusion"].level == "ok"
+
+    with figure(nat, "single", 70, look="journal") as fig_dt:
+        ax_dt = fig_dt.add_subplot()
+        dates = [dt.date(2025, 1, d) for d in range(1, 7)]
+        ax_dt.plot(dates, [2.0, 4.0, 3.0, 6.0, 5.0, 7.0], lw=1.5)
+        fdt = {f.id: f for f in check_figure(fig_dt, nat)}
+        assert "layout.occlusion" in fdt
+
+    with figure(nat, "double", 80, look="journal") as fig_gw:
+        fig_gw.set_layout_engine(None)
+        fig_gw.add_axes([0.15, 0.4, 0.7, 0.11]).plot([0, 1], [0, 1])  # 8.8 mm (< 12 mm warn, >= 6 mm)
+        assert {f.id: f for f in check_figure(fig_gw, nat)}["layout.geometry"].level == "warn"
+
+    with figure(nat, "single", 28, look="journal") as fig_eng:
+        for _ in range(5):
+            ax_e = fig_eng.add_subplot(5, 1, _ + 1)
+            ax_e.plot([0, 1], [0, 1])
+            ax_e.set_xlabel("X label")
+        assert {f.id: f for f in check_figure(fig_eng, nat)}["layout.engine"].level == "fail"

@@ -172,6 +172,7 @@ def figure(
             figsize=(width_mm / MM_PER_INCH, height_mm / MM_PER_INCH),
             layout="constrained",
         )
+        fig._figurista_min_pt = float(profile.text_pt[0])
         try:
             yield fig
         finally:

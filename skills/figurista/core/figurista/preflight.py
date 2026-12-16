@@ -657,11 +657,16 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
                                     x_max_d = max(x_max_d, float(np.nanmax(xd_c)))
                         for ln in ax.lines:
                             if ln.get_visible() and ln.get_transform() == ax.transData and ln.get_linestyle() == "-" and float(ln.get_zorder()) > 0.6:
-                                xd_l = np.asarray(ln.get_xdata(), dtype=float)
-                                xd_l = xd_l[np.isfinite(xd_l)]
-                                if len(xd_l):
-                                    x_min_d = min(x_min_d, float(xd_l.min()))
-                                    x_max_d = max(x_max_d, float(xd_l.max()))
+                                try:
+                                    xy_l = np.asarray(ln.get_xydata(), dtype=float)
+                                except (TypeError, ValueError):
+                                    continue
+                                if xy_l.ndim == 2 and len(xy_l):
+                                    xd_l = xy_l[:, 0]
+                                    xd_l = xd_l[np.isfinite(xd_l)]
+                                    if len(xd_l):
+                                        x_min_d = min(x_min_d, float(xd_l.min()))
+                                        x_max_d = max(x_max_d, float(xd_l.max()))
                         for patch in ax.patches:
                             if patch.get_visible() and patch.get_transform() == ax.transData and hasattr(patch, "get_x") and hasattr(patch, "get_width"):
                                 px0 = float(patch.get_x())
@@ -738,10 +743,12 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
         curve_pts = []
         for ln in ax.lines:
             if ln.get_visible() and ln.get_transform() == ax.transData and float(ln.get_linewidth() or 0.0) >= 1.0 and ln.get_linestyle() == "-":
-                xd_c = np.asarray(ln.get_xdata(), dtype=float)
-                yd_c = np.asarray(ln.get_ydata(), dtype=float)
-                if len(xd_c) >= 5 and np.all(np.isfinite(xd_c)) and np.all(np.isfinite(yd_c)):
-                    curve_pts.append(ax.transData.transform(np.column_stack([xd_c, yd_c])))
+                try:
+                    xy_c = np.asarray(ln.get_xydata(), dtype=float)
+                except (TypeError, ValueError):
+                    continue
+                if xy_c.ndim == 2 and len(xy_c) >= 5 and np.all(np.isfinite(xy_c)):
+                    curve_pts.append(ax.transData.transform(xy_c))
         all_pts = np.vstack(pts_disp) if pts_disp else np.empty((0, 2))
         all_curve_pts = np.vstack(curve_pts) if curve_pts else np.empty((0, 2))
         skip_texts = {id(ax.title), id(ax._left_title), id(ax._right_title), id(ax.xaxis.label), id(ax.yaxis.label)}

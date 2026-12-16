@@ -43,16 +43,27 @@ _TYPO_SUBS: list[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]]] =
 ]
 
 
-def _rc_font_pt(delta: float = 0.0, *, floor: float | None = None, ceil: float | None = None) -> float:
-    """Resolve an active journal-profile-bounded font size from Matplotlib rcParams."""
+def _rc_font_pt(delta: float = 0.0, *, floor: float | None = None, ceil: float | None = None, fig=None) -> float:
+    """Resolve an active journal-profile-bounded font size from Matplotlib rcParams and figure metadata."""
     raw = matplotlib.rcParams.get("xtick.labelsize", matplotlib.rcParams.get("font.size", 7.0))
     try:
         base = float(raw)
     except (TypeError, ValueError):
         base = float(matplotlib.rcParams.get("font.size", 7.0))
+    try:
+        lbl_base = float(matplotlib.rcParams.get("axes.labelsize", base))
+    except (TypeError, ValueError):
+        lbl_base = base
     val = base + delta
-    if floor is not None:
-        val = max(float(floor), val)
+    eff_floor = float(floor) if floor is not None else None
+    if fig is not None and hasattr(fig, "_figurista_min_pt"):
+        prof_min = float(fig._figurista_min_pt)
+        eff_floor = prof_min if eff_floor is None else max(eff_floor, prof_min)
+    elif eff_floor is not None:
+        # When style.figure clamped tick_pt up to profile.text_pt[0], respect that bound.
+        eff_floor = max(eff_floor, 2.0 * base - lbl_base)
+    if eff_floor is not None:
+        val = max(eff_floor, val)
     if ceil is not None:
         val = min(float(ceil), val)
     return float(val)
@@ -157,6 +168,8 @@ def set_wrapped_yticks(
                 clip_on=False,
                 zorder=Z_LABEL,
             )
+            t_top._figurista_wrapped_ytick = True
+            t_sub._figurista_wrapped_ytick = True
             placed.extend([t_top, t_sub])
         else:
             t_one = ax.text(
@@ -172,6 +185,7 @@ def set_wrapped_yticks(
                 clip_on=False,
                 zorder=Z_LABEL,
             )
+            t_one._figurista_wrapped_ytick = True
             placed.append(t_one)
     return placed
 
@@ -246,7 +260,8 @@ def range_frame(
         b = (min(float(xb[0]), float(xb[1])), max(float(xb[0]), float(xb[1])))
         ax.spines["bottom"].set_bounds(*b)
         shared_x = len(ax.get_shared_x_axes().get_siblings(ax)) > 1
-        if clip_ticks and ax.spines["bottom"].get_visible() and (not shared_x or ax.xaxis.get_ticks_position() != "none"):
+        x_lbls_visible = any(tx.get_visible() and tx.get_text().strip() for tx in ax.get_xticklabels())
+        if clip_ticks and ax.spines["bottom"].get_visible() and (not shared_x or (ax.xaxis.get_ticks_position() != "none" and x_lbls_visible)):
             _filter_axis_ticks(ax.xaxis, b)
     if yb is not None and np.all(np.isfinite(yb)) and abs(float(yb[1]) - float(yb[0])) > 0 and "left" in ax.spines:
         b = (min(float(yb[0]), float(yb[1])), max(float(yb[0]), float(yb[1])))
@@ -536,7 +551,7 @@ def callout_label(
     halo: bool = True,
 ):
     """Attach a crisp point-offset annotation with hairline leader at label z-order."""
-    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0)
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0, fig=ax.figure)
     align = ha or ("left" if dx_pt >= 0 else "right")
     ann = ax.annotate(
         text,
@@ -568,7 +583,7 @@ def place_callouts(
     """Place multiple point callouts cleanly using an 8-compass-slot obstacle-avoidance scorer (single canvas draw)."""
     if not items:
         return []
-    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0)
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0, fig=ax.figure)
     ax.figure.canvas.draw()
     rend = ax.figure.canvas.get_renderer()
     px_per_pt = float(ax.figure.dpi) / 72.0
@@ -584,9 +599,12 @@ def place_callouts(
                 obs_pts.append(col.get_offset_transform().transform(offs))
     for ln in ax.lines:
         if ln.get_visible() and ln.get_transform() == ax.transData:
-            xd, yd = np.asarray(ln.get_xdata(), dtype=float), np.asarray(ln.get_ydata(), dtype=float)
-            if len(xd) >= 2:
-                pts_d = ax.transData.transform(np.column_stack([xd, yd]))
+            try:
+                xy_l = np.asarray(ln.get_xydata(), dtype=float)
+            except (TypeError, ValueError):
+                continue
+            if xy_l.ndim == 2 and len(xy_l) >= 2 and np.all(np.isfinite(xy_l)):
+                pts_d = ax.transData.transform(xy_l)
                 obs_pts.append(pts_d)
                 if float(ln.get_linewidth() or 0.0) >= 1.0 and ln.get_linestyle() == "-":
                     line_pts.append(pts_d)
@@ -732,7 +750,8 @@ def align_panel_labels(
         else:
             tick_left = p.x0
             if ax.yaxis.get_visible():
-                for tx in list(ax.get_yticklabels()) + ([ax.yaxis.get_label()] if ax.yaxis.get_label().get_text().strip() else []):
+                wrapped_yt = [tx for tx in ax.texts if getattr(tx, "_figurista_wrapped_ytick", False)]
+                for tx in list(ax.get_yticklabels()) + wrapped_yt + ([ax.yaxis.get_label()] if ax.yaxis.get_label().get_text().strip() else []):
                     if tx.get_visible() and tx.get_text().strip():
                         try:
                             bb = tx.get_window_extent(rend)
@@ -811,7 +830,7 @@ def aligned_table(
             raise ValueError(f"row_ys length ({len(row_ys)}) must match rows length ({len(rows)})")
         diffs = [abs(b - a) for a, b in zip(row_ys[:-1], row_ys[1:]) if abs(b - a) > 1e-9]
         row_h_eff = float(min(diffs)) * 0.72 if diffs else float(row_h)
-        y_hdr = float(header_y) if header_y is not None else (float(max(row_ys)) + 0.9 * row_h_eff)
+        y_hdr = float(header_y) if header_y is not None else ((float(max(row_ys)) + 0.9 * row_h_eff) if row_ys else y_top)
 
     for hx, h_txt, ha in zip(col_x, headers, col_ha, strict=True):
         ax.text(hx, y_hdr, h_txt, transform=trans, ha=ha, va="top" if row_ys is None else "bottom", fontsize=pt, fontweight="bold", color=INK_PRIMARY, zorder=Z_LABEL)
@@ -891,7 +910,7 @@ def regime_band(
     y_frac: float = 0.96,
 ) -> None:
     """Shade an analytical regime or reference band (e.g. baseline 1951-80 or post-reform)."""
-    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0)
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0, fig=ax.figure)
     ax.axvspan(x0, x1, color=color, alpha=alpha, lw=0, zorder=Z_BAND)
     if label:
         ax.text(
@@ -919,7 +938,7 @@ def sig_bracket(
     fontsize: float | None = None,
 ) -> None:
     """Draw a clean orthogonal significance bracket at label z-order with clip_on=False."""
-    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0)
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0, fig=ax.figure)
     ymin, ymax = ax.get_ylim()
     h = height if height is not None else 0.03 * max(abs(ymax - ymin), 1e-6)
     ax.plot([x1, x1, x2, x2], [y - h, y, y, y - h], color=INK_PRIMARY, lw=0.75, clip_on=False, zorder=Z_LABEL, scalex=False, scaley=False)
@@ -988,7 +1007,7 @@ def editorial_header(
 
 def source_footer(fig, text: str, *, left: float = 0.03, fontsize: float | None = None) -> None:
     """Add an unobtrusive bottom footer, preserving top rect while sizing bottom padding in points."""
-    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-1.0, floor=5.0)
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-1.0, floor=5.0, fig=fig)
     fig_h_pt = max(float(fig.get_figheight()) * 72.0, 72.0)
     n_lines = text.count("\n") + 1
     pad_bottom = (n_lines * pt * 1.3 + 7.0) / fig_h_pt
@@ -1026,7 +1045,7 @@ def flow_box(
     b_pt = float(body_pt) if body_pt is not None else _rc_font_pt()
     x0, y0 = cx - 0.5 * w, cy - 0.5 * h
     x1, y1 = cx + 0.5 * w, cy + 0.5 * h
-    rr = min(0.08 * min(w, h), 0.14 * min(w, h) if min(w, h) > 2 else 0.14)
+    rr = min(0.08 * min(w, h), 0.14)
     patch = FancyBboxPatch(
         (x0, y0),
         w,
