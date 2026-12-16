@@ -124,6 +124,7 @@ def set_wrapped_yticks(
     reserve = [" " * max(len(line) for line in w.split("\n")) for w in wrapped]
     sec_pt = max(pt * 0.86, _rc_font_pt(floor=5.0))
     ax.set_yticklabels(reserve, fontsize=pt, alpha=0.0)
+    ax._figurista_custom_yticks = True
     blended = blended_transform_factory(ax.transAxes, ax.transData)
     fig = ax.figure
     placed = []

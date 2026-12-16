@@ -150,10 +150,18 @@ def export(
                         _to_rgb(im).save(rgb_cache, format="PNG", dpi=(dpi, dpi))
 
                 with Image.open(rgb_cache) as rgb:
-                    if ext == "png":
-                        rgb.save(out, format="PNG", dpi=(dpi, dpi))
-                    elif ext in {"jpg", "jpeg"}:
-                        rgb.save(out, format="JPEG", quality=95, subsampling=0, dpi=(dpi, dpi))
+                    if ext in {"png", "jpg", "jpeg"}:
+                        tmp_ext = "png" if ext == "png" else "jpg"
+                        tmp_r = out.with_name(f".{out.stem}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp.{tmp_ext}")
+                        try:
+                            if ext == "png":
+                                rgb.save(tmp_r, format="PNG", dpi=(dpi, dpi))
+                            else:
+                                rgb.save(tmp_r, format="JPEG", quality=95, subsampling=0, dpi=(dpi, dpi))
+                            os.replace(tmp_r, out)
+                        finally:
+                            if tmp_r.exists():
+                                tmp_r.unlink()
                     else:
                         write_tiff(rgb_cache, out, dpi)
                 out_paths.append(out)

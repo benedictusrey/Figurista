@@ -13,6 +13,7 @@ from matplotlib import colors as mcolors
 from matplotlib.collections import PathCollection
 from matplotlib.figure import Figure
 from matplotlib.patches import FancyBboxPatch
+from matplotlib.text import Text
 from PIL import Image
 from pypdf import PdfReader
 from pypdf.generic import ContentStream
@@ -539,6 +540,10 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
     entries: list[tuple[str, tuple[float, float, float, float], float, object]] = []
     seen_ids: set[int] = set()
 
+    def _text_bbox(tx):
+        # Annotation.get_window_extent() includes leader arrows to xy; measure only glyph bounds.
+        return Text.get_window_extent(tx, renderer) if isinstance(tx, Text) else tx.get_window_extent(renderer)
+
     def _collect(tx, clip_box=None, clip_axis: str = "both"):
         if id(tx) in seen_ids:
             return
@@ -549,7 +554,7 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
         if not txt:
             return
         try:
-            bb = tx.get_window_extent(renderer)
+            bb = _text_bbox(tx)
         except Exception:
             return
         if bb.width <= 0.5 or bb.height <= 0.5:
@@ -596,7 +601,11 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
     has_visible_grid = False
 
     def _is_colorbar_ax(ax_obj) -> bool:
-        return getattr(ax_obj, "_figurista_colorbar_parent", None) is not None or ax_obj.get_label() == "<colorbar>"
+        return (
+            getattr(ax_obj, "_figurista_colorbar_parent", None) is not None
+            or hasattr(ax_obj, "_colorbar")
+            or ax_obj.get_label() == "<colorbar>"
+        )
 
     data_ax_bbs: list[tuple[object, object]] = []
     colorbar_axes: list[tuple[object, object]] = []
@@ -628,46 +637,51 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
                 b_bounds = ax.spines["bottom"].get_bounds() if "bottom" in ax.spines else None
                 if b_bounds is not None and ax.spines["bottom"].get_visible():
                     lo, hi = min(b_bounds), max(b_bounds)
+                    x_tick_strs = [tk.label1.get_text().strip() for tk in ax.xaxis.get_major_ticks() if tk.label1.get_visible() and tk.label1.get_text().strip()]
+                    x_is_numeric = bool(x_tick_strs) and all(re.match(r"^[\u2212\-+]?\d+(?:,\d{3})*(?:\.\d+)?(?:\s*\S+)?$", s) for s in x_tick_strs)
                     for tk in ax.xaxis.get_major_ticks():
                         if tk.label1.get_visible() and tk.label1.get_text().strip():
                             loc = float(tk.get_loc())
                             if loc < lo - 1e-6 or loc > hi + 1e-6:
                                 detached_ticks.append(f"x={tk.label1.get_text().strip()}")
-                    # Check data overhang past trimmed bottom spine
-                    b_span = max(hi - lo, 1e-9)
-                    x_min_d, x_max_d = float("inf"), float("-inf")
-                    for col in ax.collections:
-                        if isinstance(col, PathCollection) and col.get_visible():
-                            offs = col.get_offsets()
-                            if len(offs):
-                                xd_c = ax.transData.inverted().transform(col.get_offset_transform().transform(offs))[:, 0]
-                                x_min_d = min(x_min_d, float(np.nanmin(xd_c)))
-                                x_max_d = max(x_max_d, float(np.nanmax(xd_c)))
-                    for ln in ax.lines:
-                        if ln.get_visible() and ln.get_transform() == ax.transData and ln.get_linestyle() == "-":
-                            xd_l = np.asarray(ln.get_xdata(), dtype=float)
-                            xd_l = xd_l[np.isfinite(xd_l)]
-                            if len(xd_l):
-                                x_min_d = min(x_min_d, float(xd_l.min()))
-                                x_max_d = max(x_max_d, float(xd_l.max()))
-                    for patch in ax.patches:
-                        if patch.get_visible() and patch.get_transform() == ax.transData and hasattr(patch, "get_x") and hasattr(patch, "get_width"):
-                            px0 = float(patch.get_x())
-                            px1 = px0 + float(patch.get_width())
-                            x_min_d = min(x_min_d, min(px0, px1))
-                            x_max_d = max(x_max_d, max(px0, px1))
-                    if x_min_d < lo - 0.02 * b_span or x_max_d > hi + 0.02 * b_span:
-                        axis_notes.append(f"data ({x_min_d:.2g}..{x_max_d:.2g}) overhangs trimmed x spine ({lo:.2g}..{hi:.2g})")
+                    # Check data overhang past trimmed bottom spine (numeric axes only; exclude z <= 0.6 grid/dividers)
+                    if x_is_numeric:
+                        b_span = max(hi - lo, 1e-9)
+                        x_min_d, x_max_d = float("inf"), float("-inf")
+                        for col in ax.collections:
+                            if isinstance(col, PathCollection) and col.get_visible():
+                                offs = col.get_offsets()
+                                if len(offs):
+                                    xd_c = ax.transData.inverted().transform(col.get_offset_transform().transform(offs))[:, 0]
+                                    x_min_d = min(x_min_d, float(np.nanmin(xd_c)))
+                                    x_max_d = max(x_max_d, float(np.nanmax(xd_c)))
+                        for ln in ax.lines:
+                            if ln.get_visible() and ln.get_transform() == ax.transData and ln.get_linestyle() == "-" and float(ln.get_zorder()) > 0.6:
+                                xd_l = np.asarray(ln.get_xdata(), dtype=float)
+                                xd_l = xd_l[np.isfinite(xd_l)]
+                                if len(xd_l):
+                                    x_min_d = min(x_min_d, float(xd_l.min()))
+                                    x_max_d = max(x_max_d, float(xd_l.max()))
+                        for patch in ax.patches:
+                            if patch.get_visible() and patch.get_transform() == ax.transData and hasattr(patch, "get_x") and hasattr(patch, "get_width"):
+                                px0 = float(patch.get_x())
+                                px1 = px0 + float(patch.get_width())
+                                x_min_d = min(x_min_d, min(px0, px1))
+                                x_max_d = max(x_max_d, max(px0, px1))
+                        if x_min_d < lo - 0.02 * b_span or x_max_d > hi + 0.02 * b_span:
+                            axis_notes.append(f"data ({x_min_d:.2g}..{x_max_d:.2g}) overhangs trimmed x spine ({lo:.2g}..{hi:.2g})")
 
                 if ax.xaxis.get_scale() == "linear":
                     xlo_lim, xhi_lim = sorted(float(v) for v in ax.get_xlim())
+                    num_lbls_seen: list[str] = []
                     for tk in ax.xaxis.get_major_ticks():
                         txt_t = tk.label1.get_text().strip()
                         if tk.label1.get_visible() and txt_t:
+                            num_lbls_seen.append(txt_t)
                             loc = float(tk.get_loc())
                             if xlo_lim - 1e-6 <= loc <= xhi_lim + 1e-6:
                                 x_num_locs.append(loc)
-                    if len(x_num_locs) >= 4:
+                    if len(x_num_locs) >= 4 and all(re.match(r"^[\u2212\-+]?\d+(?:,\d{3})*(?:\.\d+)?(?:\s*\S+)?$", s) for s in num_lbls_seen):
                         diffs = np.diff(sorted(x_num_locs))
                         diffs = diffs[diffs > 1e-9]
                         if len(diffs) >= 2 and diffs.max() / diffs.min() > 1.25:
@@ -703,7 +717,7 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
                 # Orphan tick marks on hidden-label left axis (skip shared colorbars & plain spine)
                 lbl_vis = [tk.label1.get_visible() and bool(tk.label1.get_text().strip()) for tk in ax.yaxis.get_major_ticks()]
                 mark_vis = [tk.tick1line.get_visible() and float(tk.tick1line.get_markersize() or 0.0) > 0.0 for tk in ax.yaxis.get_major_ticks()]
-                if any(mark_vis) and not any(lbl_vis) and "left" in ax.spines and ax.spines["left"].get_visible():
+                if any(mark_vis) and not any(lbl_vis) and not getattr(ax, "_figurista_custom_yticks", False) and "left" in ax.spines and ax.spines["left"].get_visible():
                     alignment_notes.append("orphan y-tick marks on unlabeled axis")
             if not (ax.lines or ax.collections or ax.patches or ax.images or ax.texts):
                 dead_axes.append(ax.get_title() or "unnamed panel")
@@ -738,7 +752,7 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
                 if getattr(tx, "_figurista_panel_label", False) or tx.get_bbox_patch() is not None:
                     continue
                 try:
-                    tbb = tx.get_window_extent(renderer)
+                    tbb = _text_bbox(tx)
                 except Exception:
                     continue
                 has_halo = bool(tx.get_path_effects())

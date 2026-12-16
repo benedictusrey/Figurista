@@ -491,3 +491,18 @@ def test_high_if_spatial_gates_geometry_label_bloat_gutter_occlusion_axis_and_bo
         assert fhi["layout.occlusion"].level == "warn"
         assert fhi["layout.axis_integrity"].level == "warn"
         assert fhi["layout.box_pad"].level == "warn"
+
+    # Annotation whose leader arrow points to a curve must NOT trigger layout.occlusion when its text is clear
+    with figure(nat, "single", 70, look="journal") as fig_ann:
+        ax_ann = fig_ann.add_subplot()
+        xa = np.linspace(0, 10, 40)
+        ax_ann.plot(xa, 20.0 * np.exp(-0.4 * xa), lw=1.6)
+        ax_ann.annotate(
+            "Clear pocket",
+            xy=(2.0, float(20.0 * np.exp(-0.8))),
+            xytext=(7.0, 17.0),
+            fontsize=6.5,
+            arrowprops={"arrowstyle": "-", "lw": 0.6},
+        )
+        fann = {f.id: f for f in check_figure(fig_ann, nat)}
+        assert fann["layout.occlusion"].level == "ok"
