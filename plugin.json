@@ -10,9 +10,9 @@
     "Check my exported PDF or TIFF against verified Nature, Science, PLOS, Elsevier, PNAS, or APSR rules"
   ],
   "author": "Figurista Contributors",
-  "homepage": "https://github.com/figurista/figurista",
+  "homepage": "https://github.com/benedictusrey/Figurista",
   "repository": {
     "type": "git",
-    "url": "https://github.com/figurista/figurista"
+    "url": "https://github.com/benedictusrey/Figurista"
   }
 }

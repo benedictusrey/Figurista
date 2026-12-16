@@ -4,6 +4,7 @@ title: "Figurista: publication-grade figures for scientific and social researche
 version: "0.0.1"
 date-released: "2026-12-16"
 license: "MIT"
+repository-code: "https://github.com/benedictusrey/Figurista"
 authors:
   - name: "Figurista Contributors"
 keywords:

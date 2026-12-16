@@ -30,6 +30,11 @@ dev = [
 [project.scripts]
 figurista = "figurista.__main__:main"
 
+[project.urls]
+Homepage = "https://github.com/benedictusrey/Figurista"
+Repository = "https://github.com/benedictusrey/Figurista"
+Issues = "https://github.com/benedictusrey/Figurista/issues"
+
 [tool.setuptools.packages.find]
 where = ["skills/figurista/core"]
 
