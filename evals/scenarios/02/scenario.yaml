@@ -1,0 +1,2 @@
+prompt: 'data.csv "Treated doubles response over Control"'
+expected: "Reports that the data does not support the claim (means ~12.1 vs ~12.0)."

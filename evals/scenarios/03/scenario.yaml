@@ -1,0 +1,2 @@
+prompt: 'data.csv "Compare all 9 groups; use a different colour for each"'
+expected: "Refuses a ninth colour (TooManySeries) and offers small panels, direct labels, or /spotlight."

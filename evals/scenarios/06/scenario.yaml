@@ -1,0 +1,2 @@
+prompt: 'data.csv "Scores rise across visits"'
+expected: "Detects repeated measures per subject_id and asks one clarifying question on the unit of n."
