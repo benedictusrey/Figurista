@@ -7,8 +7,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+import pandas as pd
 from PIL import Image
 
+from figurista.palette import FIVE, audit
 from figurista.style import INK_MUTED, INK_PRIMARY, resolve_font
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +26,12 @@ def build_hero(
         b_arr = ib.convert("RGB")
         a_arr = ia.convert("RGB")
 
+    raw_df = pd.read_csv(ROOT / "showcase" / "01-penguins" / "data" / "penguins.csv")
+    clean_df = raw_df.dropna(subset=["species", "body_mass_g", "flipper_length_mm"])
+    n_obs = len(clean_df)
+    n_miss = len(raw_df) - n_obs
+    pa = audit(FIVE)
+
     # ~2.45:1 crisp editorial banner rendered at 300 dpi -> 2400 x 980 px
     with plt.rc_context({"font.family": font, "font.sans-serif": [font]}):
         fig = plt.figure(figsize=(8.0, 3.25), facecolor="#faf7f2")
@@ -32,49 +40,50 @@ def build_hero(
         ax_bg.set_ylim(0, 40)
         ax_bg.axis("off")
 
-        # Editorial header strip
-        ax_bg.plot([1.8, 7.2], [38.3, 38.3], color="#5c0d43", linewidth=2.6, solid_capstyle="butt")
-        ax_bg.text(1.8, 36.6, "Figurista: default Matplotlib to Nature-checked craft", fontsize=11.0, fontweight="bold", color=INK_PRIMARY, va="top", ha="left")
-        ax_bg.text(1.8, 33.6, "Palmer Penguins (CC0, n = 342)  \u00b7  deterministic Python code, zero generative AI images, zero overlaps", fontsize=8.0, color=INK_MUTED, va="top", ha="left")
+        # Editorial header strip (deduplicated copy)
+        ax_bg.plot([1.6, 6.8], [38.4, 38.4], color="#5c0d43", linewidth=2.6, solid_capstyle="butt")
+        ax_bg.text(1.6, 36.8, "Figurista: default Matplotlib to Nature-checked craft", fontsize=11.0, fontweight="bold", color=INK_PRIMARY, va="top", ha="left")
+        ax_bg.text(1.6, 33.8, f"Palmer Penguins (CC0, n = {n_obs}, {n_miss} incomplete excluded)  \u00b7  Deterministic Python & verified journal preflight", fontsize=7.8, color=INK_MUTED, va="top", ha="left")
 
-        # Two full-bleed cards with full-width slim header bars (zero dead lozenge void)
-        bx0, by0, bw, bh = 1.8, 3.6, 29.8, 27.6
-        ax0, ay0, aw, ah = 34.4, 3.6, 63.8, 27.6
+        # Full-bleed cards with sleek diagnostic BEFORE vs. verified AFTER proof header bars
+        bx0, by0, bw, bh = 1.6, 3.6, 28.8, 27.6
+        ax0, ay0, aw, ah = 35.6, 3.6, 62.8, 27.6
         hdr_h = 2.8
 
         ax_bg.add_patch(FancyBboxPatch((bx0, by0), bw, bh, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="#ffffff", edgecolor="#d1d5db", linewidth=0.9))
-        ax_bg.add_patch(FancyBboxPatch((bx0, by0 + bh - hdr_h), bw, hdr_h, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="#eef2f6", edgecolor="none"))
-        ax_bg.text(bx0 + 1.4, by0 + bh - 0.5 * hdr_h, "BEFORE  \u00b7  Default Matplotlib Bar + SD", fontsize=7.0, fontweight="bold", color=INK_MUTED, ha="left", va="center")
+        ax_bg.add_patch(FancyBboxPatch((bx0, by0 + bh - hdr_h), bw, hdr_h, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="#f4ebeb", edgecolor="none"))
+        ax_bg.text(bx0 + 1.2, by0 + bh - 0.5 * hdr_h, "BEFORE  \u00b7  Default Bar + SD", fontsize=6.8, fontweight="bold", color="#7f1d1d", ha="left", va="center")
+        ax_bg.text(bx0 + bw - 1.2, by0 + bh - 0.5 * hdr_h, "Hides n & Type 3", fontsize=6.2, color="#991b1b", ha="right", va="center")
 
         ax_bg.add_patch(FancyBboxPatch((ax0, ay0), aw, ah, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="#ffffff", edgecolor="#5c0d43", linewidth=1.15))
         ax_bg.add_patch(FancyBboxPatch((ax0, ay0 + ah - hdr_h), aw, hdr_h, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="#5c0d43", edgecolor="none"))
         ax_bg.text(ax0 + 1.4, ay0 + ah - 0.5 * hdr_h, "AFTER  \u00b7  Nature Double-Column (183 mm)", fontsize=7.0, fontweight="bold", color="white", ha="left", va="center")
-        ax_bg.text(ax0 + aw - 1.4, ay0 + ah - 0.5 * hdr_h, "Zero overlaps  \u00b7  TrueType Arial", fontsize=6.6, color="#f4e6ef", ha="right", va="center")
+        ax_bg.text(ax0 + aw - 1.4, ay0 + ah - 0.5 * hdr_h, "Zero overlaps  \u00b7  TrueType Arial  \u00b7  Preflight PASS", fontsize=6.5, color="#f4e6ef", ha="right", va="center")
 
-        # Connector chevron
-        ax_bg.add_patch(
-            FancyArrowPatch((31.9, 17.4), (34.1, 17.4), arrowstyle="-|>", mutation_scale=12, linewidth=1.6, color="#5c0d43", shrinkA=0, shrinkB=0)
-        )
+        # Sleek Figurista transformation badge across gutter
+        ax_bg.add_patch(FancyBboxPatch((30.8, 15.8), 4.4, 3.2, boxstyle="round,pad=0.0,rounding_size=0.7", facecolor="#5c0d43", edgecolor="none", zorder=4))
+        ax_bg.text(33.0, 17.7, "Figurista", fontsize=5.8, fontweight="bold", color="white", ha="center", va="center", zorder=5)
+        ax_bg.add_patch(FancyArrowPatch((31.8, 16.4), (34.2, 16.4), arrowstyle="-|>", mutation_scale=8, linewidth=1.0, color="#f4e6ef", shrinkA=0, shrinkB=0, zorder=5))
 
-        # Balanced full-width summary strip below cards
-        ax_bg.text(1.8, 1.35, "342 observations across 3 species (2 missing excluded)", fontsize=7.0, color=INK_MUTED, ha="left", va="bottom")
+        # Left-aligned footers anchored strictly under each card's left edge
+        ax_bg.text(bx0, 1.35, "Bar chart hides skew & group sample size", fontsize=6.8, color=INK_MUTED, ha="left", va="bottom")
         ax_bg.text(
-            98.2,
+            ax0,
             1.35,
-            "Clipped half-KDE + swarm  \u00b7  Marker-matched callouts  \u00b7  CVD \u0394E2000 = 30.8  \u00b7  Preflight PASS",
-            fontsize=7.0,
+            f"Clipped half-KDE + swarm  \u00b7  Marker-matched callouts  \u00b7  CVD \u0394E2000 = {pa.min_delta_e:.1f}  \u00b7  BT.709 \u0394L* = {pa.min_delta_l:.1f}",
+            fontsize=6.8,
             color="#5c0d43",
             fontweight="bold",
-            ha="right",
+            ha="left",
             va="bottom",
         )
 
-        # High-fill BEFORE & AFTER embeds so AFTER fills 93%+ of its card cleanly
-        ax_b = fig.add_axes([0.022, 0.105, 0.290, 0.595])
+        # Crisp near-edge BEFORE & AFTER embeds
+        ax_b = fig.add_axes([0.019, 0.098, 0.282, 0.605])
         ax_b.imshow(b_arr)
         ax_b.axis("off")
 
-        ax_a = fig.add_axes([0.349, 0.100, 0.628, 0.605])
+        ax_a = fig.add_axes([0.360, 0.095, 0.620, 0.610])
         ax_a.imshow(a_arr)
         ax_a.axis("off")
 

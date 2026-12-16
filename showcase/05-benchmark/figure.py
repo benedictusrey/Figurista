@@ -10,7 +10,7 @@ from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
 
-from figurista.craft import editorial_header, halo_text, range_frame, ref_line, regime_band, source_footer
+from figurista.craft import editorial_header, halo_text, range_frame, ref_line, regime_band, source_footer, wrap_axis_labels
 from figurista.export import export
 from figurista.palette import FIVE
 from figurista.preflight import check, check_figure, format_report
@@ -42,11 +42,11 @@ def main(out_dir: Path) -> None:
         ax2 = fig.add_subplot(gs[1], sharey=ax1)
 
         y_pos = np.arange(len(df_ord))
-        regime_band(ax1, 0.0, 10.0, label="CVD floor: \u0394E2000 \u2265 10", color="#b83a2d", alpha=0.055, text_color="#8a2c22", fontsize=6.2)
-        ref_line(ax1, 10.0, axis="x", span=(-0.45, len(df_ord) - 0.55), color="#8a2c22", linewidth=0.85)
+        regime_band(ax1, 0.0, 10.0, label="Below CVD floor (< 10)", color="#b83a2d", alpha=0.055, text_color="#8a2c22", fontsize=6.0)
+        ref_line(ax1, 10.0, axis="x", span=(-0.55, len(df_ord) - 0.35), color="#8a2c22", linewidth=0.85)
 
-        regime_band(ax2, 0.0, 15.0, label="B&W floor: \u0394L* \u2265 15", color="#6e7782", alpha=0.06, text_color=INK_MUTED, fontsize=6.2)
-        ref_line(ax2, 15.0, axis="x", span=(-0.45, len(df_ord) - 0.55), color="#535c68", linewidth=0.85)
+        regime_band(ax2, 0.0, 15.0, label="Below B&W floor (< 15)", color="#6e7782", alpha=0.06, text_color=INK_MUTED, fontsize=6.0)
+        ref_line(ax2, 15.0, axis="x", span=(-0.55, len(df_ord) - 0.35), color="#535c68", linewidth=0.85)
 
         for idx, row in df_ord.iterrows():
             is_five = row["palette"] == "Figurista Five"
@@ -74,16 +74,19 @@ def main(out_dir: Path) -> None:
             ax2.plot([0, 17.5], [idx, idx], color="#d9dee5", ls=":", lw=0.75, zorder=Z_GRID)
             ax2.plot([0, v2], [idx, idx], color=col, lw=lw, solid_capstyle="round", zorder=Z_DATA)
             ax2.scatter([v2], [idx], color=col, edgecolor="white", lw=0.8, s=55 if is_five else 36, zorder=Z_DATA + 1)
-            # Nudge 14.6 cleanly right/slightly clear without crossing stem or x=15 line
-            x_txt2 = 15.35 if (not is_five and 14.0 <= v2 <= 15.2) else v2 + 0.5
+            # Place 14.6 cleanly LEFT of dot (far from x=15 line and stem)
+            if not is_five and 13.8 <= v2 <= 15.0:
+                x_txt2, ha2, bg2 = v2 - 0.55, "right", "#efeeec"
+            else:
+                x_txt2, ha2, bg2 = v2 + 0.55, "left", "#efeeec" if v2 < 15.0 else "#faf7f2"
             halo_text(
                 ax2,
                 x_txt2,
                 idx,
                 f"{v2:.1f}",
-                bg="#efeeec" if x_txt2 < 15.0 else "#faf7f2",
+                bg=bg2,
                 va="center",
-                ha="left",
+                ha=ha2,
                 fontsize=7.2,
                 fontweight="bold" if is_five else "normal",
                 color=col if is_five else INK_PRIMARY,
@@ -104,7 +107,7 @@ def main(out_dir: Path) -> None:
                     )
                 )
 
-        ax1.set_yticks(y_pos, df_ord["palette"])
+        ax1.set_yticks(y_pos, wrap_axis_labels(df_ord["palette"].tolist(), max_chars=18))
         for tick_lbl, name in zip(ax1.get_yticklabels(), df_ord["palette"]):
             if name == "Figurista Five":
                 tick_lbl.set_fontweight("bold")
@@ -119,12 +122,11 @@ def main(out_dir: Path) -> None:
         range_frame(ax1, (0.0, 21.0), (0.0, float(len(df_ord) - 1)))
 
         ax2.set_xticks([0, 5, 10, 15])
-        ax2.set_xlim(0, 18.2)
+        ax2.set_xlim(0, 18.8)
         ax2.set_xlabel("Grayscale step separability (min \u0394L*)")
         ax2.tick_params(axis="y", left=False, labelleft=False)
-        ax2.spines["left"].set_visible(False)
         ax2.grid(False)
-        range_frame(ax2, (0.0, 16.5), None)
+        range_frame(ax2, (0.0, 17.5), (0.0, float(len(df_ord) - 1)))
 
         editorial_header(
             fig,
@@ -133,7 +135,7 @@ def main(out_dir: Path) -> None:
             accent=accent,
             top_rect=0.84,
         )
-        source_footer(fig, "Deterministic pairwise CIEDE2000 & BT.709 L* measurements across full 5-stop palettes (zero synthetic jitter).")
+        source_footer(fig, "Deterministic pairwise CIEDE2000 & BT.709 L* measurements across full 5-stop categorical palettes.")
 
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])

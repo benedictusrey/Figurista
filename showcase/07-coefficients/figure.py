@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from figurista.craft import range_frame, ref_line
+from figurista.craft import range_frame, ref_line, set_wrapped_yticks
 from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
@@ -77,20 +77,20 @@ def main(out_dir: Path) -> None:
     col_reg = "#535c68"         # uniform slate for reference comparison block
 
     with figure(prof, "double", 82, look="monochrome") as fig:
-        gs = fig.add_gridspec(1, 2, width_ratios=[1.55, 0.72], wspace=0.04)
+        gs = fig.add_gridspec(1, 2, width_ratios=[1.82, 0.58], wspace=0.02)
         ax = fig.add_subplot(gs[0])
         ax_tbl = fig.add_subplot(gs[1], sharey=ax)
         ax.grid(False)
 
         ys = [0.0 if r["block"] == "Continuous" else float(idx) + 0.6 for idx, (_, r) in enumerate(coef_df.iterrows())]
-        ref_line(ax, 0.0, axis="x", span=(1.2, 5.75), color="#535353", linewidth=0.95)
-        ax.plot([-1.0, 22.8], [0.85, 0.85], color="#cbd5e1", linestyle="-", linewidth=0.75, zorder=Z_GRID)
+        ref_line(ax, 0.0, axis="x", span=(-0.35, 5.75), color="#535353", linewidth=0.95)
+        ax.plot([-1.0, 26.2], [0.85, 0.85], color="#cbd5e1", linestyle="-", linewidth=0.75, zorder=Z_GRID, clip_on=False)
 
         for y_pos, (_, r) in zip(ys, coef_df.iterrows()):
             is_cont = r["block"] == "Continuous"
             col = col_focal if is_cont else col_reg
-            guide_start = 0.4 if r["is_ref"] else float(r["hi"]) + 0.4
-            ax.plot([guide_start, 22.6], [y_pos, y_pos], color="#e2e8f0", linestyle=":", linewidth=0.75, zorder=Z_GRID)
+            guide_start = 0.4 if r["is_ref"] else float(r["hi"]) + 0.45
+            ax.plot([guide_start, 26.0], [y_pos, y_pos], color="#e2e8f0", linestyle=":", linewidth=0.75, zorder=Z_GRID)
 
             if not r["is_ref"]:
                 ax.plot([r["lo"], r["hi"]], [y_pos, y_pos], color=col, linewidth=1.3, zorder=Z_DATA - 0.5)
@@ -105,31 +105,37 @@ def main(out_dir: Path) -> None:
                 zorder=Z_LABEL,
             )
 
-        ax.text(0.0, 6.0, "Region intercepts (vs. Africa)", fontsize=9.0, fontweight="bold", color=INK_MUTED, va="bottom", ha="left")
-        ax.text(0.0, 0.42, "Economic covariate", fontsize=9.0, fontweight="bold", color=col_focal, va="center", ha="left")
-        ax.plot([12.2, 13.4], [6.12, 6.12], color=col_focal, lw=2.8, solid_capstyle="round", clip_on=False)
-        ax.text(13.7, 6.12, "90% CI", fontsize=9.0, va="center", ha="left", color=INK_MUTED)
-        ax.plot([17.6, 18.8], [6.12, 6.12], color=col_focal, lw=1.2, clip_on=False)
-        ax.text(19.1, 6.12, "95% CI", fontsize=9.0, va="center", ha="left", color=INK_MUTED)
+        ax.text(0.0, 6.02, "Region intercepts (vs. Africa)", fontsize=9.0, fontweight="bold", color=INK_MUTED, va="bottom", ha="left")
+        ax.text(0.45, 0.42, "Economic covariate", fontsize=9.0, fontweight="bold", color=col_focal, va="center", ha="left")
+        ax.plot([15.8, 17.0], [6.14, 6.14], color=col_focal, lw=2.8, solid_capstyle="round", clip_on=False, scalex=False, scaley=False)
+        ax.text(17.3, 6.14, "90% CI", fontsize=9.0, va="center", ha="left", color=INK_MUTED)
+        ax.plot([21.4, 22.6], [6.14, 6.14], color=col_focal, lw=1.2, clip_on=False, scalex=False, scaley=False)
+        ax.text(22.9, 6.14, "95% CI", fontsize=9.0, va="center", ha="left", color=INK_MUTED)
 
-        ax.set_yticks(ys, coef_df["label"], fontsize=9.0)
-        for tlbl, (_, r) in zip(ax.get_yticklabels(), coef_df.iterrows()):
-            if r["block"] == "Continuous":
-                tlbl.set_fontweight("bold")
-                tlbl.set_color(col_focal)
-        ax.set_xticks([0, 5, 10, 15, 20])
-        ax.set_xlim(-1.0, 22.8)
-        ax.set_ylim(-0.6, 6.55)
+        set_wrapped_yticks(
+            ax,
+            ys,
+            coef_df["label"].tolist(),
+            max_chars=18,
+            secondary_muted=True,
+            primary_bold_idx={0},
+            fontsize=9.2,
+            color=col_focal,
+            muted_color=INK_MUTED,
+        )
+        ax.set_xticks([0, 5, 10, 15, 20, 25])
+        ax.set_xlim(-1.0, 26.2)
+        ax.set_ylim(-0.65, 6.55)
         ax.set_xlabel(f"Life expectancy difference in years \u00b7 Unweighted OLS, n = {n_obs} countries", fontsize=9.0)
-        range_frame(ax, (0.0, 20.0), (0.0, 5.6))
+        range_frame(ax, (0.0, 25.0), (0.0, 5.6))
 
         ax_tbl.set_xlim(0.0, 1.0)
         for side in ("left", "right", "top", "bottom"):
             ax_tbl.spines[side].set_visible(False)
         ax_tbl.tick_params(axis="both", length=0, labelleft=False, labelbottom=False)
-        ax_tbl.text(0.32, 6.0, "\u03b2", fontsize=9.0, fontweight="bold", color=INK_PRIMARY, ha="right", va="bottom")
-        ax_tbl.text(0.98, 6.0, "(95% CI)", fontsize=9.0, fontweight="bold", color=INK_PRIMARY, ha="right", va="bottom")
-        ax_tbl.plot([0.0, 1.0], [0.85, 0.85], color="#cbd5e1", lw=0.75, zorder=Z_GRID)
+        ax_tbl.text(0.24, 6.02, "\u03b2", fontsize=9.0, fontweight="bold", color=INK_PRIMARY, ha="center", va="bottom")
+        ax_tbl.text(0.98, 6.02, "(95% CI)", fontsize=9.0, fontweight="bold", color=INK_PRIMARY, ha="right", va="bottom")
+        ax_tbl.plot([-0.04, 1.0], [0.85, 0.85], color="#cbd5e1", lw=0.75, zorder=Z_GRID, clip_on=False)
         for y_pos, (_, r) in zip(ys, coef_df.iterrows()):
             is_cont = r["block"] == "Continuous"
             wt = "bold" if is_cont else "normal"
@@ -155,7 +161,7 @@ def main(out_dir: Path) -> None:
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])
 
-    rep = check(pdf, prof, width="double", colors=[inks[0].fill, inks[1].fill], extra_findings=extra)
+    rep = check(pdf, prof, width="double", colors=[col_focal, col_reg], extra_findings=extra)
     (out_dir / "report.txt").write_text(format_report(rep, pdf.name, "apsr", "double") + "\n", encoding="utf-8")
 
 

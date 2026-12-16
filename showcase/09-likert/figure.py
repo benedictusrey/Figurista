@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from figurista.craft import editorial_header, range_frame, source_footer
+from figurista.craft import editorial_header, set_wrapped_yticks, source_footer
 from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
@@ -45,8 +45,8 @@ def main(out_dir: Path) -> None:
         ar = ct.loc[countries, "About Right"].to_numpy()
         tm = ct.loc[countries, "Too Much"].to_numpy()
 
-        # Draw 0% reference centerline STRICTLY BEHIND bars (Z_BAND < Z_DATA) so zero dots touch numbers
-        ax.plot([0.0, 0.0], [-0.52, len(countries) - 0.42], color="#64748b", linewidth=0.85, linestyle=":", zorder=Z_BAND)
+        # Draw 0% reference centerline STRICTLY BEHIND bars (Z_BAND < Z_DATA) with generous header clearance
+        ax.plot([0.0, 0.0], [-0.50, len(countries) - 0.50], color="#64748b", linewidth=0.85, linestyle=":", zorder=Z_BAND)
 
         ax.barh(yy, tl, left=-tl - 0.5 * ar, color=col_tl, edgecolor="white", linewidth=0.9, height=0.58, zorder=Z_DATA)
         ax.barh(yy, ar, left=-0.5 * ar, color=col_ar, edgecolor="white", linewidth=0.9, height=0.58, zorder=Z_DATA)
@@ -63,24 +63,32 @@ def main(out_dir: Path) -> None:
                 ax.text(tm_right + 1.8, i, f"{tm[i]:.0f}%", va="center", ha="left", color=inks[2].stroke, fontsize=6.5, fontweight="bold", zorder=Z_LABEL)
 
             net_pp = int(round(tl[i] - tm[i]))
-            ax.text(56.0, i, f"+{net_pp} pp" if net_pp >= 0 else f"{net_pp} pp", va="center", ha="right", color=col_tl, fontsize=6.8, fontweight="bold", zorder=Z_LABEL)
+            ax.text(60.0, i, f"+{net_pp} pp" if net_pp >= 0 else f"{net_pp} pp", va="center", ha="right", color=col_tl, fontsize=6.8, fontweight="bold", zorder=Z_LABEL)
 
-        ax.set_xlim(-82.0, 58.0)
-        ax.set_ylim(-0.6, len(countries) + 0.15)
-        xticks = [-80, -60, -40, -20, 0, 20, 40]
-        ax.set_xticks(xticks, [f"{abs(t)}%" for t in xticks])
-        ax.set_yticks(yy, [f"{c} (n = {int(counts[c]):,})" for c in countries])
+        ax.set_xlim(-82.0, 62.0)
+        ax.set_ylim(-0.6, len(countries) + 0.25)
         ax.spines["left"].set_visible(False)
+        ax.spines["bottom"].set_visible(False)
+        ax.tick_params(axis="x", bottom=False, labelbottom=False)
+        set_wrapped_yticks(
+            ax,
+            yy,
+            [f"{c} (n = {int(counts[c]):,})" for c in countries],
+            max_chars=12,
+            secondary_muted=True,
+            fontsize=7.0,
+            color=INK_PRIMARY,
+            muted_color=INK_MUTED,
+        )
         ax.tick_params(axis="y", length=0, pad=6)
-        ax.set_xlabel("Share of respondents (%) \u00b7 centered on 'About right'")
+        ax.set_xlabel("Centered on 'About right' (direct segment shares sum to 100%)")
 
-        y_hdr = len(countries) - 0.30
-        ax.text(-34.0, y_hdr, "\u2190 Too little", color=col_tl, fontsize=7.0, fontweight="bold", ha="right", va="bottom")
+        y_hdr = len(countries) - 0.24
+        ax.text(-30.0, y_hdr, "\u2190 Too little", color=col_tl, fontsize=7.0, fontweight="bold", ha="right", va="bottom")
         ax.text(0.0, y_hdr, "About right", color=INK_MUTED, fontsize=7.0, fontweight="bold", ha="center", va="bottom")
         ax.text(16.0, y_hdr, "Too much \u2192", color=inks[2].stroke, fontsize=7.0, fontweight="bold", ha="left", va="bottom")
-        ax.text(56.0, y_hdr, "Net gap", color=INK_PRIMARY, fontsize=7.0, fontweight="bold", ha="right", va="bottom")
+        ax.text(60.0, y_hdr, "Net gap", color=INK_PRIMARY, fontsize=7.0, fontweight="bold", ha="right", va="bottom")
         ax.grid(False)
-        range_frame(ax, (-80.0, 40.0), None)
 
         editorial_header(
             fig,
@@ -89,7 +97,7 @@ def main(out_dir: Path) -> None:
             accent=col_tl,
             top_rect=0.81,
         )
-        source_footer(fig, f"Missing / Don't know: 0% across all countries (n = {int(counts.sum()):,} total); row sums 99\u2013100% reflect integer rounding.")
+        source_footer(fig, f"Missing / Don't know: 0% across all countries (n = {int(counts.sum()):,} total); Net gap computed from unrounded shares before integer rounding.")
 
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])

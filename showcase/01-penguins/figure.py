@@ -39,32 +39,33 @@ def main(out_dir: Path) -> None:
     inks = pick(3, "journal")
 
     with figure(prof, "double", 76, look="journal") as fig:
-        gs = fig.add_gridspec(1, 2, width_ratios=[1.02, 1.38], wspace=0.08)
+        gs = fig.add_gridspec(1, 2, width_ratios=[1.04, 1.36], wspace=0.06)
         ax1 = fig.add_subplot(gs[0])
         ax2 = fig.add_subplot(gs[1], sharey=ax1)
 
         groups = [df.loc[df["species"] == sp, "body_mass_g"].to_numpy() for sp in species]
         _, y_hi = raincloud(ax1, groups, [0, 1, 2], inks, width=0.33, summary="mean_sd", point_size=9.5)
         delta_g = int(round(groups[2].mean() - groups[0].mean()))
-        sig_bracket(ax1, 0, 2, y_hi + 170, f"+{delta_g:,} g mean shift", height=110, fontsize=5.8)
+        sig_bracket(ax1, 0, 2, y_hi + 160, f"+{delta_g:,} g vs. Adelie", height=110, fontsize=5.8)
 
         labels = [f"{sp}\n(n = {len(g)})" for sp, g in zip(species, groups)]
         ax1.set_xticks([0, 1, 2], labels)
-        ax1.set_yticks([3000, 4000, 5000, 6000])
+        yticks_g = [2500, 3500, 4500, 5500, 6500]
+        ax1.set_yticks(yticks_g, [f"{y:,}" for y in yticks_g])
         ax1.set_xlim(-0.55, 2.55)
-        ax1.set_ylim(2550, 6900)
+        ax1.set_ylim(2450, 6900)
         ax1.set_ylabel("Body mass (g)")
         ax1.text(
             0.03,
-            0.84,
-            f"Half-KDE \u00b7 Mean \u00b1 SD\nExcluded: n = {n_missing} incomplete",
+            0.97,
+            f"Half-KDE \u00b7 Mean \u00b7 \u00b11 SD\nExcluded: n = {n_missing} incomplete",
             transform=ax1.transAxes,
             va="top",
             ha="left",
             fontsize=5.5,
             color=INK_MUTED,
         )
-        range_frame(ax1, (0.0, 2.0), (2650.0, 6500.0))
+        range_frame(ax1, (0.0, 2.0), (2500.0, 6500.0))
 
         # Panel b: OLS + 95% CI + unobstructed marker-matched callout badges (Nature: dark text only)
         for idx, sp in enumerate(species):
@@ -92,37 +93,34 @@ def main(out_dir: Path) -> None:
             ax2.plot(xg, yg, color=inks[idx].stroke, lw=1.25, zorder=Z_DATA + 0.5)
 
             if sp == "Adelie":
-                ax_x, ax_y = 175.0, slope * 175.0 + intercept
-                tx, ty = 171.5, 5150.0
-                ha = "left"
+                ax_x, ax_y = 179.0, slope * 179.0 + intercept
+                tx, ty = 172.0, 4880.0
             elif sp == "Chinstrap":
-                ax_x, ax_y = float(x.max()), slope * float(x.max()) + intercept
-                tx, ty = 213.5, 3150.0
-                ha = "left"
+                ax_x, ax_y = 205.0, slope * 205.0 + intercept
+                tx, ty = 211.0, 3020.0
             else:
-                ax_x, ax_y = float(x.min() + 2.0), slope * float(x.min() + 2.0) + intercept
-                tx, ty = 197.5, 6100.0
-                ha = "right"
-            ax2.plot([ax_x, tx], [ax_y, ty], color=INK_SPINE, lw=0.55, alpha=0.75, zorder=Z_LABEL - 0.5)
+                ax_x, ax_y = 213.0, slope * 213.0 + intercept
+                tx, ty = 203.0, 6180.0
+            ax2.plot([ax_x, tx], [ax_y, ty], color=INK_SPINE, lw=0.55, alpha=0.72, zorder=Z_LABEL - 0.5, scalex=False, scaley=False)
             ax2.scatter([tx], [ty], color=inks[idx].fill, marker=inks[idx].marker, edgecolor="white", linewidth=0.35, s=20, zorder=Z_LABEL)
-            x_txt = tx + (2.1 if ha == "left" else -2.1)
             halo_text(
                 ax2,
-                x_txt,
+                tx + 2.1,
                 ty,
                 f"{sp} (r = {np.corrcoef(x, y)[0, 1]:.2f})",
                 color=INK_PRIMARY,
                 fontsize=6.0,
                 fontweight="bold",
-                ha=ha,
+                ha="left",
                 va="center",
             )
 
-        ax2.set_xticks([170, 180, 190, 200, 210, 220, 230])
+        ax2.set_xticks([170, 185, 200, 215, 230])
         ax2.set_xlim(169, 235)
         ax2.set_xlabel("Flipper length (mm)")
+        ax2.spines["left"].set_visible(False)
         ax2.tick_params(axis="y", left=False, labelleft=False)
-        range_frame(ax2, (170.0, 232.0), (2650.0, 6500.0))
+        range_frame(ax2, (170.0, 232.0), None)
 
         align_panel_labels(fig, [ax1, ax2], prof)
         extra = check_figure(fig, prof)

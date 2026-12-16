@@ -42,9 +42,9 @@ def main(out_dir: Path) -> None:
     ns = ~(up | down)
 
     with figure(prof, "double", 90, look="journal") as fig:
-        gs = fig.add_gridspec(1, 2, width_ratios=[1.02, 1.28], wspace=0.30)
+        gs = fig.add_gridspec(1, 2, width_ratios=[1.04, 1.26], wspace=0.28)
         ax1 = fig.add_subplot(gs[0])
-        gs_r = gs[1].subgridspec(2, 2, height_ratios=[0.075, 1.0], width_ratios=[1.0, 0.055], hspace=0.03, wspace=0.07)
+        gs_r = gs[1].subgridspec(2, 2, height_ratios=[0.075, 1.0], width_ratios=[1.0, 0.048], hspace=0.03, wspace=0.035)
         ax_bar = fig.add_subplot(gs_r[0, 0])
         ax2 = fig.add_subplot(gs_r[1, 0], sharex=ax_bar)
         cax = fig.add_subplot(gs_r[1, 1])
@@ -55,9 +55,10 @@ def main(out_dir: Path) -> None:
 
         fdr_y = -np.log10(0.05)
         ref_line(ax1, fdr_y, axis="y", span=(-6.0, 6.0), color="#8d96a0", linewidth=0.65)
-        ref_line(ax1, 1.0, axis="x", span=(0.0, 6.0), color="#8d96a0", linewidth=0.65)
-        ref_line(ax1, -1.0, axis="x", span=(0.0, 6.0), color="#8d96a0", linewidth=0.65)
-        ax1.text(0.0, fdr_y + 0.14, "FDR = 0.05", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=Z_LABEL)
+        ref_line(ax1, 1.0, axis="x", span=(0.0, 6.2), color="#8d96a0", linewidth=0.65)
+        ref_line(ax1, -1.0, axis="x", span=(0.0, 6.2), color="#8d96a0", linewidth=0.65)
+        ax1.text(-3.7, fdr_y + 0.14, "FDR = 0.05", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=Z_LABEL)
+        ax1.text(0.0, 6.12, "|\u0394| = 1", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=Z_LABEL)
 
         ax1.text(0.02, 0.99, f"\u2190 Down ({int(down.sum())})", transform=ax1.transAxes, color=inks[2].stroke, fontsize=6.2, fontweight="bold", va="top", ha="left")
         ax1.text(0.50, 0.99, f"NS ({int(ns.sum())})", transform=ax1.transAxes, color=INK_MUTED, fontsize=6.0, va="top", ha="center")
@@ -69,8 +70,8 @@ def main(out_dir: Path) -> None:
         pick_rows = pd.concat([top_up, top_sig, top_down]).drop_duplicates(subset=["gene"])
         called_genes = set(pick_rows["gene"].astype(str))
         offsets_by_gene = {
-            "Probe_5872": (-22, -2),
-            "Probe_5868": (10, -14),
+            "Probe_5872": (12, 10),
+            "Probe_5868": (12, -16),
             "Probe_4244": (10, 12),
             "Probe_4354": (10, -10),
             "Probe_2080": (22, 0),
@@ -85,10 +86,10 @@ def main(out_dir: Path) -> None:
         ax1.set_xticks([-6, -4, -2, 0, 2, 4, 6])
         ax1.set_yticks([0, 1, 2, 3, 4, 5, 6])
         ax1.set_xlim(-6.2, 7.6)
-        ax1.set_ylim(-0.2, float(neg_log10.max()) * 1.15)
-        ax1.set_xlabel("Mean diff. (Melanoma \u2212 Leukemia)")
+        ax1.set_ylim(-0.2, 6.75)
+        ax1.set_xlabel(r"Mean $\mathrm{log}_2$ diff. (Melanoma − Leukemia)", fontsize=8.8)
         ax1.set_ylabel(r"$-\mathrm{log}_{10}(\mathrm{FDR})$", fontsize=8.8)
-        range_frame(ax1, (-6.0, 6.0), (0.0, float(np.ceil(neg_log10.max()))))
+        range_frame(ax1, (-6.0, 6.0), (0.0, 6.0))
 
         # Panel b: grouped strictly by cohort + split Up/Down block + bolded called probes linking to Panel a
         leuk_idx = [i for i, lb in enumerate(heat["labs"]) if lb == "LEUKEMIA"]
@@ -114,8 +115,8 @@ def main(out_dir: Path) -> None:
         ax_bar.set_ylim(0, 1)
         ax_bar.add_patch(plt.Rectangle((-0.5, 0), len(leuk_idx), 1, facecolor=inks[2].fill))
         ax_bar.add_patch(plt.Rectangle((len(leuk_idx) + 0.5, 0), len(mel_idx), 1, facecolor=inks[0].fill))
-        ax_bar.text((len(leuk_idx) - 1) / 2.0, 0.5, f"Leukemia (n={len(leuk_idx)})", color="white", fontsize=6.0, fontweight="bold", ha="center", va="center")
-        ax_bar.text(len(leuk_idx) + 1 + (len(mel_idx) - 1) / 2.0, 0.5, f"Melanoma (n={len(mel_idx)})", color="white", fontsize=6.0, fontweight="bold", ha="center", va="center")
+        ax_bar.text((len(leuk_idx) - 1) / 2.0, 0.5, f"Leukemia (n = {len(leuk_idx)})", color="white", fontsize=6.0, fontweight="bold", ha="center", va="center")
+        ax_bar.text(len(leuk_idx) + 1 + (len(mel_idx) - 1) / 2.0, 0.5, f"Melanoma (n = {len(mel_idx)})", color="white", fontsize=6.0, fontweight="bold", ha="center", va="center")
         ax_bar.axis("off")
 
         im = ax2.imshow(mat_plot, aspect="auto", cmap=cmap, vmin=-2.2, vmax=2.2)
@@ -130,7 +131,7 @@ def main(out_dir: Path) -> None:
         xticks_pos = list(range(len(leuk_idx))) + list(range(len(leuk_idx) + 1, mat_plot.shape[1]))
         xticks_lbl = [f"L{i+1}" for i in range(len(leuk_idx))] + [f"M{i+1}" for i in range(len(mel_idx))]
         ax2.set_xticks(xticks_pos, xticks_lbl, fontsize=6.0, rotation=0, ha="center")
-        ax2.set_xlabel("Grouped NCI-60 cell lines (bold IDs = volcano hits)")
+        ax2.set_xlabel("NCI-60 cell lines (bold ID = top DE)")
         for s in ax2.spines.values():
             s.set_visible(False)
 

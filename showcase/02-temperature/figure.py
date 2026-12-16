@@ -52,10 +52,10 @@ def main(out_dir: Path) -> None:
     last_yr = int(glb["Year"].iloc[-1])
     last_val = float(glb["J-D"].iloc[-1])
     xticks_hero = [1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020]
-    xticks_sub = [1880, 1920, 1960, 2000, 2020]
+    xticks_sub = [1880, 1920, 1960, 2000]
 
     with figure(prof, "double", 92, look="journal") as fig:
-        gs = fig.add_gridspec(2, 2, height_ratios=[1.35, 1.15], hspace=0.25, wspace=0.10)
+        gs = fig.add_gridspec(2, 2, height_ratios=[1.35, 1.15], hspace=0.28, wspace=0.08)
         ax_hero = fig.add_subplot(gs[0, :])
         ax_nh = fig.add_subplot(gs[1, 0])
         ax_sh = fig.add_subplot(gs[1, 1], sharey=ax_nh)
@@ -66,27 +66,28 @@ def main(out_dir: Path) -> None:
         ax_hero.plot(glb["Year"], glb_roll, color=inks[0].fill, linewidth=1.95, zorder=Z_DATA + 0.5)
 
         ax_hero.scatter([last_yr], [last_val], facecolor="white", edgecolor=inks[0].fill, linewidth=1.35, s=26, zorder=Z_LABEL)
-        callout_label(ax_hero, 1942, float(glb.loc[glb["Year"] == 1942, "J-D"].iloc[0]), "Annual mean", -8, 18, color=INK_MUTED, fontsize=6.0)
+        callout_label(ax_hero, 1941, float(glb.loc[glb["Year"] == 1941, "J-D"].iloc[0]), "Annual mean", -12, 16, color=INK_MUTED, fontsize=6.0)
         callout_label(
             ax_hero,
             2014,
             float(glb_roll.loc[glb["Year"] == 2014].iloc[0]),
-            f"11-yr rolling mean (n = {len(glb)} yr)",
-            -18,
-            20,
+            f"11-yr rolling mean\n(annual 1880\u2013{last_yr}, n = {len(glb)})",
+            -26,
+            22,
             color=inks[0].fill,
-            fontsize=6.3,
+            fontsize=6.2,
             fontweight="bold",
         )
         ax_hero.text(last_yr + 2.5, last_val, f"{last_yr} annual:\n+{last_val:.2f} \u00b0C", color=inks[0].fill, fontsize=6.0, fontweight="bold", va="center", ha="left")
-        ax_hero.set_title("Global mean", fontsize=7.5, fontweight="bold", loc="left", pad=4)
+        ax_hero.set_title("Global mean (vs. 1951\u201380)", fontsize=7.5, fontweight="bold", loc="left", pad=4)
         ax_hero.set_xticks(xticks_hero)
         ax_hero.set_yticks([-0.5, 0.0, 0.5, 1.0, 1.5])
-        ax_hero.set_xlim(1878, last_yr + 21)
+        ax_hero.set_xlim(1878, last_yr + 24)
         ax_hero.set_ylim(-0.62, 1.60)
-        ax_hero.set_ylabel("Anomaly (\u00b0C vs. 1951\u201380)")
+        ax_hero.set_ylabel("Temp. anomaly (\u00b0C)")
         range_frame(ax_hero, (1880.0, float(last_yr)), (-0.6, 1.5))
 
+        glb_last_roll = float(glb_roll.dropna().iloc[-1])
         for ax, df_h, roll_h, title_h, col_h in [
             (ax_nh, nh, nh_roll, "Northern Hemisphere (amplified post-1980)", col_nh),
             (ax_sh, sh, sh_roll, "Southern Hemisphere (ocean-buffered)", col_sh),
@@ -99,7 +100,7 @@ def main(out_dir: Path) -> None:
                 glb_roll.loc[valid],
                 roll_h.loc[valid],
                 color=col_h,
-                alpha=0.14,
+                alpha=0.22,
                 lw=0,
                 zorder=Z_BAND + 0.5,
             )
@@ -109,16 +110,21 @@ def main(out_dir: Path) -> None:
             y_last = float(df_h["J-D"].iloc[-1])
             ax.scatter([last_yr], [y_last], facecolor="white", edgecolor=col_h, linewidth=1.25, s=22, zorder=Z_LABEL)
             ax.text(last_yr + 2.5, y_last, f"{last_yr}:\n+{y_last:.2f} \u00b0C", color=col_h, fontsize=6.0, fontweight="bold", va="center", ha="left")
+            delta_roll = float(roll_h.dropna().iloc[-1]) - glb_last_roll
+            sign = "+" if delta_roll >= 0 else "\u2212"
+            ax.text(0.03, 0.94, f"Rolling end: {sign}{abs(delta_roll):.2f} \u00b0C vs. global", transform=ax.transAxes, fontsize=6.0, fontweight="bold", color=col_h, va="top", ha="left")
             ax.set_xticks(xticks_sub)
+            ax.set_xticks([1900, 1940, 1980, 2020], minor=True)
             ax.set_yticks([-0.5, 0.0, 0.5, 1.0, 1.5])
-            ax.set_xlim(1878, last_yr + 22)
+            ax.set_xlim(1878, last_yr + 24)
             ax.set_ylim(-0.72, 1.88)
             ax.set_title(title_h, fontsize=7.5, fontweight="bold", loc="left", pad=4)
             ax.set_xlabel("Year")
             range_frame(ax, (1880.0, float(last_yr)), (-0.7, 1.8))
 
-        callout_label(ax_nh, 1988, float(glb_roll.loc[glb["Year"] == 1988].iloc[0]), "Global 11-yr ref.", -40, 22, color="#4a5160", fontsize=6.0)
+        callout_label(ax_nh, 2012, float(glb_roll.loc[glb["Year"] == 2012].iloc[0]), "Global 11-yr ref.", 0, -22, ha="center", color="#4a5160", fontsize=6.0)
         ax_nh.set_ylabel("Anomaly (\u00b0C)")
+        ax_sh.spines["left"].set_visible(False)
         ax_sh.tick_params(axis="y", left=False, labelleft=False)
 
         align_panel_labels(fig, [ax_hero, ax_nh, ax_sh], prof, left_edge_fig=0.015)

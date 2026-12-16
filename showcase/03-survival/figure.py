@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from figurista.craft import direct_labels, range_frame, ref_line
+from figurista.craft import aligned_table, direct_labels, range_frame, ref_line
 from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
@@ -105,7 +105,7 @@ def main(out_dir: Path) -> None:
     ticks = [0, 2, 4, 6, 8]
 
     with figure(prof, "double", 90, look="spotlight") as fig:
-        gs = fig.add_gridspec(2, 1, height_ratios=[3.6, 1.15], hspace=0.22)
+        gs = fig.add_gridspec(2, 1, height_ratios=[3.6, 1.1], hspace=0.14)
         ax = fig.add_subplot(gs[0])
         ax_risk = fig.add_subplot(gs[1], sharex=ax)
 
@@ -114,24 +114,26 @@ def main(out_dir: Path) -> None:
         for arm_key, label_txt, col, ls, lw in arm_styles:
             sub = df[df["rx"] == arm_key]
             xs, ys, lo, hi, cens = _km_with_ci(sub["years"].to_numpy(), sub["status"].to_numpy(), t_max=8.0)
-            ax.fill_between(xs, lo, hi, step="post", color=col, alpha=0.14 if arm_key == "Lev+5FU" else 0.06, lw=0, zorder=Z_CI)
-            ax.step(xs, ys, where="post", color=col, linestyle=ls, linewidth=lw, zorder=Z_DATA + (0.6 if arm_key == "Lev+5FU" else 0.0))
+            ys_p, lo_p, hi_p = ys * 100.0, lo * 100.0, hi * 100.0
+            ax.fill_between(xs, lo_p, hi_p, step="post", color=col, alpha=0.14 if arm_key == "Lev+5FU" else 0.06, lw=0, zorder=Z_CI)
+            ax.step(xs, ys_p, where="post", color=col, linestyle=ls, linewidth=lw, zorder=Z_DATA + (0.6 if arm_key == "Lev+5FU" else 0.0))
             if len(cens):
-                ax.scatter(cens[::4, 0], cens[::4, 1], marker="|", s=14, linewidths=0.7, color=col, alpha=0.65, zorder=Z_DATA + 0.8)
-            s5 = float(ys[np.searchsorted(xs, 5.0, side="right") - 1])
+                ax.scatter(cens[::5, 0], cens[::5, 1] * 100.0, marker="|", s=10, linewidths=0.6, color=col, alpha=0.60, zorder=Z_DATA + 0.8)
+            s5 = float(ys_p[np.searchsorted(xs, 5.0, side="right") - 1])
             five_yr[arm_key] = s5
-            label_entries.append((float(ys[-1]), f"{label_txt} (n = {len(sub)})", col))
+            label_entries.append((float(ys_p[-1]), f"{label_txt} (n = {len(sub)})", col))
 
         chi2 = _logrank_chi2(df)
-        ref_line(ax, 5.0, axis="x", span=(0.0, 1.0), color="#c7cfd9", linestyle="-.", linewidth=0.7)
-        s5_hi, s5_lo = five_yr["Lev+5FU"], five_yr["Obs"]
-        ax.annotate("", xy=(5.05, s5_hi), xytext=(5.05, s5_lo), arrowprops={"arrowstyle": "<->", "color": inks[0].fill, "lw": 0.9}, zorder=Z_LABEL)
-        gap_pp = round((s5_hi - s5_lo) * 100)
+        ref_line(ax, 5.0, axis="x", span=(0.0, 100.0), color="#c7cfd9", linestyle="-.", linewidth=0.7)
+        s5_hi, s5_mid, s5_lo = five_yr["Lev+5FU"], five_yr["Lev"], five_yr["Obs"]
+        ax.annotate("", xy=(5.16, s5_hi), xytext=(5.16, s5_lo), arrowprops={"arrowstyle": "<->", "color": inks[0].fill, "lw": 0.9}, zorder=Z_LABEL)
+        gap_lev = int(round(s5_hi - s5_mid))
+        gap_obs = int(round(s5_hi - s5_lo))
         ax.text(
-            5.20,
-            0.5 * (s5_hi + s5_lo) + 0.24,
-            f"5-yr survival (+{gap_pp} pp benefit):\nLev + 5-FU {s5_hi:.0%} \u00b7 Lev {five_yr['Lev']:.0%} \u00b7 Obs {s5_lo:.0%}",
-            fontsize=6.4,
+            5.32,
+            0.5 * (s5_hi + s5_lo) + 23.0,
+            f"5-yr RFS (+{gap_lev} pp vs. Lev, +{gap_obs} pp vs. Obs):\nLev + 5-FU {s5_hi:.0f}% \u00b7 Lev {s5_mid:.0f}% \u00b7 Obs {s5_lo:.0f}%",
+            fontsize=6.3,
             color=INK_PRIMARY,
             va="center",
             ha="left",
@@ -149,36 +151,45 @@ def main(out_dir: Path) -> None:
         )
 
         ax.set_xlim(-0.35, 10.75)
-        ax.set_ylim(0.0, 1.04)
-        ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+        ax.set_ylim(0.0, 104.0)
+        ax.set_yticks([0, 20, 40, 60, 80, 100])
         ax.set_xticks(ticks)
-        ax.set_ylabel("Recurrence-free probability")
+        ax.set_ylabel("Recurrence-free survival (%)")
         ax.set_xlabel("Follow-up time (years)", x=0.376)
-        range_frame(ax, (0.0, 8.0), (0.0, 1.0))
+        range_frame(ax, (0.0, 8.0), (0.0, 100.0))
 
-        direct_labels(ax, 8.0, label_entries, min_sep=0.09, x_pad_frac=0.02, fontsize=6.8, colored_text=True, auto_xlim=True)
+        direct_labels(ax, 8.0, label_entries, min_sep=9.0, x_pad_frac=0.02, fontsize=6.8, colored_text=True, auto_xlim=True)
 
-        ax_risk.set_ylim(-0.5, 2.75)
-        ax_risk.text(-1.25, 2.55, "Number at risk", fontsize=7.2, fontweight="bold", color=INK_PRIMARY, ha="left", va="bottom")
-        ax_risk.set_yticks([])
-        for side in ("left", "bottom", "top", "right"):
-            ax_risk.spines[side].set_visible(False)
-        ax_risk.tick_params(axis="both", length=0, labelbottom=False)
+        ax_risk.set_ylim(-0.55, 2.75)
+        ax_risk.text(-0.22, 2.55, "Number at risk", fontsize=7.0, fontweight="bold", color=INK_PRIMARY, ha="right", va="bottom", clip_on=False)
+        risk_rows = []
+        risk_cols = []
         for row_y, (arm_key, label_txt, col, _, _) in enumerate(arm_styles):
             sub = df[df["rx"] == arm_key]
             y_pos = 2 - row_y
-            if row_y % 2 == 0:
-                ax_risk.axhspan(y_pos - 0.40, y_pos + 0.40, xmin=0.02, xmax=0.79, color="#f4f6f8", zorder=Z_BAND)
-            ax_risk.plot([-1.32, -1.32], [y_pos - 0.25, y_pos + 0.25], color=col, lw=2.5, solid_capstyle="butt", clip_on=False, zorder=Z_DATA)
-            ax_risk.text(-1.18, y_pos, label_txt, ha="left", va="center", fontsize=6.6, fontweight="bold" if row_y == 0 else "normal", color=col if row_y == 0 else INK_PRIMARY, clip_on=False)
-            for tk in ticks:
-                n_r = int((sub["years"] >= tk).sum())
-                ax_risk.text(tk, y_pos, f"{n_r}", ha="center", va="center", fontsize=6.6, color=col, fontweight="bold" if row_y == 0 else "normal")
+            ax_risk.plot([-0.26, -0.26], [y_pos - 0.24, y_pos + 0.24], color=col, lw=2.5, solid_capstyle="butt", clip_on=False, zorder=Z_DATA + 1)
+            ax_risk.text(-0.38, y_pos, label_txt, ha="right", va="center", fontsize=6.6, fontweight="bold" if row_y == 0 else "normal", color=col if row_y == 0 else INK_PRIMARY, clip_on=False)
+            risk_rows.append([str(int((sub["years"] >= tk).sum())) for tk in ticks])
+            risk_cols.append(col)
+        aligned_table(
+            ax_risk,
+            headers=[""] * len(ticks),
+            rows=risk_rows,
+            col_x=ticks,
+            col_ha=["center"] * len(ticks),
+            row_ys=[2.0, 1.0, 0.0],
+            header_y=2.55,
+            fontsize=6.6,
+            zebra=True,
+            span_x=(-0.22, 8.22),
+            row_colors=risk_cols,
+            x_coords_in_data=True,
+        )
 
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])
 
-    rep = check(pdf, prof, width="double", colors=[inks[0].fill, "#3b5b76"], extra_findings=extra)
+    rep = check(pdf, prof, width="double", colors=[inks[0].fill, "#3b5b76", "#6e7782"], extra_findings=extra)
     (out_dir / "report.txt").write_text(format_report(rep, pdf.name, "elsevier", "double") + "\n", encoding="utf-8")
 
 

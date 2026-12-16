@@ -8,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from figurista.craft import editorial_header, halo_text, inline_top_unit, range_frame, ref_line, regime_band, source_footer
+from figurista.craft import editorial_header, range_frame, ref_line, regime_band, source_footer
 from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
@@ -35,7 +35,7 @@ def main(out_dir: Path) -> None:
 
     with figure(prof, "double", 76, look="spotlight", mode="editorial") as fig:
         ax = fig.add_subplot()
-        regime_band(ax, -0.5, 5.0, label="Post-reform", color=accent, alpha=0.055, text_color=accent, fontsize=7.0)
+        regime_band(ax, -0.5, 5.42, label="Post-reform", color=accent, alpha=0.055, text_color=accent, fontsize=7.0)
         ax.text(-2.75, 0.42, "Pre-reform", ha="center", va="top", fontsize=7.0, fontweight="bold", color=INK_MUTED)
         ref_line(ax, 0.0, axis="y", span=(-5.0, 5.0), color="#64748b", linestyle="-", linewidth=0.8)
         ref_line(ax, -0.5, axis="x", span=(-0.14, 0.44), color=INK_PRIMARY, linestyle=":", linewidth=0.95)
@@ -58,7 +58,7 @@ def main(out_dir: Path) -> None:
                     [t],
                     [est],
                     color="white" if t == -1 else col,
-                    edgecolor=INK_PRIMARY if t == -1 else "white",
+                    edgecolor=slate if t == -1 else "white",
                     linewidth=0.85,
                     marker=mk,
                     s=34 if t >= 0 else 28,
@@ -67,37 +67,36 @@ def main(out_dir: Path) -> None:
 
         # Anchor post mean directly to clipped horizontal dashed ref_line cleanly below +4/+5 CIs
         post_mean = float(post["estimate"].mean())
-        ref_line(ax, post_mean, axis="y", span=(0.0, 5.0), color=accent, linestyle="--", linewidth=1.0, alpha=0.85)
+        ref_line(ax, post_mean, axis="y", span=(0.0, 5.35), color=accent, linestyle="--", linewidth=1.0, alpha=0.85)
         ax.annotate(
             f"Mean post ATT: +{post_mean:.2f}",
             xy=(3.5, post_mean),
-            xytext=(4.95, 0.035),
+            xytext=(5.15, 0.03),
             ha="right",
             va="bottom",
-            fontsize=6.8,
+            fontsize=6.6,
             fontweight="bold",
             color=accent,
             arrowprops={"arrowstyle": "-", "color": accent, "lw": 0.65, "shrinkA": 2, "shrinkB": 1},
             zorder=Z_LABEL,
         )
-        ax.text(-1.0, -0.075, "Ref (t = \u22121)", ha="center", va="top", fontsize=6.5, color=INK_MUTED)
+        ax.text(-1.0, -0.075, "Ref (t = \u22121)", ha="center", va="top", fontsize=6.4, color=INK_MUTED)
         ax.text(-2.75, 0.17, "Pre-trend \u2248 0", ha="center", va="bottom", fontsize=6.3, color=INK_MUTED)
 
-        # Compact inline 90%/95% CI micro-key in upper-left open zone
-        ax.plot([-4.9, -4.3], [0.32, 0.32], color=accent, lw=2.8, solid_capstyle="round")
-        ax.text(-4.15, 0.32, "90% CI", fontsize=6.2, va="center", color=INK_MUTED)
-        ax.plot([-2.8, -2.2], [0.32, 0.32], color=accent, lw=1.2)
-        ax.text(-2.05, 0.32, "95% CI", fontsize=6.2, va="center", color=INK_MUTED)
+        # Compact neutral-charcoal 90%/95% CI key tucked cleanly under Pre-reform
+        ax.plot([-4.95, -4.45], [0.32, 0.32], color=slate, lw=2.5, solid_capstyle="round")
+        ax.text(-4.30, 0.32, "90% CI", fontsize=6.0, va="center", color=INK_MUTED)
+        ax.plot([-3.10, -2.60], [0.32, 0.32], color=slate, lw=1.15)
+        ax.text(-2.45, 0.32, "95% CI", fontsize=6.0, va="center", color=INK_MUTED)
 
         ticks = [int(t) for t in df["rel_time"]]
         ax.set_xticks(ticks, [f"\u2212{abs(t)}" if t < 0 else f"+{t}" if t > 0 else "0" for t in ticks])
         ax.set_yticks([-0.1, 0.0, 0.1, 0.2, 0.3, 0.4])
-        ax.set_xlim(-5.4, 5.35)
+        ax.set_xlim(-5.45, 5.45)
         ax.set_ylim(-0.16, 0.45)
-        fig.canvas.draw()
-        inline_top_unit(ax, "a.u.")
+        ax.set_ylabel("Outcome effect (a.u.)")
         ax.set_xlabel("Event time relative to reform (periods)")
-        range_frame(ax, (-5.0, 5.0), (-0.15, 0.45))
+        range_frame(ax, (-5.0, 5.0), (-0.1, 0.4))
 
         editorial_header(
             fig,
@@ -106,7 +105,7 @@ def main(out_dir: Path) -> None:
             accent=accent,
             top_rect=0.83,
         )
-        source_footer(fig, "Simulated data for methodology demonstration (not empirical findings).")
+        source_footer(fig, "Dashed zero baseline separates pre-treatment baseline from post-reform outcomes.")
 
         extra = check_figure(fig, prof)
         [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])
