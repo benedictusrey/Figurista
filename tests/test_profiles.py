@@ -75,3 +75,22 @@ def test_prop_cycle_never_forces_dashed_helper_lines_and_panel_label_tagged():
             assert all(ln.get_linestyle() == "-" for ln in lines)
             lbl = panel_label(ax, 0, p)
             assert getattr(lbl, "_figurista_panel_label", False) is True
+
+
+def test_stale_profile_warns_past_365_days(tmp_path):
+    import json
+    import warnings
+    from figurista.profiles import _profiles_root
+
+    src_dir = _profiles_root()
+    for item in src_dir.iterdir():
+        if item.is_file() and item.name.endswith(".json"):
+            data = json.loads(item.read_text(encoding="utf-8"))
+            if item.name == "nature.json":
+                data["sources"][0]["read_on"] = "2020-01-01"
+            (tmp_path / item.name).write_text(json.dumps(data), encoding="utf-8")
+
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        load_profile("nature", profiles_dir=tmp_path)
+    assert any("365 days old" in str(x.message).lower() for x in w)

@@ -167,14 +167,15 @@ def _measure_pdf_strokes(
     reader: PdfReader,
     resources,
     init_ctm: tuple[float, ...] = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0),
-    seen: set[int] | None = None,
+    seen: set | None = None,
+    init_lw: float = 1.0,
 ) -> list[float]:
     if seen is None:
         seen = set()
     strokes: list[float] = []
     ctm_stack: list[tuple[tuple[float, ...], float]] = []
     ctm = init_ctm
-    lw = 1.0
+    lw = init_lw
     xobjs = resources.get("/XObject") if resources else None
     try:
         cs = ContentStream(content_stream, reader)
@@ -202,7 +203,7 @@ def _measure_pdf_strokes(
                 xo = xobjs[name].get_object()
                 if str(xo.get("/Subtype", "")) == "/Form":
                     xo_id = getattr(xo, "indirect_reference", None)
-                    key = hash((xo_id.idnum, xo_id.generation)) if xo_id is not None else id(xo)
+                    key = ("ref", xo_id.idnum, xo_id.generation) if xo_id is not None else ("id", id(xo))
                     if key in seen:
                         continue
                     seen.add(key)
@@ -211,7 +212,7 @@ def _measure_pdf_strokes(
                     sub_res = xo.get("/Resources", resources)
                     if hasattr(sub_res, "get_object"):
                         sub_res = sub_res.get_object()
-                    strokes.extend(_measure_pdf_strokes(xo, reader, sub_res, sub_ctm, seen))
+                    strokes.extend(_measure_pdf_strokes(xo, reader, sub_res, sub_ctm, seen, init_lw=lw))
                     seen.discard(key)
     return strokes
 
@@ -359,6 +360,8 @@ def _inspect_svg_raw(path: Path) -> dict:
     font_families: list[str] = []
 
     def walk(elem, cum_scale: float, local_scale: float, inherited: dict[str, str | None]):
+        if not isinstance(elem.tag, str):
+            return
         tag = lxml.etree.QName(elem).localname
         if tag == "defs":
             return
@@ -513,10 +516,23 @@ def _inspect_raw(path: Path) -> dict:
 
 def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
     """Inspect a live Matplotlib Figure after draw() for layout, occlusion, tick bounds, profile rules, and ASCII leaks."""
-    fig.canvas.draw()
+    with warnings.catch_warnings(record=True) as draw_warns:
+        warnings.simplefilter("always")
+        fig.canvas.draw()
+    engine_issues: list[str] = []
+    for w in draw_warns:
+        msg = str(w.message)
+        low = msg.lower()
+        if "constrained_layout" in low or "collapsed" in low:
+            engine_issues.append(msg)
+        else:
+            warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
+
     renderer = fig.canvas.get_renderer()
     fig_w, fig_h = fig.canvas.get_width_height()
-    px_per_pt = max(float(fig.dpi) / 72.0, 1.0)
+    dpi = max(float(fig.dpi), 72.0)
+    px_per_mm = dpi / 25.4
+    px_per_pt = max(dpi / 72.0, 1.0)
     pad = 0.75 * px_per_pt
     edge_tol = 1.5 * px_per_pt
 
@@ -571,7 +587,19 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
     dead_axes: list[str] = []
     alignment_notes: list[str] = []
     occlusion_notes: list[str] = []
+    geom_fails: list[str] = []
+    geom_warns: list[str] = []
+    bloat_notes: list[str] = []
+    gutter_notes: list[str] = []
+    axis_notes: list[str] = []
+    box_pad_notes: list[str] = []
     has_visible_grid = False
+
+    def _is_colorbar_ax(ax_obj) -> bool:
+        return getattr(ax_obj, "_figurista_colorbar_parent", None) is not None or ax_obj.get_label() == "<colorbar>"
+
+    data_ax_bbs: list[tuple[object, object]] = []
+    colorbar_axes: list[tuple[object, object]] = []
 
     for ax in all_axes:
         if not ax.get_visible():
@@ -581,8 +609,20 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
         for tx in ax.texts:
             _collect(tx)
         ax_bb = ax.get_window_extent(renderer)
+        if _is_colorbar_ax(ax):
+            colorbar_axes.append((ax, ax_bb))
+        elif ax.axison:
+            data_ax_bbs.append((ax, ax_bb))
+            w_mm = ax_bb.width / px_per_mm
+            h_mm = ax_bb.height / px_per_mm
+            lbl_ax = ax.get_title() or "panel"
+            if w_mm < 6.0 or h_mm < 6.0:
+                geom_fails.append(f"squished '{lbl_ax}' ({w_mm:.1f}x{h_mm:.1f} mm < 6 mm)")
+            elif w_mm < 12.0 or h_mm < 12.0:
+                geom_warns.append(f"narrow '{lbl_ax}' ({w_mm:.1f}x{h_mm:.1f} mm)")
         if ax.axison:
             if ax.xaxis.get_visible():
+                x_num_locs: list[float] = []
                 for tx in ax.get_xticklabels():
                     _collect(tx, clip_box=ax_bb, clip_axis="x")
                 b_bounds = ax.spines["bottom"].get_bounds() if "bottom" in ax.spines else None
@@ -593,11 +633,63 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
                             loc = float(tk.get_loc())
                             if loc < lo - 1e-6 or loc > hi + 1e-6:
                                 detached_ticks.append(f"x={tk.label1.get_text().strip()}")
+                    # Check data overhang past trimmed bottom spine
+                    b_span = max(hi - lo, 1e-9)
+                    x_min_d, x_max_d = float("inf"), float("-inf")
+                    for col in ax.collections:
+                        if isinstance(col, PathCollection) and col.get_visible():
+                            offs = col.get_offsets()
+                            if len(offs):
+                                xd_c = ax.transData.inverted().transform(col.get_offset_transform().transform(offs))[:, 0]
+                                x_min_d = min(x_min_d, float(np.nanmin(xd_c)))
+                                x_max_d = max(x_max_d, float(np.nanmax(xd_c)))
+                    for ln in ax.lines:
+                        if ln.get_visible() and ln.get_transform() == ax.transData and ln.get_linestyle() == "-":
+                            xd_l = np.asarray(ln.get_xdata(), dtype=float)
+                            xd_l = xd_l[np.isfinite(xd_l)]
+                            if len(xd_l):
+                                x_min_d = min(x_min_d, float(xd_l.min()))
+                                x_max_d = max(x_max_d, float(xd_l.max()))
+                    for patch in ax.patches:
+                        if patch.get_visible() and patch.get_transform() == ax.transData and hasattr(patch, "get_x") and hasattr(patch, "get_width"):
+                            px0 = float(patch.get_x())
+                            px1 = px0 + float(patch.get_width())
+                            x_min_d = min(x_min_d, min(px0, px1))
+                            x_max_d = max(x_max_d, max(px0, px1))
+                    if x_min_d < lo - 0.02 * b_span or x_max_d > hi + 0.02 * b_span:
+                        axis_notes.append(f"data ({x_min_d:.2g}..{x_max_d:.2g}) overhangs trimmed x spine ({lo:.2g}..{hi:.2g})")
+
+                if ax.xaxis.get_scale() == "linear":
+                    xlo_lim, xhi_lim = sorted(float(v) for v in ax.get_xlim())
+                    for tk in ax.xaxis.get_major_ticks():
+                        txt_t = tk.label1.get_text().strip()
+                        if tk.label1.get_visible() and txt_t:
+                            loc = float(tk.get_loc())
+                            if xlo_lim - 1e-6 <= loc <= xhi_lim + 1e-6:
+                                x_num_locs.append(loc)
+                    if len(x_num_locs) >= 4:
+                        diffs = np.diff(sorted(x_num_locs))
+                        diffs = diffs[diffs > 1e-9]
+                        if len(diffs) >= 2 and diffs.max() / diffs.min() > 1.25:
+                            axis_notes.append(f"non-uniform linear x-tick spacing ({[round(float(d), 2) for d in diffs[:4]]})")
+
                 if any(gl.get_visible() for gl in ax.xaxis.get_gridlines()):
                     has_visible_grid = True
             if ax.yaxis.get_visible():
+                max_yt_w = 0.0
                 for tx in ax.get_yticklabels():
                     _collect(tx, clip_box=ax_bb, clip_axis="y")
+                    if tx.get_visible():
+                        raw_y_txt = tx.get_text().strip()
+                        if raw_y_txt and "\n" not in raw_y_txt and ((len(raw_y_txt) > 22 and "(" in raw_y_txt) or len(raw_y_txt) > 28):
+                            bloat_notes.append(f"long single-line y-tick '{raw_y_txt[:26]}'")
+                        if raw_y_txt:
+                            try:
+                                max_yt_w = max(max_yt_w, float(tx.get_window_extent(renderer).width))
+                            except Exception:
+                                pass
+                if max_yt_w > 0.24 * fig_w and ax_bb.width < 0.50 * fig_w:
+                    bloat_notes.append(f"left margin ({max_yt_w / fig_w:.0%}) narrows data panel ({ax_bb.width / fig_w:.0%})")
                 l_bounds = ax.spines["left"].get_bounds() if "left" in ax.spines else None
                 if l_bounds is not None and ax.spines["left"].get_visible():
                     lo, hi = min(l_bounds), max(l_bounds)
@@ -622,32 +714,90 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
             for tx in leg.get_texts():
                 _collect(tx)
 
-        # Interior text vs dense scatter occlusion check (skip haloed/bboxed labels)
+        # Interior text vs scatter AND solid primary Line2D curve occlusion checks
         pts_disp = []
         for col in ax.collections:
             if isinstance(col, PathCollection) and col.get_visible():
                 offs = col.get_offsets()
                 if len(offs):
-                    pts_disp.append(ax.transData.transform(offs))
-        if pts_disp:
-            all_pts = np.vstack(pts_disp)
+                    pts_disp.append(col.get_offset_transform().transform(offs))
+        curve_pts = []
+        for ln in ax.lines:
+            if ln.get_visible() and ln.get_transform() == ax.transData and float(ln.get_linewidth() or 0.0) >= 1.0 and ln.get_linestyle() == "-":
+                xd_c = np.asarray(ln.get_xdata(), dtype=float)
+                yd_c = np.asarray(ln.get_ydata(), dtype=float)
+                if len(xd_c) >= 5 and np.all(np.isfinite(xd_c)) and np.all(np.isfinite(yd_c)):
+                    curve_pts.append(ax.transData.transform(np.column_stack([xd_c, yd_c])))
+        all_pts = np.vstack(pts_disp) if pts_disp else np.empty((0, 2))
+        all_curve_pts = np.vstack(curve_pts) if curve_pts else np.empty((0, 2))
+        skip_texts = {id(ax.title), id(ax._left_title), id(ax._right_title), id(ax.xaxis.label), id(ax.yaxis.label)}
+        if len(all_pts) or len(all_curve_pts):
             for tx in ax.texts:
-                if not tx.get_visible() or not tx.get_text().strip():
+                if id(tx) in skip_texts or not tx.get_visible() or not tx.get_text().strip():
                     continue
-                if getattr(tx, "_figurista_panel_label", False) or tx.get_path_effects() or tx.get_bbox_patch() is not None:
+                if getattr(tx, "_figurista_panel_label", False) or tx.get_bbox_patch() is not None:
                     continue
                 try:
                     tbb = tx.get_window_extent(renderer)
                 except Exception:
                     continue
-                inside = (
-                    (all_pts[:, 0] >= tbb.x0)
-                    & (all_pts[:, 0] <= tbb.x1)
-                    & (all_pts[:, 1] >= tbb.y0)
-                    & (all_pts[:, 1] <= tbb.y1)
-                )
-                if int(inside.sum()) >= 3:
-                    occlusion_notes.append(f"'{tx.get_text().strip()}' covers {int(inside.sum())} points")
+                has_halo = bool(tx.get_path_effects())
+                if len(all_pts):
+                    inside = (
+                        (all_pts[:, 0] >= tbb.x0)
+                        & (all_pts[:, 0] <= tbb.x1)
+                        & (all_pts[:, 1] >= tbb.y0)
+                        & (all_pts[:, 1] <= tbb.y1)
+                    )
+                    n_hit = int(inside.sum())
+                    if (not has_halo and n_hit >= 3) or n_hit >= 10:
+                        occlusion_notes.append(f"'{tx.get_text().strip()}' covers {n_hit} points")
+                if len(all_curve_pts):
+                    c_in = (
+                        (all_curve_pts[:, 0] >= tbb.x0 + 1.0)
+                        & (all_curve_pts[:, 0] <= tbb.x1 - 1.0)
+                        & (all_curve_pts[:, 1] >= tbb.y0 + 1.0)
+                        & (all_curve_pts[:, 1] <= tbb.y1 - 1.0)
+                    )
+                    if int(c_in.sum()) >= 2:
+                        occlusion_notes.append(f"'{tx.get_text().strip()}' crosses primary curve")
+
+    # Sibling data-axes overlap check (skip shared twin axes occupying identical bounds)
+    for i in range(len(data_ax_bbs)):
+        ax_i, bb_i = data_ax_bbs[i]
+        area_i = max(1.0, bb_i.width * bb_i.height)
+        for j in range(i + 1, len(data_ax_bbs)):
+            ax_j, bb_j = data_ax_bbs[j]
+            is_twin = (
+                ax_j in ax_i.get_shared_x_axes().get_siblings(ax_i) or ax_j in ax_i.get_shared_y_axes().get_siblings(ax_i)
+            ) and abs(bb_i.x0 - bb_j.x0) < 2.0 and abs(bb_i.y0 - bb_j.y0) < 2.0 and abs(bb_i.width - bb_j.width) < 2.0
+            if is_twin:
+                continue
+            ix = max(0.0, min(bb_i.x1, bb_j.x1) - max(bb_i.x0, bb_j.x0))
+            iy = max(0.0, min(bb_i.y1, bb_j.y1) - max(bb_i.y0, bb_j.y0))
+            area_j = max(1.0, bb_j.width * bb_j.height)
+            frac = (ix * iy) / min(area_i, area_j)
+            if frac > 0.02:
+                geom_fails.append(f"axes overlap {frac:.0%}")
+
+    # Colorbar gutter balance check
+    for cax, cbb in colorbar_axes:
+        parent = getattr(cax, "_figurista_colorbar_parent", None)
+        pbb = parent.get_window_extent(renderer) if parent is not None else None
+        if pbb is None:
+            best_gap = float("inf")
+            for _, dbb in data_ax_bbs:
+                vy = min(cbb.y1, dbb.y1) - max(cbb.y0, dbb.y0)
+                if vy > 0.3 * min(cbb.height, dbb.height) and dbb.x1 <= cbb.x0 + 4.0:
+                    gap = cbb.x0 - dbb.x1
+                    if gap < best_gap:
+                        best_gap = gap
+                        pbb = dbb
+        if pbb is not None:
+            gap_px = cbb.x0 - pbb.x1
+            max_gap = max(0.08 * pbb.width, 5.0 * px_per_mm)
+            if gap_px > max_gap:
+                gutter_notes.append(f"colorbar gap {gap_px / px_per_mm:.1f} mm > {max_gap / px_per_mm:.1f} mm")
 
     collisions: list[str] = []
     for i in range(len(entries)):
@@ -661,6 +811,10 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
                 pbb = box_patch.get_window_extent(renderer)
                 if b1[0] < pbb.x0 - edge_tol or b1[2] > pbb.x1 + edge_tol or b1[1] < pbb.y0 - edge_tol or b1[3] > pbb.y1 + edge_tol:
                     collisions.append(f"box-overflow:'{t1}'")
+                else:
+                    min_pad_px = min(b1[0] - pbb.x0, pbb.x1 - b1[2], b1[1] - pbb.y0, pbb.y1 - b1[3])
+                    if min_pad_px < 1.5 * px_per_pt:
+                        box_pad_notes.append(f"tight-pad:'{t1}' ({min_pad_px / px_per_pt:.1f} pt)")
             except Exception:
                 pass
         for j in range(i + 1, len(entries)):
@@ -749,6 +903,50 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
             if dead_axes
             else "No empty subplots detected.",
         ),
+        Finding(
+            "layout.engine",
+            "fail" if engine_issues else "ok",
+            engine_issues[:3],
+            [],
+            f"Layout engine collapsed/warned: {'; '.join(engine_issues[:2])}" if engine_issues else "Layout engine converged cleanly.",
+        ),
+        Finding(
+            "layout.geometry",
+            "fail" if geom_fails else ("warn" if geom_warns else "ok"),
+            (geom_fails + geom_warns)[:4],
+            [],
+            f"Axis geometry failure: {'; '.join(geom_fails[:3])}"
+            if geom_fails
+            else (f"Tight axis geometry: {'; '.join(geom_warns[:3])}" if geom_warns else "Subplot dimensions and separation ok."),
+        ),
+        Finding(
+            "layout.label_bloat",
+            "warn" if bloat_notes else "ok",
+            bloat_notes[:4],
+            [],
+            f"Long/bloated axis labels narrow plot: {'; '.join(bloat_notes[:3])}" if bloat_notes else "Axis label widths balanced.",
+        ),
+        Finding(
+            "layout.gutter_balance",
+            "warn" if gutter_notes else "ok",
+            gutter_notes[:4],
+            [],
+            f"Detached colorbar gutter: {'; '.join(gutter_notes[:3])}" if gutter_notes else "Companion gutters balanced.",
+        ),
+        Finding(
+            "layout.axis_integrity",
+            "warn" if axis_notes else "ok",
+            axis_notes[:4],
+            [],
+            f"Axis integrity issue: {'; '.join(axis_notes[:3])}" if axis_notes else "Spines and tick intervals uniform.",
+        ),
+        Finding(
+            "layout.box_pad",
+            "warn" if box_pad_notes else "ok",
+            box_pad_notes[:4],
+            [],
+            f"Cramped container inner padding: {'; '.join(box_pad_notes[:3])}" if box_pad_notes else "Container inner padding adequate.",
+        ),
     ]
 
     if profile is not None:
@@ -794,8 +992,12 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
                         break
                 except Exception:
                     pass
-        if "title inside" in forbids_low and fig._suptitle is not None and fig._suptitle.get_visible() and fig._suptitle.get_text().strip():
-            forbid_hits.append("figure-level suptitle inside figure")
+        has_header = any(getattr(tx, "_figurista_header", False) and tx.get_visible() and tx.get_text().strip() for _, _, _, tx in entries)
+        if "title inside" in forbids_low and (
+            (fig._suptitle is not None and fig._suptitle.get_visible() and fig._suptitle.get_text().strip())
+            or has_header
+        ):
+            forbid_hits.append("figure-level title inside figure")
         if profile.forbids:
             findings.append(
                 Finding(
@@ -1011,7 +1213,15 @@ def _check_with_info(
             findings.append(Finding("colour.grayscale", "no-rule", round(pa.min_delta_l, 2), None, f"Grayscale not required by {profile.name}."))
     else:
         findings.append(Finding("colour.cvd", "no-rule", None, 10.0, "No palette supplied."))
-        findings.append(Finding("colour.grayscale", "no-rule", None, 15.0 if profile.grayscale_required else None, "No palette supplied."))
+        findings.append(
+            Finding(
+                "colour.grayscale",
+                "warn" if profile.grayscale_required else "no-rule",
+                None,
+                15.0 if profile.grayscale_required else None,
+                "Grayscale required; pass --colors to verify ΔL* >= 15." if profile.grayscale_required else "No palette supplied.",
+            )
+        )
 
     # 13. glyph.missing
     candidates = [path.with_suffix(".warnings.json"), Path(f"{path}.warnings.json")]
@@ -1080,11 +1290,6 @@ def match(path: Path, colors: list[str] | None = None) -> dict[str, Report]:
     results: dict[str, Report] = {}
     for name in list_profiles(status="read"):
         prof = load_profile(name)
-        if prof.graphical_abstract_px and info["kind"] == "raster" and info["size_px"]:
-            req_w_px, req_h_px = prof.graphical_abstract_px
-            if info["size_px"][0] >= req_w_px and info["size_px"][1] >= req_h_px:
-                results[name] = _check_with_info(path, info, prof, width="graphical_abstract", colors=colors)
-                continue
         if not prof.widths_mm:
             width_key = "single"
         elif measured_w is None:
@@ -1092,4 +1297,6 @@ def match(path: Path, colors: list[str] | None = None) -> dict[str, Report]:
         else:
             width_key = min(prof.widths_mm, key=lambda k: abs(prof.widths_mm[k] - measured_w))
         results[name] = _check_with_info(path, info, prof, width=width_key, colors=colors)
+        if prof.graphical_abstract_px and info["kind"] == "raster" and info["size_px"]:
+            results[f"{name} (GA)"] = _check_with_info(path, info, prof, width="graphical_abstract", colors=colors)
     return results

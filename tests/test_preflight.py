@@ -1,3 +1,5 @@
+import numpy as np
+
 from figurista.export import export
 from figurista.preflight import check, check_figure
 from figurista.profiles import load_profile
@@ -355,11 +357,17 @@ def test_pdf_cropbox_svg_defs_tspan_tiff_cm_and_match_ga(tmp_path):
     rep_cm = {f.id: f for f in check(tiff_cm, plos, "single").findings}
     assert rep_cm["raster.dpi"].level == "ok"
 
-    # Match evaluates graphical_abstract pixels for Elsevier
+    # Match evaluates graphical_abstract pixels separately under 'elsevier (GA)'
     els_ga = tmp_path / "ga.jpg"
     Image.new("RGB", (1328, 531), (255, 255, 255)).save(els_ga, format="JPEG", dpi=(500, 500))
     matches = match(els_ga)
-    assert matches["elsevier"].passed is True
+    assert matches["elsevier (GA)"].passed is True
+
+    # Wrong-width 120x80 mm raster at 500 dpi must NOT pass main 'elsevier' column check
+    bad_els = tmp_path / "bad_width.tiff"
+    Image.new("RGB", (2362, 1575), (255, 255, 255)).save(bad_els, format="TIFF", dpi=(500, 500))
+    m_bad = match(bad_els)
+    assert m_bad["elsevier"].passed is False
 
 
 def test_svg_inherited_stroke_width_empty_text_and_polar_axes(tmp_path):
@@ -382,3 +390,104 @@ def test_svg_inherited_stroke_width_empty_text_and_polar_axes(tmp_path):
         ax.set_yticklabels([])
         fmap = {f.id: f for f in check_figure(fig, nat)}
         assert "layout.collision" in fmap
+
+
+def test_svg_comments_pdf_xobject_lw_size_height_file_size_and_apsr_colors_warn(tmp_path):
+    from PIL import Image
+    from pypdf import PdfWriter
+    from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject
+
+    nat = load_profile("nature")
+    svg = tmp_path / "comments_pi.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="89mm" height="50mm" viewBox="0 0 252.28 141.73">'
+        "<!-- Inkscape export comment --><?xml-stylesheet type='text/css'?>"
+        '<path d="M0 10 L50 10" stroke="#000" stroke-width="0.6pt"/>'
+        '<text x="10" y="20" style="font-family:Arial;font-size:6pt">OK</text>'
+        "</svg>",
+        encoding="utf-8",
+    )
+    rep_svg = {f.id: f for f in check(svg, nat, "single").findings}
+    assert rep_svg["line.min"].level == "ok" and rep_svg["text.min"].level == "ok"
+
+    # PDF Form XObject inheriting 0.1 w hairline from parent stream must fail line.min
+    w = PdfWriter()
+    page = w.add_blank_page(width=252.28, height=141.73)
+    form = DecodedStreamObject()
+    form[NameObject("/Type")] = NameObject("/XObject")
+    form[NameObject("/Subtype")] = NameObject("/Form")
+    form[NameObject("/BBox")] = ArrayObject()
+    form.set_data(b"10 10 m 50 50 l S")
+    form_ref = w._add_object(form)
+    page[NameObject("/Resources")] = DictionaryObject({NameObject("/XObject"): DictionaryObject({NameObject("/F1"): form_ref})})
+    cs = DecodedStreamObject()
+    cs.set_data(b"0.1 w /F1 Do")
+    page[NameObject("/Contents")] = w._add_object(cs)
+    inh_pdf = tmp_path / "xobj_hairline.pdf"
+    with inh_pdf.open("wb") as fh:
+        w.write(fh)
+    assert "line.min" in ids(check(inh_pdf, nat, "single"), "fail")
+
+    # size.height fail on Nature > 170mm + apsr omitted colors warn
+    with figure(nat, "single", 190) as tall_fig:
+        tall_fig.add_subplot().plot([0, 1], [0, 1])
+        [tall_pdf] = export(tall_fig, tmp_path / "tall", nat, ["pdf"])
+    assert "size.height" in ids(check(tall_pdf, nat, "single"), "fail")
+    apsr = load_profile("apsr")
+    assert {f.id: f for f in check(tall_pdf, apsr, "single", colors=None).findings}["colour.grayscale"].level == "warn"
+
+    # file.size fail when exceeding plos 10 MB limit
+    big = tmp_path / "big.tiff"
+    arr = np.random.default_rng(0).integers(0, 256, size=(2400, 2200, 3), dtype=np.uint8)
+    Image.fromarray(arr).save(big, format="TIFF", compression="raw", dpi=(300, 300))
+    assert "file.size" in ids(check(big, load_profile("plos"), "single"), "fail")
+
+
+def test_high_if_spatial_gates_geometry_label_bloat_gutter_occlusion_axis_and_box_pad():
+    from matplotlib.patches import FancyBboxPatch
+    from figurista.craft import editorial_header, range_frame
+
+    sci = load_profile("science")
+    with figure(sci, "double", 70, look="journal") as fig_sci:
+        fig_sci.add_subplot().plot([0, 1], [0, 1])
+        editorial_header(fig_sci, "Forbidden Title Inside Science")
+        assert {f.id: f for f in check_figure(fig_sci, sci)}["figure.forbids"].level == "fail"
+
+    nat = load_profile("nature")
+    with figure(nat, "double", 70, look="journal") as fig_geom:
+        fig_geom.set_layout_engine(None)
+        ax_squished = fig_geom.add_axes([0.1, 0.5, 0.8, 0.04])  # ~2.8 mm tall (< 6 mm fail)
+        ax_squished.plot([0, 1], [0, 1])
+        ax_a = fig_geom.add_axes([0.1, 0.1, 0.4, 0.35])
+        ax_b = fig_geom.add_axes([0.3, 0.15, 0.4, 0.35])  # ~50% overlap fail
+        ax_a.plot([0, 1], [0, 1])
+        ax_b.plot([0, 1], [0, 1])
+        fgeom = {f.id: f for f in check_figure(fig_geom, nat)}
+        assert fgeom["layout.geometry"].level == "fail"
+
+    with figure(nat, "double", 80, look="journal") as fig_hi:
+        fig_hi.set_layout_engine(None)
+        ax = fig_hi.add_axes([0.35, 0.18, 0.35, 0.68])
+        x = np.linspace(0, 10, 40)
+        ax.plot(x, 2 * x, lw=1.8)
+        ax.scatter(np.full(15, 5.0), np.full(15, 10.0), s=10)
+        # Haloed text stamped directly on 15 scatter points + primary solid line
+        ax.text(5.0, 10.0, "Curve Chew", fontsize=6.5, fontweight="bold")
+        ax.set_yticks([0, 10])
+        ax.set_yticklabels(["Log GDP/cap (base 10, +1 SD)", "Short"], fontsize=6.5)
+        ax.set_xticks([0, 4, 8, 9])  # Non-uniform (4, 4, 1)
+        range_frame(ax, (0.0, 7.0), (0.0, 20.0), clip_ticks=False)  # Data extends to 10 > 7 overhang
+        cax = fig_hi.add_axes([0.82, 0.18, 0.02, 0.68], label="<colorbar>")
+        cax.set_yticks([])
+
+        box = FancyBboxPatch((0.5, 12.0), 3.2, 0.95, boxstyle="round,pad=0.0,rounding_size=0.05")
+        ax.add_patch(box)
+        tb = ax.text(2.1, 12.475, "CRAMP", ha="center", va="center", fontsize=6.5)
+        tb._figurista_box_patch = box
+
+        fhi = {f.id: f for f in check_figure(fig_hi, nat)}
+        assert fhi["layout.label_bloat"].level == "warn"
+        assert fhi["layout.gutter_balance"].level == "warn"
+        assert fhi["layout.occlusion"].level == "warn"
+        assert fhi["layout.axis_integrity"].level == "warn"
+        assert fhi["layout.box_pad"].level == "warn"
