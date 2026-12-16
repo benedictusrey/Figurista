@@ -1,1 +1,1 @@
-/social-introduction /fierce gapminder_indicators.csv "Continental life expectancy converged rapidly since 1952 except sub-Saharan spreads"
+/figurista neutral editorial double gapminder.csv "Asia converged on longevity while Africa stalled in the 1990s"

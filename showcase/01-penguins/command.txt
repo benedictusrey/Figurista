@@ -1,1 +1,1 @@
-/scientific-resultsdata /nature-style /colorful penguins.csv "Gentoo penguins weigh more than Adelie and Chinstrap across flipper lengths"
+/figurista nature journal double penguins.csv "Gentoo penguins weigh more than Adelie and Chinstrap"

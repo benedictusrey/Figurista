@@ -1,1 +1,1 @@
-/scientific-viz /science-style /fierce GLB.Ts+dSST.csv "Global warming accelerates across both hemispheres"
+/figurista science journal double GLB+NH+SH.csv "Global and hemispheric warming accelerates since 1980"

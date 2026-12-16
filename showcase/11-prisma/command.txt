@@ -1,1 +1,1 @@
-/social-method /plos-style prisma_counts.csv "Gold Corpus PRISMA 2020 screening retained 240 CC BY figures"
+/figurista plos abstract double prisma_counts.csv "Illustrative screening pipeline to 240 Gold Corpus figures"

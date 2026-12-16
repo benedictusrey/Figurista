@@ -1,28 +1,20 @@
 # Figurista Preflight & Verification Summary
 
-## G1 Showcase Technical Preflight (12/12 PASS)
+## G1 Showcase Technical + Visual Preflight (12/12 PASS)
+
+Every showcase figure passes journal format, dimensions, vector fonts, stroke weights, Machado (2009) CVD/grayscale checks, `layout.collision` (`0` overlaps/clips), and `text.ascii_leak` (`0` ASCII leaks).
 
 | # | Showcase | Command | Target Deliverable | Journal Profile | Width | Result |
 |---|---|---|---|---|---|---|
-| 01 | `showcase/01-penguins/` | `/scientific-resultsdata /nature-style /colorful` | `after.pdf` | `nature` | `double` | **PASS** |
-| 02 | `showcase/02-temperature/` | `/scientific-viz /science-style /fierce` | `after.pdf` | `science` | `double` | **PASS** |
-| 03 | `showcase/03-survival/` | `/scientific-resultsdata /elsevier-style /spotlight` | `after.pdf` | `elsevier` | `double` | **PASS** |
-| 04 | `showcase/04-rnaseq/` | `/scientific-resultsdata /pnas-style` | `after.pdf` | `pnas` | `double` | **PASS** |
-| 05 | `showcase/05-benchmark/` | `/scientific-resultsdata /monochrome` | `after.pdf` | `neutral` | `single` | **PASS** |
-| 06 | `showcase/06-microscopy/` | `/scientific-viz /plos-style` | `after.tiff` | `plos` | `double` | **PASS** |
-| 07 | `showcase/07-coefficients/` | `/social-resultsdata /apsr-style /monochrome` | `after.pdf` (+ alt text) | `apsr` | `single` | **PASS** |
-| 08 | `showcase/08-event-study/` | `/social-resultsdata /spotlight` | `after.pdf` ("Simulated" stamped) | `neutral` | `single` | **PASS** |
-| 09 | `showcase/09-likert/` | `/social-resultsdata /colorful` | `after.pdf` | `neutral` | `double` | **PASS** |
-| 10 | `showcase/10-map-trend/` | `/social-introduction /fierce` | `after.pdf` | `neutral` | `double` | **PASS** |
-| 11 | `showcase/11-prisma/` | `/social-method /plos-style` | `after.tiff` | `plos` | `double` | **PASS** |
-| 12 | `showcase/12-graphical-abstract/` | `/graphical-abstract /elsevier-style` | `after.pdf` + `after.png` (`>= 1328x531 px`) | `elsevier` | `double` | **PASS** |
-
-## Behavior Checks (`outputs/behavior-checks/`)
-- `task8_small_n_missing.{pdf,png}`: raw points visible (`n=4, 4, 23`), missingness (`6`) reported, Nature preflight **PASS**.
-- `task8_timeseries_gap.{pdf,png}`: NaN time-series gap broken visually, Nature preflight **PASS**.
-- `task9_coefficients.{pdf,png}`: sorted OLS estimates, zero reference line, 95% CI, APSR grayscale preflight **PASS**.
-- `task9_likert_dk.{pdf,png}`: 12% `"Don't know"` bar displayed separately alongside Likert stack, Neutral preflight **PASS**.
-- `task9_privacy_check.txt`: explicit privacy refusal & district aggregation offer for `n < 10` village coordinates.
-- `task10_pie_rescued.{pdf,png}`: 3D rainbow pie rescued with untouched original data table, Nature preflight **PASS**.
-- `task10_apsr_pack/`: APSR submission bundle (`Fig1.pdf`, `Fig1.eps`, `Fig1.tiff`, `Fig1.alt-text.md`, `Fig1.passport.md`) passing `colour.grayscale`.
-- `task10_graphical_abstract.{pdf,png}`: Elsevier vector graphical abstract (`2252 x 924 px >= 1328 x 531 px`).
+| 01 | `showcase/01-penguins/` | `/figurista nature journal double penguins.csv` | `after.pdf` | `nature` | `double` | **PASS** |
+| 02 | `showcase/02-temperature/` | `/figurista science journal double GLB+NH+SH.csv` | `after.pdf` | `science` | `double` | **PASS** |
+| 03 | `showcase/03-survival/` | `/figurista elsevier spotlight double colon.csv` | `after.pdf` | `elsevier` | `double` | **PASS** |
+| 04 | `showcase/04-rnaseq/` | `/figurista pnas journal double nci60_de.csv` | `after.pdf` | `pnas` | `double` | **PASS** |
+| 05 | `showcase/05-benchmark/` | `/figurista neutral editorial double palette_benchmark.csv` | `after.pdf` | `neutral` | `double` | **PASS** |
+| 06 | `showcase/06-microscopy/` | `/figurista plos journal double cell_qpi.npy` | `after.tiff` | `plos` | `double` | **PASS** |
+| 07 | `showcase/07-coefficients/` | `/figurista apsr monochrome double gapminder.csv` | `after.pdf` (+ alt text) | `apsr` | `double` | **PASS** |
+| 08 | `showcase/08-event-study/` | `/figurista neutral editorial spotlight double event_study.csv` | `after.pdf` ("Simulated" stamped) | `neutral` | `double` | **PASS** |
+| 09 | `showcase/09-likert/` | `/figurista neutral editorial double wvs_survey.csv` | `after.pdf` | `neutral` | `double` | **PASS** |
+| 10 | `showcase/10-map-trend/` | `/figurista neutral editorial double gapminder.csv` | `after.pdf` | `neutral` | `double` | **PASS** |
+| 11 | `showcase/11-prisma/` | `/figurista plos abstract double prisma_counts.csv` | `after.tiff` | `plos` | `double` | **PASS** |
+| 12 | `showcase/12-graphical-abstract/` | `/figurista elsevier abstract graphical_abstract penguins.csv` | `after.pdf` + `after.png` (`3740x1496 px >= 1328x531 px`) | `elsevier` | `double` | **PASS** |

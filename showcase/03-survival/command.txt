@@ -1,1 +1,1 @@
-/scientific-resultsdata /elsevier-style /spotlight colon.csv "Levamisole + 5-FU improves recurrence-free colon cancer survival"
+/figurista elsevier spotlight double colon.csv "Levamisole plus 5-FU improves recurrence-free survival"

@@ -6,25 +6,17 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
+from figurista.craft import callout_label, direct_labels, editorial_header, range_frame, source_footer
 from figurista.export import export
 from figurista.palette import pick
-from figurista.preflight import check
+from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
-from figurista.style import figure, panel_label
+from figurista.style import INK_PRIMARY, figure, panel_label
 
 HERE = Path(__file__).resolve().parent
-
-
-def _write_report(out_dir: Path, target: Path, journal: str, width: str, colors: list[str]) -> None:
-    prof = load_profile(journal)
-    rep = check(target, prof, width=width, colors=colors)
-    status = "PASS" if rep.passed else "FAIL"
-    lines = [f"Figurista preflight: {status} | file={target.name} | journal={journal} | width={width}"]
-    for f in rep.findings:
-        lines.append(f"  [{f.level.upper():7s}] {f.id}: {f.message} (measured={f.measured}, required={f.required})")
-    (out_dir / "report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main(out_dir: Path) -> None:
@@ -33,7 +25,7 @@ def main(out_dir: Path) -> None:
     reg = df.groupby(["continent", "year"])["lifeExp"].mean().reset_index()
     latest = df[df["year"] == 2007].copy()
 
-    fig_b, ax_b = plt.subplots(figsize=(5.5, 4))
+    fig_b, ax_b = plt.subplots(figsize=(5.5, 4), layout="constrained")
     for c in sorted(reg["continent"].unique()):
         sub = reg[reg["continent"] == c]
         ax_b.plot(sub["year"], sub["lifeExp"], label=c)
@@ -44,37 +36,98 @@ def main(out_dir: Path) -> None:
 
     prof = load_profile("neutral")
     conts = ["Africa", "Asia", "Americas", "Europe", "Oceania"]
-    inks = pick(len(conts), "fierce")
+    inks = pick(len(conts), "editorial")
+    col_map = dict(zip(conts, inks))
 
-    with figure(prof, "double", 74, look="fierce") as fig:
-        gs = fig.add_gridspec(1, 2, width_ratios=[1.5, 1.0], wspace=0.35)
+    with figure(prof, "double", 86, look="editorial", mode="editorial") as fig:
+        gs = fig.add_gridspec(1, 2, width_ratios=[1.55, 1.0], wspace=0.07)
         ax1 = fig.add_subplot(gs[0])
-        ax2 = fig.add_subplot(gs[1])
+        ax2 = fig.add_subplot(gs[1], sharey=ax1)
 
+        ax1.set_ylim(35, 86)
+        ax1.set_xlim(1950, 2027)
+        entries = []
         for idx, c in enumerate(conts):
             sub = reg[reg["continent"] == c]
-            ax1.plot(sub["year"], sub["lifeExp"], color=inks[idx].fill, marker=inks[idx].marker,
-                     linestyle=inks[idx].linestyle, markersize=3, linewidth=1.3)
-            end_y = float(sub["lifeExp"].iloc[-1])
-            nudge = 1.2 if c == "Oceania" else (-1.2 if c == "Europe" else 0.0)
-            ax1.text(2008.2, end_y + nudge, c, fontsize=6.5, va="center", color="#262626", fontweight="bold" if idx == 0 else "normal")
-        ax1.set_xlim(1950, 2019)
+            ink = col_map[c]
+            is_hi = c in {"Asia", "Africa"}
+            ax1.plot(
+                sub["year"],
+                sub["lifeExp"],
+                color=ink.stroke,
+                linewidth=1.9 if is_hi else 1.25,
+                alpha=0.95 if is_hi else 0.78,
+                zorder=4 if is_hi else 3,
+            )
+            y_end = float(sub["lifeExp"].iloc[-1])
+            ax1.scatter([2007], [y_end], color=ink.fill, edgecolor="white", lw=0.6, s=22, zorder=5)
+            entries.append((y_end, f"{c} {y_end:.1f}", ink.stroke))
+
+        direct_labels(ax1, 2007.2, entries, min_sep=3.8, x_pad_frac=0.03, fontsize=6.5, fontweight="bold", colored_text=True)
+
+        asia_1952 = float(reg.loc[(reg["continent"] == "Asia") & (reg["year"] == 1952), "lifeExp"].iloc[0])
+        asia_2007 = float(reg.loc[(reg["continent"] == "Asia") & (reg["year"] == 2007), "lifeExp"].iloc[0])
+        callout_label(
+            ax1,
+            1977,
+            float(reg.loc[(reg["continent"] == "Asia") & (reg["year"] == 1977), "lifeExp"].iloc[0]),
+            f"Asia +{asia_2007 - asia_1952:.0f} yr surge",
+            -28,
+            12,
+            color=col_map["Asia"].stroke,
+            fontsize=6.2,
+            fontweight="bold",
+        )
+        callout_label(
+            ax1,
+            1997,
+            float(reg.loc[(reg["continent"] == "Africa") & (reg["year"] == 1997), "lifeExp"].iloc[0]),
+            "1990s plateau",
+            0,
+            -14,
+            color=col_map["Africa"].stroke,
+            fontsize=6.2,
+        )
+
+        ax1.set_xticks([1952, 1967, 1982, 1997, 2007])
         ax1.set_xlabel("Year")
-        ax1.set_ylabel("Mean life expectancy (years)")
-        panel_label(ax1, 0, prof)
+        ax1.set_ylabel("Life expectancy (years)")
+        range_frame(ax1, (1952.0, 2007.0), (40.0, 85.0))
+        panel_label(ax1, 0, prof, x_pt=-22.0, y_pt=3.0)
 
+        # Panel b: aligned vertical min-max + IQR + median strip beside 2007!
         medians = latest.groupby("continent")["lifeExp"].agg(["median", "min", "max"]).loc[conts].sort_values("median")
-        for idx, (c, r) in enumerate(medians.iterrows()):
-            ink = inks[conts.index(c)]
-            ax2.plot([r["min"], r["max"]], [idx, idx], color="#808080", linewidth=1.2)
-            ax2.scatter([r["median"]], [idx], color=ink.fill, edgecolor=ink.edge, marker=ink.marker, s=26, zorder=4)
-        ax2.set_yticks(range(len(medians)), medians.index)
-        ax2.set_xlabel("2007 range & median (yr)")
-        panel_label(ax2, 1, prof)
+        rng = np.random.default_rng(7)
+        for pos, (c, r) in enumerate(medians.iterrows()):
+            ink = col_map[c]
+            vals = latest.loc[latest["continent"] == c, "lifeExp"].to_numpy()
+            q25, q75 = float(np.percentile(vals, 25)), float(np.percentile(vals, 75))
+            ax2.scatter(pos + rng.uniform(-0.14, 0.14, size=len(vals)), vals, color=ink.fill, alpha=0.35, s=11, linewidths=0, zorder=2)
+            ax2.plot([pos, pos], [float(r["min"]), float(r["max"])], color=ink.stroke, lw=1.0, zorder=3)
+            ax2.plot([pos, pos], [q25, q75], color=ink.stroke, lw=3.2, solid_capstyle="round", zorder=4)
+            ax2.scatter([pos], [float(r["median"])], color=ink.fill, edgecolor="white", lw=0.85, marker="D", s=26, zorder=6)
 
-        export(fig, out_dir / "after", prof, ["pdf", "png"])
+        ax2.set_xlim(-0.6, len(medians) - 0.4)
+        ax2.set_xticks(range(len(medians)), medians.index, rotation=20, ha="right")
+        ax2.set_xlabel("2007 country spread (IQR & median)")
+        ax2.tick_params(labelleft=False)
+        range_frame(ax2, (0.0, float(len(medians) - 1)), (40.0, 85.0))
+        panel_label(ax2, 1, prof, x_pt=-8.0, y_pt=3.0)
 
-    _write_report(out_dir, out_dir / "after.pdf", "neutral", "double", [i.fill for i in inks])
+        editorial_header(
+            fig,
+            "Asia closed most of the longevity gap while sub-Saharan Africa stalled in the 1990s",
+            "Gapminder (CC BY 4.0) \u00b7 regional mean trends (1952\u20132007) paired with 2007 within-continent spread",
+            accent=col_map["Asia"].stroke,
+            top_rect=0.84,
+        )
+        source_footer(fig, "Source: Gapminder population-unweighted country summaries; diamonds mark 2007 regional medians.")
+
+        extra = check_figure(fig, prof)
+        [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])
+
+    rep = check(pdf, prof, width="double", colors=[i.fill for i in inks], extra_findings=extra)
+    (out_dir / "report.txt").write_text(format_report(rep, pdf.name, "neutral", "double") + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

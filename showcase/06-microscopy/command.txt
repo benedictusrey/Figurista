@@ -1,1 +1,1 @@
-/scientific-viz /plos-style cell_qpi.npy "Quantitative phase cell cross-section (0.107 um/px)"  # PLOS TIFF checked
+/figurista plos journal double cell_qpi.npy "Quantitative phase profile spans the 134.5 um2 main cell"

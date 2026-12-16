@@ -1,1 +1,1 @@
-/scientific-resultsdata /monochrome palette_benchmark.csv "Figurista Five exceeds ΔE2000 20 and ΔL* 15 across seeds"  # neutral (ieee unverified)
+/figurista neutral editorial double palette_benchmark.csv "Figurista Five doubles worst-case CVD separation"

@@ -147,7 +147,7 @@ def direct_labels(
     min_sep: float | None = None,
     x_pad_frac: float = 0.03,
     fontsize: float = 7.0,
-    fontweight: str = "semibold",
+    fontweight: str = "bold",
     elbow: bool = True,
     colored_text: bool = True,
 ) -> list[tuple[float, str]]:
@@ -253,7 +253,7 @@ def regime_band(
             va="top",
             fontsize=fontsize,
             color=text_color or INK_MUTED,
-            fontweight="semibold",
+            fontweight="bold",
         )
 
 
@@ -281,8 +281,8 @@ def editorial_header(
     *,
     accent: str = "#5c0d43",
     rule: bool = True,
-    title_pt: float = 10.5,
-    sub_pt: float = 7.5,
+    title_pt: float = 8.0,
+    sub_pt: float = 7.0,
     left: float = 0.03,
     top_rect: float = 0.85,
 ) -> None:

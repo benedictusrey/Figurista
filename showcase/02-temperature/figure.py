@@ -6,14 +6,14 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
+from figurista.craft import callout_label, range_frame, regime_band
 from figurista.export import export
 from figurista.palette import pick
-from figurista.preflight import check
+from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
-from figurista.style import figure, panel_label
+from figurista.style import INK_MUTED, figure, panel_label
 
 HERE = Path(__file__).resolve().parent
 
@@ -25,64 +25,95 @@ def _load_gistemp(csv_path: Path) -> pd.DataFrame:
     return df.dropna()
 
 
-def _write_report(out_dir: Path, target: Path, journal: str, width: str, colors: list[str]) -> None:
-    prof = load_profile(journal)
-    rep = check(target, prof, width=width, colors=colors)
-    status = "PASS" if rep.passed else "FAIL"
-    lines = [f"Figurista preflight: {status} | file={target.name} | journal={journal} | width={width}"]
-    for f in rep.findings:
-        lines.append(f"  [{f.level.upper():7s}] {f.id}: {f.message} (measured={f.measured}, required={f.required})")
-    (out_dir / "report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
 def main(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     glb = _load_gistemp(HERE / "data" / "GLB.Ts+dSST.csv")
     nh = _load_gistemp(HERE / "data" / "NH.Ts+dSST.csv")
     sh = _load_gistemp(HERE / "data" / "SH.Ts+dSST.csv")
 
-    fig_b, ax_b = plt.subplots(figsize=(6, 4))
+    fig_b, ax_b = plt.subplots(figsize=(6, 4), layout="constrained")
     ax_b.plot(glb["Year"], glb["J-D"], label="Global")
     ax_b.plot(nh["Year"], nh["J-D"], label="Northern")
     ax_b.plot(sh["Year"], sh["J-D"], label="Southern")
     ax_b.legend()
     ax_b.set_title("Global and Hemispheric Temperature Anomaly")
-    ax_b.set_ylabel("Anomaly (C)")
+    ax_b.set_ylabel("Anomaly (\u00b0C)")
     fig_b.savefig(out_dir / "before.png", dpi=150)
     plt.close(fig_b)
 
     prof = load_profile("science")
-    inks = pick(3, "fierce")
+    inks = pick(3, "journal")
+    col_nh = inks[2].fill  # #7679cb periwinkle
+    col_sh = inks[1].stroke  # #946200 ochre (zero red-green, CVD ΔE2000 >= 10)
 
-    with figure(prof, "double", 88, look="fierce") as fig:
-        gs = fig.add_gridspec(2, 2, height_ratios=[1.8, 1.0], hspace=0.45, wspace=0.28)
+    glb_roll = glb["J-D"].rolling(11, center=True).mean()
+    nh_roll = nh["J-D"].rolling(11, center=True).mean()
+    sh_roll = sh["J-D"].rolling(11, center=True).mean()
+
+    with figure(prof, "double", 96, look="journal") as fig:
+        gs = fig.add_gridspec(2, 2, height_ratios=[1.42, 1.12], hspace=0.34, wspace=0.10)
         ax_hero = fig.add_subplot(gs[0, :])
-        ax_nh = fig.add_subplot(gs[1, 0], sharey=ax_hero)
-        ax_sh = fig.add_subplot(gs[1, 1], sharey=ax_hero)
+        ax_nh = fig.add_subplot(gs[1, 0])
+        ax_sh = fig.add_subplot(gs[1, 1], sharey=ax_nh)
 
-        ax_hero.axhline(0.0, color="#808080", linestyle="--", linewidth=0.7)
-        ax_hero.plot(glb["Year"], glb["J-D"], color="#acacac", linewidth=0.7)
-        roll = glb["J-D"].rolling(11, center=True).mean()
-        ax_hero.plot(glb["Year"], roll, color=inks[0].fill, linewidth=1.8)
-        ax_hero.text(2005, 1.15, "11-yr mean\n(Global, n=145 yr)", color=inks[0].fill, fontsize=7, fontweight="bold", ha="right")
-        ax_hero.set_ylabel("Temp. anomaly (°C vs 1951–80)")
-        panel_label(ax_hero, 0, prof)
+        regime_band(ax_hero, 1951, 1980, label="1951\u20131980 ref.", color="#6e7782", alpha=0.09, fontsize=6.0)
+        ax_hero.axhline(0.0, color="#8d96a0", linestyle="--", linewidth=0.65, zorder=1)
+        ax_hero.plot(glb["Year"], glb["J-D"], color="#9aa1aa", linewidth=0.75, alpha=0.75, zorder=2)
+        ax_hero.plot(glb["Year"], glb_roll, color=inks[0].fill, linewidth=1.9, zorder=4)
 
-        for ax, df_h, label, ink, idx in [
-            (ax_nh, nh, "Northern Hemisphere", inks[1], 1),
-            (ax_sh, sh, "Southern Hemisphere", inks[2], 2),
-        ]:
-            ax.axhline(0.0, color="#808080", linestyle="--", linewidth=0.6)
-            ax.plot(df_h["Year"], df_h["J-D"], color="#acacac", linewidth=0.6)
-            ax.plot(df_h["Year"], df_h["J-D"].rolling(11, center=True).mean(), color=ink.fill, linewidth=1.4)
-            ax.text(0.04, 0.90, label, transform=ax.transAxes, fontsize=7, fontweight="bold")
+        last_yr = int(glb["Year"].iloc[-1])
+        last_val = float(glb["J-D"].iloc[-1])
+        ax_hero.scatter([last_yr], [last_val], color=inks[0].fill, edgecolor="white", linewidth=0.6, s=22, zorder=6)
+        callout_label(ax_hero, 1944, float(glb.loc[glb["Year"] == 1944, "J-D"].iloc[0]), "Annual mean", -10, 18, color=INK_MUTED, fontsize=6.2)
+        callout_label(
+            ax_hero,
+            2014,
+            float(glb_roll.loc[glb["Year"] == 2014].iloc[0]),
+            f"11-yr rolling mean (n = {len(glb)} yr)",
+            -44,
+            15,
+            color=inks[0].fill,
+            fontsize=6.5,
+            fontweight="bold",
+        )
+        ax_hero.text(last_yr + 2.5, last_val, f"{last_yr}\n+{last_val:.2f} \u00b0C", color=inks[0].fill, fontsize=6.2, fontweight="bold", va="center", ha="left")
+        ax_hero.set_xlim(1878, last_yr + 15)
+        ax_hero.set_ylim(-0.62, 1.58)
+        ax_hero.set_ylabel("Temp. anomaly (\u00b0C vs. 1951\u201380)")
+        range_frame(ax_hero, (1880.0, float(last_yr)), (-0.6, 1.5))
+        panel_label(ax_hero, 0, prof, x_pt=-24.0, y_pt=4.0)
+
+        for idx, (ax, df_h, roll_h, title_h, col_h) in enumerate(
+            [
+                (ax_nh, nh, nh_roll, "Northern Hemisphere", col_nh),
+                (ax_sh, sh, sh_roll, "Southern Hemisphere", col_sh),
+            ],
+            start=1,
+        ):
+            regime_band(ax, 1951, 1980, color="#6e7782", alpha=0.08)
+            ax.axhline(0.0, color="#8d96a0", linestyle="--", linewidth=0.6, zorder=1)
+            ax.plot(glb["Year"], glb_roll, color="#c2c8d0", linestyle="--", linewidth=0.95, zorder=2)
+            ax.plot(df_h["Year"], df_h["J-D"], color="#9aa1aa", linewidth=0.55, alpha=0.6, zorder=2)
+            ax.plot(df_h["Year"], roll_h, color=col_h, linewidth=1.6, zorder=4)
+            y_last = float(df_h["J-D"].iloc[-1])
+            ax.scatter([last_yr], [y_last], color=col_h, edgecolor="white", linewidth=0.5, s=18, zorder=6)
+            ax.text(last_yr + 2.0, y_last, f"+{y_last:.2f} \u00b0C", color=col_h, fontsize=6.0, fontweight="bold", va="center", ha="left")
+            ax.set_xlim(1878, last_yr + 16)
+            ax.set_ylim(-0.72, 1.88)
+            ax.set_title(title_h, fontsize=7.5, fontweight="bold", loc="left", pad=4)
             ax.set_xlabel("Year")
-            panel_label(ax, idx, prof)
-        ax_nh.set_ylabel("Anomaly (°C)")
+            range_frame(ax, (1880.0, float(last_yr)), (-0.7, 1.8))
+            panel_label(ax, idx, prof, x_pt=-24.0 if idx == 1 else -10.0, y_pt=4.0)
 
-        export(fig, out_dir / "after", prof, ["pdf", "png"])
+        ax_nh.text(1916, 0.25, "Global 11-yr ref.", color="#7c848e", fontsize=6.0, ha="left")
+        ax_nh.set_ylabel("Temp. anomaly (\u00b0C)")
+        ax_sh.tick_params(labelleft=False)
 
-    _write_report(out_dir, out_dir / "after.pdf", "science", "double", [i.fill for i in inks])
+        extra = check_figure(fig, prof)
+        [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])
+
+    rep = check(pdf, prof, width="double", colors=[inks[0].fill, col_nh, col_sh], extra_findings=extra)
+    (out_dir / "report.txt").write_text(format_report(rep, pdf.name, "science", "double") + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

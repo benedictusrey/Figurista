@@ -9,58 +9,83 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from figurista.craft import direct_labels, range_frame
 from figurista.export import export
 from figurista.palette import pick
-from figurista.preflight import check
+from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
-from figurista.style import figure
+from figurista.style import INK_MUTED, INK_PRIMARY, figure
 
 HERE = Path(__file__).resolve().parent
 
 
-def _km_curve(times: np.ndarray, events: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def _km_with_ci(times: np.ndarray, events: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     order = np.argsort(times)
-    t_sorted, e_sorted = times[order], events[order]
-    uniq_t = np.unique(t_sorted)
+    t_s, e_s = times[order], events[order]
+    uniq_t = np.unique(t_s)
     surv = 1.0
-    xs, ys = [0.0], [1.0]
-    n_at_risk = len(t_sorted)
+    var_sum = 0.0
+    xs, ys, lo_ci, hi_ci = [0.0], [1.0], [1.0], [1.0]
+    cens_t, cens_y = [], []
+    n_risk = len(t_s)
     for t in uniq_t:
-        mask = t_sorted == t
-        d = int(e_sorted[mask].sum())
+        mask = t_s == t
+        d = int(e_s[mask].sum())
         c = int(mask.sum()) - d
-        if d > 0 and n_at_risk > 0:
-            surv *= 1.0 - d / n_at_risk
+        if d > 0 and n_risk > 0:
+            if n_risk > d:
+                var_sum += d / (n_risk * (n_risk - d))
+            surv *= 1.0 - d / n_risk
+            se = surv * np.sqrt(var_sum)
             xs.extend([float(t), float(t)])
             ys.extend([ys[-1], surv])
-        n_at_risk -= d + c
+            lo_ci.extend([lo_ci[-1], max(0.0, surv - 1.96 * se)])
+            hi_ci.extend([hi_ci[-1], min(1.0, surv + 1.96 * se)])
+        if c > 0:
+            cens_t.append(float(t))
+            cens_y.append(surv)
+        n_risk -= d + c
     xs.append(float(uniq_t.max()))
     ys.append(surv)
-    return np.array(xs), np.array(ys)
+    lo_ci.append(lo_ci[-1])
+    hi_ci.append(hi_ci[-1])
+    return np.array(xs), np.array(ys), np.array(lo_ci), np.array(hi_ci), np.column_stack([cens_t, cens_y]) if cens_t else np.empty((0, 2))
 
 
-def _write_report(out_dir: Path, target: Path, journal: str, width: str, colors: list[str]) -> None:
-    prof = load_profile(journal)
-    rep = check(target, prof, width=width, colors=colors)
-    status = "PASS" if rep.passed else "FAIL"
-    lines = [f"Figurista preflight: {status} | file={target.name} | journal={journal} | width={width}"]
-    for f in rep.findings:
-        lines.append(f"  [{f.level.upper():7s}] {f.id}: {f.message} (measured={f.measured}, required={f.required})")
-    (out_dir / "report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+def _logrank_chi2(df: pd.DataFrame) -> float:
+    times = np.sort(df.loc[df["status"] == 1, "years"].unique())
+    arms = ["Obs", "Lev", "Lev+5FU"]
+    obs = np.zeros(3)
+    exp = np.zeros(3)
+    cov = np.zeros((3, 3))
+    for t in times:
+        at_risk = np.array([int((df.loc[df["rx"] == a, "years"] >= t).sum()) for a in arms], dtype=float)
+        events = np.array([int(((df["rx"] == a) & (df["years"] == t) & (df["status"] == 1)).sum()) for a in arms], dtype=float)
+        n_tot = at_risk.sum()
+        d_tot = events.sum()
+        if n_tot <= 1 or d_tot == 0:
+            continue
+        p = at_risk / n_tot
+        obs += events
+        exp += d_tot * p
+        factor = d_tot * (n_tot - d_tot) / (n_tot - 1.0)
+        cov += factor * (np.diag(p) - np.outer(p, p))
+    diff = (obs - exp)[:2]
+    stat = float(diff @ np.linalg.pinv(cov[:2, :2]) @ diff)
+    return stat
 
 
 def main(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     raw = pd.read_csv(HERE / "data" / "colon.csv")
-    # Use recurrence endpoint (etype == 1) per unique patient
     df = raw[raw["etype"] == 1].copy()
     df["years"] = df["time"] / 365.25
     arms = ["Obs", "Lev", "Lev+5FU"]
 
-    fig_b, ax_b = plt.subplots(figsize=(5.5, 4))
+    fig_b, ax_b = plt.subplots(figsize=(5.5, 4), layout="constrained")
     for arm in arms:
         sub = df[df["rx"] == arm]
-        xs, ys = _km_curve(sub["years"].to_numpy(), sub["status"].to_numpy())
+        xs, ys, *_ = _km_with_ci(sub["years"].to_numpy(), sub["status"].to_numpy())
         ax_b.step(xs, ys, where="post", label=arm)
     ax_b.legend()
     ax_b.set_xlabel("Years")
@@ -70,46 +95,67 @@ def main(out_dir: Path) -> None:
 
     prof = load_profile("elsevier")
     inks = pick(3, "spotlight")
-    # Spotlight Lev+5FU (focal treatment) vs Obs & Lev
     arm_styles = [
-        ("Lev+5FU", inks[0].fill, "-", 1.7),
-        ("Lev", "#535353", "--", 1.1),
-        ("Obs", "#808080", ":", 1.1),
+        ("Lev+5FU", "Lev + 5-FU", inks[0].fill, "-", 1.9),
+        ("Lev", "Levamisole", "#3b5b76", "--", 1.2),
+        ("Obs", "Observation", "#7c848e", ":", 1.2),
     ]
     ticks = [0, 2, 4, 6, 8]
 
-    with figure(prof, "double", 85, look="spotlight") as fig:
-        gs = fig.add_gridspec(2, 1, height_ratios=[3.2, 1.1], hspace=0.28)
+    with figure(prof, "double", 98, look="spotlight") as fig:
+        gs = fig.add_gridspec(2, 1, height_ratios=[3.3, 1.15], hspace=0.36)
         ax = fig.add_subplot(gs[0])
         ax_risk = fig.add_subplot(gs[1], sharex=ax)
 
-        for arm, col, ls, lw in arm_styles:
-            sub = df[df["rx"] == arm]
-            xs, ys = _km_curve(sub["years"].to_numpy(), sub["status"].to_numpy())
-            ax.step(xs, ys, where="post", color=col, linestyle=ls, linewidth=lw)
-            ax.text(float(xs[-1]) + 0.15, float(ys[-1]), f"{arm} (n={len(sub)})", color=col, va="center", fontsize=7, fontweight="bold" if arm == "Lev+5FU" else "normal")
+        label_entries = []
+        five_yr = {}
+        for arm_key, label_txt, col, ls, lw in arm_styles:
+            sub = df[df["rx"] == arm_key]
+            xs, ys, lo, hi, cens = _km_with_ci(sub["years"].to_numpy(), sub["status"].to_numpy())
+            ax.fill_between(xs, lo, hi, step="post", color=col, alpha=0.14 if arm_key == "Lev+5FU" else 0.08, lw=0, zorder=2)
+            ax.step(xs, ys, where="post", color=col, linestyle=ls, linewidth=lw, zorder=4 if arm_key == "Lev+5FU" else 3)
+            if len(cens):
+                ax.scatter(cens[::4, 0], cens[::4, 1], marker="|", s=14, linewidths=0.7, color=col, alpha=0.65, zorder=5)
+            s5 = float(ys[np.searchsorted(xs, 5.0, side="right") - 1])
+            five_yr[arm_key] = s5
+            label_entries.append((float(ys[-1]), f"{label_txt} (n = {len(sub)})", col))
 
-        ax.set_xlim(0, 10.6)
-        ax.set_ylim(0.35, 1.03)
+        chi2 = _logrank_chi2(df)
+        ax.axvline(5.0, color="#c7cfd9", linestyle="-.", linewidth=0.7, zorder=1)
+        ax.text(5.12, 0.98, f"5-yr survival:\nLev + 5-FU {five_yr['Lev+5FU']:.0%}\nObs {five_yr['Obs']:.0%}", fontsize=6.5, color=INK_PRIMARY, va="top", ha="left")
+        ax.text(0.02, 0.10, f"Log-rank \u03c7\u00b2 = {chi2:.1f} (2 df, P < 0.001)\nShaded bands: 95% Greenwood CI; ticks: censored", transform=ax.transAxes, fontsize=6.2, color=INK_MUTED, va="bottom", ha="left")
+
+        ax.set_xlim(-0.45, 11.4)
+        ax.set_ylim(0.0, 1.04)
+        ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+        ax.set_xticks(ticks)
         ax.set_ylabel("Recurrence-free probability")
-        ax.tick_params(labelbottom=False)
+        ax.set_xlabel("Follow-up time (years)")
+        range_frame(ax, (0.0, 8.8), (0.0, 1.0))
 
+        direct_labels(ax, float(df["years"].max()) + 0.08, label_entries, min_sep=0.09, x_pad_frac=0.02, fontsize=6.8, colored_text=True)
+
+        ax_risk.set_title("Number at risk", fontsize=7.5, fontweight="bold", loc="left", pad=3)
         ax_risk.set_ylim(-0.5, 2.5)
-        ax_risk.set_yticks([2, 1, 0], ["Lev+5FU", "Lev", "Obs"])
-        ax_risk.spines["left"].set_visible(False)
-        ax_risk.tick_params(axis="y", length=0)
-        for row_y, (arm, _, _, _) in enumerate(arm_styles):
-            sub = df[df["rx"] == arm]
+        ax_risk.set_yticks([2, 1, 0], ["Lev + 5-FU", "Levamisole", "Observation"])
+        for side in ("left", "bottom"):
+            ax_risk.spines[side].set_visible(False)
+        ax_risk.tick_params(axis="both", length=0, pad=4)
+        ax_risk.tick_params(labelbottom=False)
+        for row_y, (arm_key, _, col, _, _) in enumerate(arm_styles):
+            sub = df[df["rx"] == arm_key]
             y_pos = 2 - row_y
+            if row_y % 2 == 0:
+                ax_risk.axhspan(y_pos - 0.42, y_pos + 0.42, color="#f4f6f8", zorder=0)
             for tk in ticks:
                 n_r = int((sub["years"] >= tk).sum())
-                ax_risk.text(tk, y_pos, str(n_r), ha="center", va="center", fontsize=7)
-        ax_risk.set_xticks(ticks)
-        ax_risk.set_xlabel("Follow-up time (years) | Number at risk shown below")
+                ax_risk.text(tk, y_pos, f"{n_r}", ha="center", va="center", fontsize=6.8, color=col if row_y == 0 else INK_PRIMARY, fontweight="bold" if row_y == 0 else "normal")
 
-        export(fig, out_dir / "after", prof, ["pdf", "png"])
+        extra = check_figure(fig, prof)
+        [pdf, _] = export(fig, out_dir / "after", prof, ["pdf", "png"])
 
-    _write_report(out_dir, out_dir / "after.pdf", "elsevier", "double", [inks[0].fill, "#535353"])
+    rep = check(pdf, prof, width="double", colors=[inks[0].fill, "#3b5b76"], extra_findings=extra)
+    (out_dir / "report.txt").write_text(format_report(rep, pdf.name, "elsevier", "double") + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

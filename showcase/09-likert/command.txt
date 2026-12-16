@@ -1,1 +1,1 @@
-/social-resultsdata /colorful wvs_survey.csv "Views on poverty spending differ across four countries"  # neutral (apa unverified)
+/figurista neutral editorial double wvs_survey.csv "Majorities across sampled countries say poverty spending is too little"
