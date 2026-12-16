@@ -1,0 +1,264 @@
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+FIVE: list[str] = ["#5c0d43", "#30613c", "#7679cb", "#e39e18", "#8be4fd"]
+GRAYS: list[str] = ["#262626", "#535353", "#808080", "#acacac", "#d9d9d9"]
+OKABE_ITO: list[str] = [
+    "#e69f00",
+    "#56b4e9",
+    "#009e73",
+    "#f0e442",
+    "#0072b2",
+    "#d55e00",
+    "#cc79a7",
+    "#000000",
+]
+
+# Ordered subset indices into FIVE: 1 plum; 2 plum, amber; 3 +periwinkle; 4 +forest; 5 +sky
+_COLORFUL_ORDER = [0, 3, 2, 1, 4]
+_GRAY_ORDERS = {
+    1: [0],
+    2: [0, 3],
+    3: [0, 2, 4],
+    4: [0, 1, 3, 4],
+    5: [0, 1, 2, 3, 4],
+}
+_MARKERS = ["o", "s", "^", "D", "v"]
+_LINESTYLES = ["-", "--", "-.", ":", (0, (3, 1, 1, 1))]
+
+# Machado, Oliveira & Fernandes (2009) severity 1.0 CVD matrices in linear sRGB
+_CVD_MATRICES = {
+    "protan": np.array(
+        [
+            [0.152286, 1.052583, -0.204868],
+            [0.114503, 0.786281, 0.099216],
+            [-0.003882, -0.048116, 1.051998],
+        ]
+    ),
+    "deutan": np.array(
+        [
+            [0.367322, 0.860646, -0.227968],
+            [0.280085, 0.672501, 0.047413],
+            [-0.011820, 0.042940, 0.968881],
+        ]
+    ),
+    "tritan": np.array(
+        [
+            [1.255528, -0.076749, -0.178779],
+            [-0.078411, 0.930809, 0.147602],
+            [0.004733, 0.691367, 0.303900],
+        ]
+    ),
+}
+
+_SRGB_TO_XYZ = np.array(
+    [
+        [0.4124564, 0.3575761, 0.1804375],
+        [0.2126729, 0.7151522, 0.0721750],
+        [0.0193339, 0.1191920, 0.9503041],
+    ]
+)
+_D65_WHITE = np.array([0.95047, 1.00000, 1.08883])
+
+
+class TooManySeries(Exception):
+    """Raised when more than five series are requested in a palette-limited look."""
+
+
+@dataclass(frozen=True)
+class Ink:
+    fill: str
+    edge: str
+    marker: str
+    linestyle: str | tuple
+
+
+@dataclass(frozen=True)
+class PaletteAudit:
+    min_delta_e: float
+    min_delta_l: float
+    contrast: dict[str, float]
+
+
+def _hex_to_rgb(hex_color: str) -> np.ndarray:
+    h = hex_color.lstrip("#")
+    if len(h) == 3:
+        h = "".join(ch * 2 for ch in h)
+    return np.array([int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4)], dtype=float)
+
+
+def _srgb_to_linear(rgb: np.ndarray) -> np.ndarray:
+    return np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+
+
+def _linear_to_srgb(lin: np.ndarray) -> np.ndarray:
+    lin = np.clip(lin, 0.0, 1.0)
+    return np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * (lin ** (1.0 / 2.4)) - 0.055)
+
+
+def _rgb_to_lab(rgb: np.ndarray) -> np.ndarray:
+    lin = _srgb_to_linear(np.asarray(rgb, dtype=float))
+    xyz = lin @ _SRGB_TO_XYZ.T
+    scaled = xyz / _D65_WHITE
+    eps = 216.0 / 24389.0
+    kappa = 24389.0 / 27.0
+    f = np.where(scaled > eps, np.cbrt(scaled), (kappa * scaled + 16.0) / 116.0)
+    L = 116.0 * f[..., 1] - 16.0
+    a = 500.0 * (f[..., 0] - f[..., 1])
+    b = 200.0 * (f[..., 1] - f[..., 2])
+    return np.stack([L, a, b], axis=-1)
+
+
+def _ciede2000(lab1: np.ndarray, lab2: np.ndarray) -> float:
+    L1, a1, b1 = float(lab1[0]), float(lab1[1]), float(lab1[2])
+    L2, a2, b2 = float(lab2[0]), float(lab2[1]), float(lab2[2])
+
+    C1 = math.hypot(a1, b1)
+    C2 = math.hypot(a2, b2)
+    C_bar = 0.5 * (C1 + C2)
+    C_bar7 = C_bar**7
+    G = 0.5 * (1.0 - math.sqrt(C_bar7 / (C_bar7 + 25.0**7)))
+
+    a1p = (1.0 + G) * a1
+    a2p = (1.0 + G) * a2
+    C1p = math.hypot(a1p, b1)
+    C2p = math.hypot(a2p, b2)
+
+    def _hp(x: float, y: float) -> float:
+        if x == 0.0 and y == 0.0:
+            return 0.0
+        ang = math.degrees(math.atan2(y, x))
+        return ang + 360.0 if ang < 0.0 else ang
+
+    h1p = _hp(a1p, b1)
+    h2p = _hp(a2p, b2)
+
+    dLp = L2 - L1
+    dCp = C2p - C1p
+    if C1p * C2p == 0.0:
+        dhp = 0.0
+    else:
+        dh = h2p - h1p
+        if abs(dh) <= 180.0:
+            dhp = dh
+        elif dh > 180.0:
+            dhp = dh - 360.0
+        else:
+            dhp = dh + 360.0
+    dHp = 2.0 * math.sqrt(C1p * C2p) * math.sin(math.radians(0.5 * dhp))
+
+    Lbp = 0.5 * (L1 + L2)
+    Cbp = 0.5 * (C1p + C2p)
+    if C1p * C2p == 0.0:
+        hbp = h1p + h2p
+    elif abs(h1p - h2p) <= 180.0:
+        hbp = 0.5 * (h1p + h2p)
+    elif (h1p + h2p) < 360.0:
+        hbp = 0.5 * (h1p + h2p + 360.0)
+    else:
+        hbp = 0.5 * (h1p + h2p - 360.0)
+
+    T = (
+        1.0
+        - 0.17 * math.cos(math.radians(hbp - 30.0))
+        + 0.24 * math.cos(math.radians(2.0 * hbp))
+        + 0.32 * math.cos(math.radians(3.0 * hbp + 6.0))
+        - 0.20 * math.cos(math.radians(4.0 * hbp - 63.0))
+    )
+    dtheta = 30.0 * math.exp(-(((hbp - 275.0) / 25.0) ** 2))
+    Cbp7 = Cbp**7
+    RC = 2.0 * math.sqrt(Cbp7 / (Cbp7 + 25.0**7))
+    L50_2 = (Lbp - 50.0) ** 2
+    SL = 1.0 + (0.015 * L50_2) / math.sqrt(20.0 + L50_2)
+    SC = 1.0 + 0.045 * Cbp
+    SH = 1.0 + 0.015 * Cbp * T
+    RT = -math.sin(math.radians(2.0 * dtheta)) * RC
+
+    tL = dLp / SL
+    tC = dCp / SC
+    tH = dHp / SH
+    return math.sqrt(tL * tL + tC * tC + tH * tH + RT * tC * tH)
+
+
+def _contrast_on_white(rgb: np.ndarray) -> float:
+    lin = _srgb_to_linear(rgb)
+    lum = 0.2126 * float(lin[0]) + 0.7152 * float(lin[1]) + 0.0722 * float(lin[2])
+    return 1.05 / (lum + 0.05)
+
+
+def audit(colors: list[str]) -> PaletteAudit:
+    """Measure pairwise CIEDE2000 (normal + CVD), grayscale ΔL*, and white contrast."""
+    if not colors:
+        return PaletteAudit(min_delta_e=0.0, min_delta_l=0.0, contrast={})
+
+    rgb = np.array([_hex_to_rgb(c) for c in colors])
+    contrast = {c: _contrast_on_white(rgb[i]) for i, c in enumerate(colors)}
+
+    if len(colors) < 2:
+        return PaletteAudit(min_delta_e=float("inf"), min_delta_l=float("inf"), contrast=contrast)
+
+    lab_normal = _rgb_to_lab(rgb)
+    min_dl = min(
+        abs(float(lab_normal[i, 0]) - float(lab_normal[j, 0]))
+        for i in range(len(colors))
+        for j in range(i + 1, len(colors))
+    )
+
+    lin = _srgb_to_linear(rgb)
+    labs = [lab_normal] + [_rgb_to_lab(_linear_to_srgb(lin @ mat.T)) for mat in _CVD_MATRICES.values()]
+    min_de = min(
+        _ciede2000(lab[i], lab[j])
+        for lab in labs
+        for i in range(len(colors))
+        for j in range(i + 1, len(colors))
+    )
+    return PaletteAudit(min_delta_e=min_de, min_delta_l=min_dl, contrast=contrast)
+
+
+def pick(n: int, look: str = "colorful") -> list[Ink]:
+    """Return n inks (fill, edge, marker, linestyle) for the chosen Figurista look."""
+    if n < 1:
+        raise ValueError("n must be >= 1")
+    norm = look.lower()
+    if norm == "spotlight":
+        inks = [
+            Ink(
+                fill=FIVE[0],
+                edge=FIVE[0],
+                marker=_MARKERS[0],
+                linestyle=_LINESTYLES[0],
+            )
+        ]
+        for idx in range(1, n):
+            inks.append(
+                Ink(
+                    fill="#acacac",
+                    edge="#535353",
+                    marker=_MARKERS[idx % len(_MARKERS)],
+                    linestyle=_LINESTYLES[idx % len(_LINESTYLES)],
+                )
+            )
+        return inks
+
+    if norm not in {"colorful", "fierce", "monochrome"}:
+        raise ValueError(f"Unknown look '{look}'. Expected colorful, monochrome, spotlight, or fierce.")
+
+    if n > 5:
+        raise TooManySeries(
+            f"Requested {n} series for '{look}', max is 5. Use small panels, direct labels, or highlight one series."
+        )
+
+    fills = (
+        [GRAYS[idx] for idx in _GRAY_ORDERS[n]]
+        if norm == "monochrome"
+        else [FIVE[idx] for idx in _COLORFUL_ORDER[:n]]
+    )
+    inks: list[Ink] = []
+    for i, fill in enumerate(fills):
+        edge = "#262626" if _contrast_on_white(_hex_to_rgb(fill)) < 3.0 else fill
+        inks.append(Ink(fill=fill, edge=edge, marker=_MARKERS[i], linestyle=_LINESTYLES[i]))
+    return inks
