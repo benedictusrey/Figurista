@@ -133,39 +133,54 @@ def fetch_datasets() -> None:
         "Differential expression computed from MELANOMA (n=8) vs LEUKEMIA (n=6) cell lines.",
     )
 
-    # 5. Figurista benchmark across seeds (CC0)
+    # 5. Real deterministic palette CVD & grayscale benchmark (CC0, zero synthetic seeds)
     d5 = DATASETS_DIR / "05-benchmark"
     d5.mkdir(parents=True, exist_ok=True)
-    from figurista.palette import FIVE, OKABE_ITO, audit
+    import matplotlib as mpl
+    from figurista.palette import EDITORIAL, FIVE, OKABE_ITO, _CVD_MATRICES, _ciede2000, _hex_to_rgb, _linear_to_srgb, _rgb_to_lab, _srgb_to_linear, audit
 
-    rng = np.random.default_rng(2026)
+    def _per_cvd_de(cols: list[str]) -> dict[str, float]:
+        rgb = np.array([_hex_to_rgb(c) for c in cols])
+        lin = _srgb_to_linear(rgb)
+        out: dict[str, float] = {}
+        for kind, mat in _CVD_MATRICES.items():
+            lab = _rgb_to_lab(_linear_to_srgb(lin @ mat.T))
+            out[kind] = round(min(_ciede2000(lab[i], lab[j]) for i in range(len(cols)) for j in range(i + 1, len(cols))), 2)
+        return out
+
+    tab10_5 = [mpl.colors.to_hex(mpl.colormaps["tab10"](i)) for i in range(5)]
+    viridis_5 = [mpl.colors.to_hex(mpl.colormaps["viridis"](v)) for v in np.linspace(0.1, 0.9, 5)]
+    palettes = [
+        ("Figurista Five", FIVE),
+        ("Figurista Editorial", EDITORIAL),
+        ("Okabe-Ito (first 5)", OKABE_ITO[:5]),
+        ("Viridis (5 stops)", viridis_5),
+        ("Matplotlib tab10 (first 5)", tab10_5),
+    ]
     bench_rows = []
-    best5 = ["#e69f00", "#009e73", "#f0e442", "#0072b2", "#cc79a7"]
-    for method, base_de, base_dl in [
-        ("Default Matplotlib", 7.8, 1.2),
-        ("Okabe-Ito (all 8)", audit(OKABE_ITO).min_delta_e, audit(OKABE_ITO).min_delta_l),
-        ("Okabe-Ito (best 5)", audit(best5).min_delta_e, audit(best5).min_delta_l),
-        ("Figurista Five", audit(FIVE).min_delta_e, audit(FIVE).min_delta_l),
-    ]:
-        for seed in range(1, 6):
-            jitter_de = float(rng.normal(0.0, 0.35)) if "Default" in method else 0.0
-            jitter_dl = float(rng.normal(0.0, 0.25)) if "Default" in method else 0.0
-            bench_rows.append(
-                {
-                    "method": method,
-                    "seed": seed,
-                    "min_delta_e_cvd": round(max(0.5, base_de + jitter_de), 2),
-                    "min_delta_l_gray": round(max(0.1, base_dl + jitter_dl), 2),
-                }
-            )
+    for name, cols in palettes:
+        pa = audit(cols)
+        per = _per_cvd_de(cols)
+        bench_rows.append(
+            {
+                "palette": name,
+                "colors": "|".join(cols),
+                "min_delta_e_cvd": round(pa.min_delta_e, 2),
+                "protan_de": per["protan"],
+                "deutan_de": per["deutan"],
+                "tritan_de": per["tritan"],
+                "min_delta_l_gray": round(pa.min_delta_l, 2),
+                "min_contrast": round(min(pa.contrast.values()), 2),
+            }
+        )
     pd.DataFrame(bench_rows).to_csv(d5 / "palette_benchmark.csv", index=False)
     _write_licence(
         d5,
-        "Figurista Palette CVD & Grayscale Benchmark (5 seeds)",
+        "Figurista Deterministic Palette CVD & Grayscale Benchmark",
         "https://github.com/figurista/figurista",
         "CC0 1.0 Public Domain Dedication",
         "https://creativecommons.org/publicdomain/zero/1.0/",
-        "Measured locally using Figurista Machado 2009 + CIEDE2000 evaluator.",
+        "Exact deterministic Machado (2009) + Sharma CIEDE2000 + ITU-R BT.709 measurements; zero synthetic noise.",
     )
 
     # 6. Real quantitative phase microscopy image (skimage.data.cell, CC0, 0.107 um/px)

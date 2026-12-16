@@ -4,8 +4,8 @@
 - **Permitted sources:** OpenAlex OA metadata (`is_oa:true`, `license:cc-by`), NCBI E-utilities `efetch.fcgi` (`db=pmc`, permitted under `[S6]`), and publisher open-access figure CDNs (PLOS, eLife, Springer Nature Open). Zero bulk scraping outside permitted APIs.
 - **Years:** `2022` to `2026`.
 - **Target journals:** *PLOS ONE*, *PLOS Biology*, *PLOS Medicine*, *PLOS Computational Biology*, *eLife*, *Nature Communications*, *Science Advances*, *Nature Human Behaviour*, *Humanities and Social Sciences Communications*, *Royal Society Open Science*.
-- **Sampling order:** Deterministic shuffle using fixed RNG seed `20261216` over returned Europe PMC results per field, taking at most **2 figures per DOI**, until **24 figures per field** across all **10 fields** (`240` figures total: 6 scientific + 4 social).
-- **Licences:** Every included image stored in `inputs/corpus-figures/` must carry an explicit `CC BY` or `CC0` licence verified from Europe PMC / JATS XML metadata and attributed in `inputs/corpus-figures/ATTRIBUTION.csv`.
+- **Sampling order:** Deterministic shuffle using fixed RNG seed `20261216` over returned OpenAlex OA results per field, taking at most **2 figures per DOI**, until **24 figures per field** across all **10 fields** (`240` figures total: 6 scientific + 4 social).
+- **Licences:** Every included image stored in `inputs/corpus-figures/` must carry an explicit `CC BY` or `CC0` licence verified from OpenAlex / NCBI E-utilities JATS XML metadata and attributed in `inputs/corpus-figures/ATTRIBUTION.csv`.
 - **Splits (grouped strictly by DOI):** `build = 144`, `tune = 48`, `heldout = 48` (no DOI appears in two splits). Held-out figures stay uncoded in `annotations.csv` during recipe development.
 
 ## The 18 Coded Items (+ Quality Score 1–5)

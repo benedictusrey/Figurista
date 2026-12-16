@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from figurista.palette import Ink, _CVD_MATRICES, _linear_to_srgb, _srgb_to_linear
 from figurista.style import INK_MUTED, INK_PRIMARY, INK_SPINE
@@ -284,8 +284,12 @@ def editorial_header(
     title_pt: float = 10.5,
     sub_pt: float = 7.5,
     left: float = 0.03,
+    top_rect: float = 0.85,
 ) -> None:
-    """Place left-aligned declarative title, deck subtitle, and Economist/OWID top accent rule."""
+    """Place left-aligned declarative title, deck subtitle, and top accent rule, reserving layout headroom."""
+    le = fig.get_layout_engine()
+    if le is not None and hasattr(le, "set"):
+        le.set(rect=(0.0, 0.04, 1.0, top_rect))
     if rule:
         fig.add_artist(
             Line2D(
@@ -304,6 +308,13 @@ def editorial_header(
 
 def source_footer(fig, text: str, *, left: float = 0.03, fontsize: float = 6.0) -> None:
     """Add an unobtrusive provenance/methodology footer along the bottom figure margin."""
+    le = fig.get_layout_engine()
+    if le is not None and hasattr(le, "set"):
+        cur = getattr(le, "_params", {}).get("rect", (0.0, 0.0, 1.0, 1.0)) if hasattr(le, "_params") else (0.0, 0.0, 1.0, 1.0)
+        y0 = max(float(cur[1]), 0.055)
+        y_top = float(cur[1]) + float(cur[3])
+        if y_top > y0 + 0.1:
+            le.set(rect=(0.0, y0, 1.0, y_top - y0))
     fig.text(left, 0.015, text, fontsize=fontsize, color=INK_MUTED, ha="left", va="bottom")
 
 
@@ -391,16 +402,20 @@ def contact_sheet(image_path: Path, out_path: Path) -> Path:
     deut_lin = lin @ _CVD_MATRICES["deutan"].T
     deut_srgb = (_linear_to_srgb(deut_lin) * 255.0).round().astype(np.uint8)
 
-    bar_h = max(24, int(round(h * 0.06)))
+    bar_h = max(28, int(round(h * 0.07)))
     sheet = Image.new("RGB", (w * 3, h + bar_h), (255, 255, 255))
     sheet.paste(rgb, (0, bar_h))
     sheet.paste(Image.fromarray(gray_srgb), (w, bar_h))
     sheet.paste(Image.fromarray(deut_srgb), (w * 2, bar_h))
 
     draw = ImageDraw.Draw(sheet)
+    try:
+        font = ImageFont.truetype("arial.ttf", max(12, int(bar_h * 0.48)))
+    except OSError:
+        font = ImageFont.load_default()
     for idx, label in enumerate(("Original", "Grayscale (BT.709)", "Deuteranopia (Machado 2009)")):
-        x = idx * w + 10
-        draw.text((x, max(4, bar_h // 4)), label, fill=(24, 28, 36))
+        x = idx * w + 12
+        draw.text((x, max(4, (bar_h - int(bar_h * 0.5)) // 2)), label, fill=(24, 28, 36), font=font)
     for div_x in (w, w * 2):
         draw.line([(div_x, 0), (div_x, h + bar_h)], fill=(203, 213, 225), width=2)
 

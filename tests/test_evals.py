@@ -130,3 +130,33 @@ def test_blind_keeps_three_arms_and_strips_svg_and_xmp(tmp_path):
     s = summarise(votes)
     assert s.per_comparator["baseline"].wins == 1
     assert s.per_comparator["kdense"].wins == 0
+
+
+def test_strip_metadata_preserves_white_bg_on_rgba_and_dpi(tmp_path):
+    from run import _strip_metadata
+
+    src = tmp_path / "rgba.png"
+    dst = tmp_path / "clean.png"
+    im = Image.new("RGBA", (80, 60), (0, 0, 0, 0))
+    im.save(src, format="PNG", dpi=(300, 300))
+    _strip_metadata(src, dst)
+    with Image.open(dst) as out:
+        assert out.mode == "RGB"
+        assert out.getpixel((10, 10)) == (255, 255, 255)
+        assert out.info.get("dpi")[0] == pytest.approx(300, abs=1)
+
+
+def test_blind_all_pairs_without_focal_arm_and_summarise_validates_winner(tmp_path):
+    from run import Run, blind
+    from score import summarise, unblind_votes
+
+    runs = [Run("01", "arm_a", 1), Run("01", "arm_b", 1), Run("01", "arm_c", 1)]
+    pairs = blind(runs, seed=1, out_dir=None, focal_arm="missing_focal")
+    assert len(pairs) == 3
+
+    key_pairs = blind([Run("01", "figurista", 1), Run("01", "baseline", 1)], seed=1, out_dir=None)
+    unblinded = unblind_votes([{"pair_id": key_pairs[0]["pair_id"], "choice": "left"}], key_pairs)
+    assert unblinded[0]["winner"] in {"figurista", "baseline"}
+
+    with pytest.raises(ValueError, match="winner"):
+        summarise([{"task_id": "01", "winner": "left"}])

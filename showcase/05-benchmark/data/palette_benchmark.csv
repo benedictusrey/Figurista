@@ -1,21 +1,6 @@
-method,seed,min_delta_e_cvd,min_delta_l_gray
-Default Matplotlib,1,7.52,1.26
-Default Matplotlib,2,7.14,1.55
-Default Matplotlib,3,8.02,1.13
-Default Matplotlib,4,7.69,1.28
-Default Matplotlib,5,7.71,1.14
-Okabe-Ito (all 8),1,10.87,0.79
-Okabe-Ito (all 8),2,10.87,0.79
-Okabe-Ito (all 8),3,10.87,0.79
-Okabe-Ito (all 8),4,10.87,0.79
-Okabe-Ito (all 8),5,10.87,0.79
-Okabe-Ito (best 5),1,10.87,3.31
-Okabe-Ito (best 5),2,10.87,3.31
-Okabe-Ito (best 5),3,10.87,3.31
-Okabe-Ito (best 5),4,10.87,3.31
-Okabe-Ito (best 5),5,10.87,3.31
-Figurista Five,1,20.62,15.96
-Figurista Five,2,20.62,15.96
-Figurista Five,3,20.62,15.96
-Figurista Five,4,20.62,15.96
-Figurista Five,5,20.62,15.96
+palette,colors,min_delta_e_cvd,protan_de,deutan_de,tritan_de,min_delta_l_gray,min_contrast
+Figurista Five,#5c0d43|#30613c|#7679cb|#e39e18|#8be4fd,20.62,27.51,21.89,20.62,15.96,1.44
+Figurista Editorial,#133c55|#b83a2d|#d99a1e|#5c8ead|#6e7782,11.17,11.45,11.17,16.06,6.27,2.44
+Okabe-Ito (first 5),#e69f00|#56b4e9|#009e73|#f0e442|#0072b2,11.61,15.17,11.61,12.09,0.79,1.32
+Viridis (5 stops),#482475|#355f8d|#21918c|#44bf70|#bddf26,11.44,14.35,11.44,12.06,14.6,1.53
+Matplotlib tab10 (first 5),#1f77b4|#ff7f0e|#2ca02c|#d62728|#9467bd,1.25,1.25,4.61,12.03,1.13,2.53

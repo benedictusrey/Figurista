@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 import json
 import random
 import re
@@ -9,6 +10,8 @@ from pathlib import Path
 
 from PIL import Image, PngImagePlugin
 from pypdf import PdfReader, PdfWriter
+
+from figurista.export import _to_rgb
 
 
 @dataclass(frozen=True)
@@ -21,25 +24,22 @@ class Run:
 
 def plan(tasks: list[str], arms: list[str], runs: int) -> list[Run]:
     """Build the full experimental run matrix: len(tasks) * len(arms) * runs."""
-    out: list[Run] = []
-    for t in tasks:
-        for arm in arms:
-            for r in range(1, runs + 1):
-                out.append(Run(task_id=t, arm=arm, run_index=r))
-    return out
+    return [Run(task_id=t, arm=arm, run_index=r) for t in tasks for arm in arms for r in range(1, runs + 1)]
 
 
 def _strip_metadata(src: Path, dest: Path) -> None:
     ext = src.suffix.lower()
     if ext in {".png", ".jpg", ".jpeg", ".tiff", ".tif"}:
         with Image.open(src) as im:
-            rgb = im.convert("RGB")
+            dpi = im.info.get("dpi")
+            rgb = _to_rgb(im)
+            save_kw = {"dpi": dpi} if dpi else {}
             if ext == ".png":
-                rgb.save(dest, format="PNG", pnginfo=PngImagePlugin.PngInfo())
+                rgb.save(dest, format="PNG", pnginfo=PngImagePlugin.PngInfo(), **save_kw)
             elif ext in {".jpg", ".jpeg"}:
-                rgb.save(dest, format="JPEG", quality=95)
+                rgb.save(dest, format="JPEG", quality=95, **save_kw)
             else:
-                rgb.save(dest, format="TIFF")
+                rgb.save(dest, format="TIFF", **save_kw)
         return
     if ext == ".pdf":
         reader = PdfReader(str(src))
@@ -47,8 +47,7 @@ def _strip_metadata(src: Path, dest: Path) -> None:
         for page in reader.pages:
             writer.add_page(page)
         writer.add_metadata({})
-        if "/Metadata" in writer._root_object:
-            del writer._root_object["/Metadata"]
+        writer._root_object.pop("/Metadata", None)
         with dest.open("wb") as fh:
             writer.write(fh)
         return
@@ -62,7 +61,7 @@ def _strip_metadata(src: Path, dest: Path) -> None:
 
 
 def blind(runs: list[Run], seed: int, out_dir: Path | None = None, focal_arm: str = "figurista") -> list[dict]:
-    """Pair focal_arm against every comparator arm per (task_id, run_index), randomize sides, and strip metadata."""
+    """Pair focal_arm against every comparator arm (or all pairs), randomize sides, and strip metadata."""
     rng = random.Random(seed)
     by_slot: dict[tuple[str, int], list[Run]] = {}
     for r in runs:
@@ -77,7 +76,7 @@ def blind(runs: list[Run], seed: int, out_dir: Path | None = None, focal_arm: st
         if focal is not None:
             raw_pairs = [(focal, other) for other in sorted((g for g in group if g.arm != focal_arm), key=lambda x: x.arm)]
         else:
-            raw_pairs = [(group[0], group[1])]
+            raw_pairs = list(itertools.combinations(sorted(group, key=lambda x: x.arm), 2))
 
         for arm_a, arm_b in raw_pairs:
             pair = [arm_a, arm_b]
@@ -87,7 +86,9 @@ def blind(runs: list[Run], seed: int, out_dir: Path | None = None, focal_arm: st
             pair_id = f"pair_{idx:04d}"
             left_out = None
             right_out = None
-            if out_dir is not None:
+            if out_dir is not None and (
+                (left.output_path and left.output_path.exists()) or (right.output_path and right.output_path.exists())
+            ):
                 pdir = Path(out_dir) / pair_id
                 pdir.mkdir(parents=True, exist_ok=True)
                 if left.output_path and left.output_path.exists():
@@ -109,5 +110,7 @@ def blind(runs: list[Run], seed: int, out_dir: Path | None = None, focal_arm: st
                 }
             )
     if out_dir is not None:
-        (Path(out_dir) / "blinding_key.json").write_text(json.dumps(pairs, indent=2), encoding="utf-8")
+        out_path = Path(out_dir)
+        out_path.mkdir(parents=True, exist_ok=True)
+        (out_path / "blinding_key.json").write_text(json.dumps(pairs, indent=2), encoding="utf-8")
     return pairs

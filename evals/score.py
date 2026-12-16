@@ -28,8 +28,35 @@ def wilson_ci(wins: int, total: int, z: float = 1.959963984540054) -> tuple[floa
     return max(0.0, center - half), min(1.0, center + half)
 
 
+def unblind_votes(raw_votes: Iterable[dict], blinding_key: list[dict]) -> list[dict]:
+    """Decode blind left/right judge choices into arm names using blinding_key."""
+    by_id = {p["pair_id"]: p for p in blinding_key}
+    out: list[dict] = []
+    for v in raw_votes:
+        pid = v["pair_id"]
+        if pid not in by_id:
+            raise ValueError(f"Unknown pair_id '{pid}' in votes.")
+        meta = by_id[pid]
+        choice = str(v["choice"]).lower()
+        if choice not in {"left", "right"}:
+            raise ValueError(f"Invalid blind choice '{choice}' for {pid}; expected 'left' or 'right'.")
+        out.append(
+            {
+                "pair_id": pid,
+                "task_id": meta["task_id"],
+                "comparator": meta["comparator"],
+                "winner": meta["key"][choice],
+            }
+        )
+    return out
+
+
 def _summarize_flat(vote_list: list[dict]) -> Summary:
     total = len(vote_list)
+    for v in vote_list:
+        w = v.get("winner")
+        if not w or str(w).lower() in {"left", "right", "tie", ""}:
+            raise ValueError(f"Invalid unblinded winner '{w}'; decode blind votes with unblind_votes() first.")
     wins = sum(1 for v in vote_list if v.get("winner") == "figurista")
     share = (wins / total) if total else 0.0
     ci_low, ci_high = wilson_ci(wins, total)
@@ -43,7 +70,7 @@ def _summarize_flat(vote_list: list[dict]) -> Summary:
 
 
 def summarise(votes: Iterable[dict]) -> Summary:
-    """Aggregate blind pair votes into overall and per-comparator summaries with 95% Wilson CI."""
+    """Aggregate unblinded pair votes into overall and per-comparator summaries with 95% Wilson CI."""
     vote_list = list(votes)
     overall = _summarize_flat(vote_list)
     by_comp: dict[str, list[dict]] = {}

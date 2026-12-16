@@ -76,3 +76,22 @@ def test_promote_rule_thresholds_and_krippendorff_alpha():
 
     assert krippendorff_alpha(["a", "b", "c", "a"], ["a", "b", "c", "a"]) == 1.0
     assert krippendorff_alpha(["a", "b", "a", "b"], ["b", "a", "b", "a"]) < 0.67
+
+
+def test_analysis_tune_coverage_bar_logic_and_code_corpus_word_boundaries():
+    import sys
+
+    sys.path.insert(0, str(CORPUS_DIR))
+    sys.path.insert(0, str(ROOT / "tools"))
+    from analysis import _tune_covered
+    from code_corpus import _analyze_caption
+
+    assert _tune_covered("bar", "yes") is True
+    assert _tune_covered("bar", "no") is True
+    assert _tune_covered("pie", "no") is False
+
+    # False-positive traps: "heatmap" != map, "colorbar" != bar, "usd" != sd, "(a) ... a)" == 1 panel
+    cap = _analyze_caption("Heatmap (a) with colorbar showing USD spending a) trend.", "sociology_demo")
+    assert cap["chart_form"] == "heatmap_matrix"
+    assert cap["uncertainty_named"] == "no"
+    assert cap["num_panels"] == 1

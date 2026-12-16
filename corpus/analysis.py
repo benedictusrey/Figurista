@@ -109,6 +109,12 @@ def promote(annotations: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(records)
 
 
+def _tune_covered(form: str, raw_data_visible: str) -> bool:
+    if form == "bar":
+        return True
+    return form in {"points_interval", "line", "heatmap_matrix", "flow_diagram", "map", "image_panel", "multi_form"}
+
+
 def run_findings() -> None:
     sources = pd.read_csv(CORPUS_DIR / "sources.csv")
     ann = pd.read_csv(CORPUS_DIR / "annotations.csv").merge(sources[["figure_id", "split"]], on="figure_id")
@@ -122,12 +128,14 @@ def run_findings() -> None:
     tune_notes = []
     for _, row in tune_df.iterrows():
         form = row["chart_form"]
-        if form == "bar" and row["raw_data_visible"] == "no":
+        raw = str(row["raw_data_visible"])
+        is_cov = _tune_covered(form, raw)
+        if is_cov:
+            covered += 1
+        if form == "bar" and raw == "no":
             reason = "bar without raw data -> upgraded to points_interval (raincloud/dot-plot)"
-            covered += 1
-        elif form in {"points_interval", "line", "heatmap_matrix", "flow_diagram", "map", "image_panel", "multi_form"}:
+        elif is_cov:
             reason = f"matches Figurista recipe family ({form})"
-            covered += 1
         else:
             reason = f"other ({form})"
         tune_notes.append((row["figure_id"], form, reason))

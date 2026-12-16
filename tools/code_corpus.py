@@ -93,36 +93,40 @@ def _analyze_image(img_path: Path) -> dict:
     }
 
 
+def _has_word(text: str, words: tuple[str, ...]) -> bool:
+    return any(re.search(rf"\b{re.escape(w)}\b", text) for w in words)
+
+
 def _analyze_caption(caption: str, field: str) -> dict:
     low = caption.lower()
-    panel_letters = set(re.findall(r"\(([a-l])\)|\b([a-l])\)", low))
+    panel_letters = set(re.findall(r"(?:\(|(?<=[\s,;]))([a-l])\)", low))
     num_panels = max(1, len(panel_letters))
 
-    if any(k in low for k in ("workflow", "pipeline", "prisma", "consort", "flowchart", "schematic", "overview")):
+    if _has_word(low, ("workflow", "pipeline", "prisma", "consort", "flowchart", "schematic", "overview")):
         paper_section = "method"
         question_type = "workflow"
         chart_form = "flow_diagram"
-    elif any(k in low for k in ("map", "spatial", "geographic", "province", "county", "country")):
-        paper_section = "results"
-        question_type = "spatial"
-        chart_form = "map"
-    elif any(k in low for k in ("heatmap", "matrix", "correlation matrix")):
+    elif _has_word(low, ("heatmap", "heatmaps", "matrix", "matrices", "correlation matrix")):
         paper_section = "results"
         question_type = "relationship"
         chart_form = "heatmap_matrix"
-    elif any(k in low for k in ("regression", "coefficient", "odds ratio", "hazard", "forest", "effect")):
+    elif _has_word(low, ("map", "maps", "spatial", "geographic", "province", "county", "country")):
+        paper_section = "results"
+        question_type = "spatial"
+        chart_form = "map"
+    elif _has_word(low, ("regression", "coefficient", "odds ratio", "hazard", "forest", "effect")):
         paper_section = "results"
         question_type = "comparison"
         chart_form = "points_interval"
-    elif any(k in low for k in ("time", "year", "day", "month", "trend", "longitudinal")):
+    elif _has_word(low, ("time", "year", "day", "month", "trend", "longitudinal")):
         paper_section = "results"
         question_type = "trend"
         chart_form = "line"
-    elif any(k in low for k in ("distribution", "boxplot", "violin", "scatter")):
+    elif _has_word(low, ("distribution", "boxplot", "violin", "scatter")):
         paper_section = "results"
         question_type = "distribution"
         chart_form = "points_interval"
-    elif any(k in low for k in ("bar", "proportion", "percentage", "frequency")):
+    elif _has_word(low, ("bar", "bars", "proportion", "percentage", "frequency")):
         paper_section = "results"
         question_type = "comparison"
         chart_form = "bar"
@@ -131,11 +135,11 @@ def _analyze_caption(caption: str, field: str) -> dict:
         question_type = "comparison"
         chart_form = "multi_form" if num_panels >= 2 else "image_panel"
 
-    raw_data = "yes" if any(k in low for k in ("individual", "dots", "points", "scatter", "raw", "beeswarm", "violin")) else ("na" if chart_form in {"flow_diagram", "map", "image_panel"} else "no")
-    uncert = "yes" if any(k in low for k in ("95% ci", "confidence interval", "sd", "s.d.", "sem", "s.e.m.", "iqr", "error bar", "standard error", "standard deviation")) else ("na" if chart_form in {"flow_diagram", "map"} else "no")
-    n_stated = "yes" if re.search(r"\bn\s*=\s*\d+|\bsample size|\bparticipants|\bpatients|\breplicates", low) else ("na" if chart_form in {"flow_diagram", "map"} else "no")
-    label_mode = "both" if ("legend" in low or "color" in low) and num_panels >= 2 else ("direct" if any(k in low for k in ("labeled", "p =", "p<", "p <")) else "legend")
-    claim_ann = "yes" if re.search(r"p\s*[<>=]\s*0\.|\bsignificant|\bthreshold|\bcutoff|\bmean\b", low) else "no"
+    raw_data = "yes" if _has_word(low, ("individual", "dots", "points", "scatter", "raw", "beeswarm", "violin")) else ("na" if chart_form in {"flow_diagram", "map", "image_panel"} else "no")
+    uncert = "yes" if _has_word(low, ("95% ci", "confidence interval", "sd", "s.d.", "sem", "s.e.m.", "iqr", "error bar", "standard error", "standard deviation")) else ("na" if chart_form in {"flow_diagram", "map"} else "no")
+    n_stated = "yes" if re.search(r"\bn\s*=\s*\d+|\bsample size\b|\bparticipants\b|\bpatients\b|\breplicates\b", low) else ("na" if chart_form in {"flow_diagram", "map"} else "no")
+    label_mode = "both" if _has_word(low, ("legend", "color", "colour")) and num_panels >= 2 else ("direct" if re.search(r"\blabeled\b|\bp\s*[<=]", low) else "legend")
+    claim_ann = "yes" if re.search(r"\bp\s*[<>=]\s*0\.|\bsignificant\b|\bthreshold\b|\bcutoff\b|\bmean\b", low) else "no"
 
     return {
         "paper_section": paper_section,
