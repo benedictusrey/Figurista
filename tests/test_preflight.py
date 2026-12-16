@@ -1,7 +1,7 @@
 from figurista.export import export
-from figurista.preflight import check
+from figurista.preflight import check, check_figure
 from figurista.profiles import load_profile
-from figurista.style import figure
+from figurista.style import figure, panel_label
 
 
 def ids(report, level):
@@ -92,3 +92,142 @@ def test_unknown_width_eps_svg_css_and_dotted_stem(tmp_path):
     eps = tmp_path / "box.eps"
     eps.write_text("%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 252 170\nshowpage\n", encoding="utf-8")
     assert "size.width" in ids(check(eps, p, "single"), "ok")
+
+
+def test_own_svg_export_passes_nature_and_plos(tmp_path):
+    for jname, wkey in [("nature", "single"), ("plos", "single"), ("apsr", "single")]:
+        p = load_profile(jname)
+        with figure(p, wkey, 60) as fig:
+            ax = fig.add_subplot()
+            ax.plot([0, 1], [0, 1])
+            ax.set_xlabel("Time (h)")
+            panel_label(ax, 0, p)
+            [svg] = export(fig, tmp_path / f"{jname}", p, ["svg"])
+        rep = check(svg, p, wkey)
+        assert "text.min" in ids(rep, "ok"), f"{jname}: {rep.findings}"
+        if p.min_line_pt is not None:
+            assert "line.min" in ids(rep, "ok"), f"{jname}: {rep.findings}"
+        assert "text.min" not in ids(rep, "fail") and "line.min" not in ids(rep, "fail")
+
+
+def test_svg_inherited_group_font_and_unstroked_path_ignored(tmp_path):
+    p = load_profile("nature")
+    svg = tmp_path / "grouped.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="252.28pt" height="170pt" viewBox="0 0 252.28 170">'
+        '<path d="M0 0 L10 10" stroke-width="0.05" fill="#000"/>'
+        '<g style="font-family: Arial; font-size: 6px"><text x="10" y="20">Group text</text></g>'
+        '</svg>',
+        encoding="utf-8",
+    )
+    rep = check(svg, p, "single")
+    assert "text.min" in ids(rep, "ok")
+    assert "font.family" in ids(rep, "ok")
+    assert "line.min" not in ids(rep, "fail")
+
+
+def test_bold_times_new_roman_pdf_passes_apsr(tmp_path):
+    from matplotlib import font_manager
+
+    if not any("times new roman" in f.name.lower() for f in font_manager.fontManager.ttflist):
+        return
+    p = load_profile("apsr")
+    with figure(p, "single", 60) as fig:
+        ax = fig.add_subplot()
+        ax.set_title("Coefficient summary", fontweight="bold")
+        ax.plot([0, 1], [0, 1])
+        [pdf] = export(fig, tmp_path / "apsr_bold", p, ["pdf"])
+    (tmp_path / "apsr_bold.alt-text.md").write_text("OLS coefficients across 142 countries.\n", encoding="utf-8")
+    rep = check(pdf, p, "single")
+    assert "font.family" in ids(rep, "ok")
+
+
+def test_apsr_alt_text_required_enforced_and_tif_jpeg_normalized(tmp_path):
+    from PIL import Image
+
+    apsr = load_profile("apsr")
+    with figure(apsr, "single", 60) as fig:
+        fig.add_subplot().plot([0, 1], [0, 1])
+        [pdf] = export(fig, tmp_path / "no_alt", apsr, ["pdf"])
+    assert "alt_text.present" in ids(check(pdf, apsr, "single"), "fail")
+    (tmp_path / "no_alt.alt-text.md").write_text("Accessible summary.\n", encoding="utf-8")
+    assert "alt_text.present" in ids(check(pdf, apsr, "single"), "ok")
+
+    plos = load_profile("plos")
+    tif = tmp_path / "img.tif"
+    Image.new("RGB", (1559, 600), (255, 255, 255)).save(tif, format="TIFF", dpi=(300, 300))
+    assert "format.accepted" in ids(check(tif, plos, "single"), "ok")
+
+
+def test_pdf_zero_width_hairline_fails_and_cyclic_xobject_no_crash(tmp_path):
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, NameObject
+
+    p = load_profile("nature")
+    w = PdfWriter()
+    page = w.add_blank_page(width=252.28, height=170.0)
+    cs = DecodedStreamObject()
+    cs.set_data(b"0 w 10 10 m 50 50 l S")
+    page[NameObject("/Contents")] = w._add_object(cs)
+    zero_pdf = tmp_path / "zero_lw.pdf"
+    with zero_pdf.open("wb") as fh:
+        w.write(fh)
+    assert "line.min" in ids(check(zero_pdf, p, "single"), "fail")
+
+    with figure(p, "single", 60) as fig:
+        fig.add_subplot().plot([0, 1], [0, 1])
+        [pdf] = export(fig, tmp_path / "base", p, ["pdf"])
+    reader = PdfReader(str(pdf))
+    writer = PdfWriter()
+    page = writer.add_page(reader.pages[0])
+    form = DecodedStreamObject()
+    form[NameObject("/Type")] = NameObject("/XObject")
+    form[NameObject("/Subtype")] = NameObject("/Form")
+    form[NameObject("/BBox")] = ArrayObject()
+    form.set_data(b"/Self Do")
+    form_ref = writer._add_object(form)
+    form[NameObject("/Resources")] = DictionaryObject({NameObject("/XObject"): DictionaryObject({NameObject("/Self"): form_ref})})
+    res = page["/Resources"].get_object()
+    xobjs = res.get("/XObject", DictionaryObject())
+    if hasattr(xobjs, "get_object"):
+        xobjs = xobjs.get_object()
+    xobjs[NameObject("/Self")] = form_ref
+    res[NameObject("/XObject")] = xobjs
+    cyc = tmp_path / "cyclic.pdf"
+    with cyc.open("wb") as fh:
+        writer.write(fh)
+    # Must not RecursionError
+    check(cyc, p, "single")
+
+
+def test_mixed_dpi_enforced_on_elsevier_and_pnas(tmp_path):
+    from PIL import Image
+
+    els = load_profile("elsevier")
+    img300 = tmp_path / "fig300.tiff"
+    w_px = round(90.0 / 25.4 * 300)
+    h_px = round(50.0 / 25.4 * 300)
+    Image.new("RGB", (w_px, h_px), (255, 255, 255)).save(img300, format="TIFF", dpi=(300, 300))
+    assert "raster.dpi" in ids(check(img300, els, "single", raster_kind="mixed"), "fail")
+    assert "raster.dpi" in ids(check(img300, els, "single", raster_kind="photo"), "ok")
+
+
+def test_check_figure_catches_text_collision_and_ascii_leaks():
+    p = load_profile("nature")
+    with figure(p, "single", 60) as fig:
+        ax = fig.add_subplot()
+        ax.plot([0, 1], [0, 1])
+        ax.text(0.5, 0.5, "Adelie", fontsize=7)
+        ax.text(0.51, 0.5, "Chinstrap", fontsize=7)
+        ax.set_xlabel("Size (um2) -> -log10(FDR)")
+        findings = {f.id: f for f in check_figure(fig, p)}
+        assert findings["layout.collision"].level == "fail"
+        assert findings["text.ascii_leak"].level == "fail"
+
+    with figure(p, "single", 60) as clean_fig:
+        ax = clean_fig.add_subplot()
+        ax.plot([0, 1], [0, 1])
+        ax.set_xlabel("Area (\u00b5m\u00b2)")
+        findings_ok = {f.id: f for f in check_figure(clean_fig, p)}
+        assert findings_ok["layout.collision"].level == "ok"
+        assert findings_ok["text.ascii_leak"].level == "ok"

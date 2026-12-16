@@ -4,16 +4,9 @@ import argparse
 import sys
 from pathlib import Path
 
-from figurista.preflight import check, match
+from figurista.palette import _hex_to_rgb
+from figurista.preflight import check, format_report, match
 from figurista.profiles import UnverifiedJournal, load_profile
-
-
-def _format_report(report, file_path: Path, journal: str, width: str) -> str:
-    status = "PASS" if report.passed else "FAIL"
-    lines = [f"Figurista preflight: {status} | file={file_path} | journal={journal} | width={width}"]
-    for f in report.findings:
-        lines.append(f"  [{f.level.upper():7s}] {f.id}: {f.message} (measured={f.measured}, required={f.required})")
-    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -25,6 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     p_check.add_argument("--journal", required=True)
     p_check.add_argument("--width", default="single")
     p_check.add_argument("--colors", default="", help="Comma-separated hex colours")
+    p_check.add_argument("--raster-kind", default="mixed", choices=["photo", "mixed", "line"])
 
     p_match = sub.add_parser("match", help="Check a figure against all verified journal profiles")
     p_match.add_argument("file", type=Path)
@@ -40,6 +34,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     colors = [c.strip() for c in args.colors.split(",") if c.strip()] or None
+    if colors:
+        for col in colors:
+            try:
+                _hex_to_rgb(col)
+            except ValueError as exc:
+                print(str(exc), file=sys.stderr)
+                return 2
 
     if args.cmd == "check":
         try:
@@ -47,14 +48,17 @@ def main(argv: list[str] | None = None) -> int:
         except UnverifiedJournal as exc:
             print(str(exc), file=sys.stderr)
             return 2
-        if profile.widths_mm and args.width not in profile.widths_mm:
+        valid_widths = set(profile.widths_mm)
+        if profile.graphical_abstract_px is not None:
+            valid_widths.add("graphical_abstract")
+        if valid_widths and args.width not in valid_widths:
             print(
-                f"Unknown width '{args.width}' for {args.journal}; choose from {sorted(profile.widths_mm)}",
+                f"Unknown width '{args.width}' for {args.journal}; choose from {sorted(valid_widths)}",
                 file=sys.stderr,
             )
             return 2
-        report = check(args.file, profile, width=args.width, colors=colors)
-        print(_format_report(report, args.file, args.journal, args.width))
+        report = check(args.file, profile, width=args.width, colors=colors, raster_kind=args.raster_kind)
+        print(format_report(report, args.file, args.journal, args.width))
         return 0 if report.passed else 1
 
     if args.cmd == "match":

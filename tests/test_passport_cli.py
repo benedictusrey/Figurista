@@ -1,9 +1,13 @@
 import subprocess
 import sys
 
+import pytest
+
+from figurista.export import export
 from figurista.passport import write_passport
-from figurista.preflight import match
+from figurista.preflight import check, match
 from figurista.profiles import load_profile
+from figurista.style import figure
 
 
 def test_passport_records_hashes_sources_and_ai_disclosure(tmp_path):
@@ -58,3 +62,46 @@ def test_match_and_cli_match(nature_files):
     )
     assert proc.returncode == 0
     assert "nature" in proc.stdout and "PASS" in proc.stdout
+
+
+def test_passport_raises_on_missing_data_and_logs_figurista_version(tmp_path):
+    p = load_profile("neutral")
+    script = tmp_path / "make_fig.py"
+    script.write_text("print(1)\n", encoding="utf-8")
+    with pytest.raises(FileNotFoundError):
+        write_passport(tmp_path / "fig", {"claim": "c"}, p, [tmp_path / "missing.csv"], script)
+
+    data = tmp_path / "ok.csv"
+    data.write_text("x\n1\n", encoding="utf-8")
+    out = write_passport(tmp_path / "fig", {"claim": "c"}, p, [data], script)
+    assert "figurista:" in out.read_text(encoding="utf-8")
+
+
+def test_cli_allows_graphical_abstract_and_rejects_bad_colors(tmp_path):
+    from PIL import Image
+
+    ga = tmp_path / "ga.jpg"
+    Image.new("RGB", (1328, 531), (255, 255, 255)).save(ga, dpi=(500, 500))
+    ok = subprocess.run(
+        [sys.executable, "-m", "figurista", "check", str(ga), "--journal", "elsevier", "--width", "graphical_abstract"],
+        capture_output=True,
+        text=True,
+    )
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+
+    bad_col = subprocess.run(
+        [sys.executable, "-m", "figurista", "check", str(ga), "--journal", "elsevier", "--width", "graphical_abstract", "--colors", "red,blue"],
+        capture_output=True,
+        text=True,
+    )
+    assert bad_col.returncode == 2
+
+
+def test_clean_export_reports_glyph_missing_ok(tmp_path):
+    p = load_profile("nature")
+    with figure(p, "single", 60) as fig:
+        fig.add_subplot().plot([0, 1], [0, 1])
+        [pdf] = export(fig, tmp_path / "clean", p, ["pdf"])
+    rep = check(pdf, p, "single")
+    gm = {f.id: f for f in rep.findings}["glyph.missing"]
+    assert gm.level == "ok"

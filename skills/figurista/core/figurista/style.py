@@ -1,42 +1,63 @@
 from __future__ import annotations
 
 import contextlib
+import os
 import warnings
 from collections.abc import Iterator
 from cycler import cycler
 import matplotlib
-matplotlib.use("Agg")
+if matplotlib.get_backend().lower() in {"tkagg", "qt5agg", "qtagg", "macosx", "wxagg"} and not os.environ.get("FIGURISTA_INTERACTIVE"):
+    matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
+from matplotlib.transforms import ScaledTranslation
 
 from figurista.palette import pick
 from figurista.profiles import Profile, load_profile
 
 MM_PER_INCH = 25.4
 
+INK_PRIMARY = "#181c24"
+INK_MUTED = "#4a5160"
+INK_SPINE = "#3a414d"
+INK_GRID = "#eceff3"
+PAPER_EDITORIAL = "#faf7f2"
+
 
 class FontMissing(Exception):
-    """Raised when none of the requested fonts (nor Arimo fallback) are installed."""
+    """Raised when none of the requested fonts (or portable fallbacks) are installed."""
 
 
-def resolve_font(names: list[str]) -> str:
-    """Resolve the first installed font from names, falling back to Arimo with warning or raising."""
+def resolve_font(names: list[str], allow_dejavu: bool = False) -> str:
+    """Resolve first installed font, falling back to Arimo, Liberation Sans, or neutral DejaVu Sans."""
     installed = {f.name.lower(): f.name for f in font_manager.fontManager.ttflist}
     for name in names:
         hit = installed.get(name.lower())
         if hit:
             return hit
 
-    arimo = installed.get("arimo")
-    if arimo:
+    for fb in ("arimo", "liberation sans"):
+        hit = installed.get(fb)
+        if hit:
+            warnings.warn(
+                f"None of {names} are installed; falling back to '{hit}'.",
+                UserWarning,
+                stacklevel=2,
+            )
+            return hit
+
+    if allow_dejavu and "dejavu sans" in installed:
+        hit = installed["dejavu sans"]
         warnings.warn(
-            f"None of {names} are installed; falling back to '{arimo}'.",
+            f"None of {names} are installed; falling back to '{hit}' for neutral profile.",
             UserWarning,
             stacklevel=2,
         )
-        return arimo
+        return hit
 
-    raise FontMissing(f"Missing required font(s): {', '.join(names)} (and fallback 'Arimo' not installed).")
+    raise FontMissing(
+        f"Missing required font(s): {', '.join(names)} (no Arimo/Liberation Sans fallback installed)."
+    )
 
 
 def _clamp_label_pt(text_pt: tuple[float, float | None]) -> tuple[float, float]:
@@ -69,14 +90,29 @@ def figure(
     profile: Profile,
     width: str,
     height_mm: float,
-    look: str = "colorful",
+    look: str = "journal",
+    mode: str | None = None,
 ) -> Iterator[matplotlib.figure.Figure]:
-    """Create a publication-styled Matplotlib figure at exact journal dimensions."""
-    font_name = resolve_font(profile.fonts)
+    """Create a publication-crafted Matplotlib figure at exact journal dimensions."""
+    if height_mm <= 0:
+        raise ValueError(f"height_mm must be > 0, got {height_mm}")
+    resolved_mode = mode or ("editorial" if look.lower() in {"editorial", "fierce"} else "journal")
+    font_name = resolve_font(profile.fonts, allow_dejavu=(profile.name == "neutral"))
     width_mm = resolve_width_mm(profile, width)
     label_pt, tick_pt = _clamp_label_pt(profile.text_pt)
+    title_pt = label_pt if profile.text_pt[1] is not None else max(label_pt + 1.0, 9.0)
     inks = pick(5, look)
     min_lw = max(profile.min_line_pt or 0.5, 0.6)
+
+    forbids_grid = any("gridline" in f.lower() for f in profile.forbids)
+    use_grid = resolved_mode == "editorial" and not forbids_grid
+    paper = PAPER_EDITORIAL if (resolved_mode == "editorial" and profile.name == "neutral") else "white"
+
+    prop_cyc = (
+        cycler(color=[i.stroke for i in inks], linestyle=[i.linestyle for i in inks])
+        if look.lower() in {"monochrome", "spotlight"}
+        else cycler(color=[i.stroke for i in inks])
+    )
 
     rc = {
         "pdf.fonttype": 42,
@@ -89,21 +125,39 @@ def figure(
         "mathtext.it": f"{font_name}:italic",
         "mathtext.bf": f"{font_name}:bold",
         "font.size": label_pt,
+        "text.color": INK_PRIMARY,
         "axes.labelsize": label_pt,
-        "axes.titlesize": label_pt,
+        "axes.labelcolor": INK_PRIMARY,
+        "axes.titlesize": title_pt,
+        "axes.titleweight": "bold",
+        "axes.titlelocation": "left",
+        "axes.titlepad": 6.0,
         "xtick.labelsize": tick_pt,
         "ytick.labelsize": tick_pt,
+        "xtick.color": INK_MUTED,
+        "ytick.color": INK_MUTED,
+        "xtick.major.size": 3.0,
+        "ytick.major.size": 3.0,
+        "xtick.major.pad": 3.5,
+        "ytick.major.pad": 3.5,
         "legend.fontsize": tick_pt,
-        "axes.grid": False,
+        "legend.frameon": False,
+        "axes.grid": use_grid,
+        "axes.grid.axis": "y",
+        "grid.color": INK_GRID,
+        "grid.linestyle": "--",
+        "grid.linewidth": min_lw,
         "axes.spines.top": False,
         "axes.spines.right": False,
+        "axes.edgecolor": INK_SPINE,
         "axes.linewidth": min_lw,
         "xtick.major.width": min_lw,
         "ytick.major.width": min_lw,
-        "lines.linewidth": max(profile.min_line_pt or 0.75, 1.0),
-        "axes.prop_cycle": cycler(color=[i.fill for i in inks]),
-        "figure.facecolor": "white",
-        "axes.facecolor": "white",
+        "lines.linewidth": max(profile.min_line_pt or 0.75, 1.25),
+        "lines.solid_capstyle": "round",
+        "axes.prop_cycle": prop_cyc,
+        "figure.facecolor": paper,
+        "axes.facecolor": paper,
     }
     fig = None
     with matplotlib.rc_context(rc):
@@ -118,8 +172,16 @@ def figure(
                 plt.close(fig)
 
 
-def panel_label(ax, index: int, profile: Profile) -> None:
-    """Place a journal-styled panel letter (a/A, b/B, ...) in the top-left of ax."""
+def panel_label(
+    ax,
+    index: int,
+    profile: Profile,
+    x_pt: float = -22.0,
+    y_pt: float = 5.0,
+) -> None:
+    """Place a journal-styled panel letter (a/A .. z/Z) at a fixed physical offset from top-left."""
+    if not 0 <= index < 26:
+        raise ValueError(f"panel_label index must be in 0..25, got {index}")
     letter = chr(ord("a") + index)
     pl = profile.panel_label
     if pl is not None:
@@ -128,15 +190,17 @@ def panel_label(ax, index: int, profile: Profile) -> None:
         weight = pl.weight
     else:
         text = letter.lower()
-        pt = 8.0
+        pt = max(8.0, profile.text_pt[0])
         weight = "bold"
+    transform = ax.transAxes + ScaledTranslation(x_pt / 72.0, y_pt / 72.0, ax.figure.dpi_scale_trans)
     ax.text(
-        -0.12,
-        1.06,
+        0.0,
+        1.0,
         text,
-        transform=ax.transAxes,
+        transform=transform,
         fontsize=pt,
         fontweight=weight,
+        color=INK_PRIMARY,
         va="bottom",
         ha="left",
     )

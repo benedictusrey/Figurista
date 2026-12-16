@@ -56,9 +56,12 @@ def write_tiff(image: Path, out: Path, dpi: int) -> TiffResult:
         out.unlink()
 
     with tempfile.TemporaryDirectory() as tmp:
-        flat_png = Path(tmp) / "flat.png"
-        with Image.open(image) as src:
-            _to_rgb(src).save(flat_png, format="PNG", dpi=(dpi, dpi))
+        with Image.open(image) as src_im:
+            if image.suffix.lower() == ".png" and src_im.mode == "RGB":
+                flat_png = image
+            else:
+                flat_png = Path(tmp) / "flat.png"
+                _to_rgb(src_im).save(flat_png, format="PNG", dpi=(dpi, dpi))
 
         cmd = _lzw_command(flat_png, out, dpi)
         proc = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=60)
@@ -85,15 +88,22 @@ def export(
     stem: Path,
     profile: Profile,
     formats: list[str],
+    raster_kind: str = "mixed",
 ) -> list[Path]:
-    """Export fig at exact size (never bbox_inches='tight') and record glyph warnings."""
+    """Export fig at exact size (never bbox_inches='tight') and record glyph warnings sidecar."""
     stem = Path(stem)
     stem.parent.mkdir(parents=True, exist_ok=True)
     warnings_path = Path(f"{stem}.warnings.json")
-    dpi = int(profile.raster_dpi.get("mixed", 300))
+    if warnings_path.exists():
+        warnings_path.unlink()
+
+    dpi = int(profile.raster_dpi.get(raster_kind) or profile.raster_dpi.get("mixed") or profile.raster_dpi.get("photo") or 300)
+    if any("resolution above" in f.lower() for f in profile.forbids):
+        dpi = min(dpi, int(profile.raster_dpi.get("photo", 300)))
 
     out_paths: list[Path] = []
     glyph_warnings: list[str] = []
+    saw_vector = False
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -105,13 +115,14 @@ def export(
                     raise ValueError(f"Unsupported format '{fmt}'. Expected one of {sorted(SUPPORTED_FORMATS)}.")
                 out = Path(f"{stem}.{ext}")
                 if ext in {"pdf", "svg", "eps"}:
+                    saw_vector = True
                     fig.savefig(out, format=ext)
                     out_paths.append(out)
                     continue
 
                 if png_cache is None:
                     png_cache = Path(tmp) / "render.png"
-                    fig.savefig(png_cache, format="png", dpi=dpi, facecolor="white")
+                    fig.savefig(png_cache, format="png", dpi=dpi, facecolor=fig.get_facecolor())
 
                 with Image.open(png_cache) as im:
                     rgb = _to_rgb(im)
@@ -120,7 +131,9 @@ def export(
                     elif ext in {"jpg", "jpeg"}:
                         rgb.save(out, format="JPEG", quality=95, subsampling=0, dpi=(dpi, dpi))
                     else:
-                        write_tiff(png_cache, out, dpi)
+                        flat_rgb = Path(tmp) / "rgb.png"
+                        rgb.save(flat_rgb, format="PNG", dpi=(dpi, dpi))
+                        write_tiff(flat_rgb, out, dpi)
                 out_paths.append(out)
 
     for w in caught:
@@ -130,9 +143,7 @@ def export(
         else:
             warnings.warn(w.message, w.category, stacklevel=2)
 
-    if glyph_warnings:
+    if saw_vector or glyph_warnings:
         warnings_path.write_text(json.dumps(glyph_warnings, indent=2), encoding="utf-8")
-    elif warnings_path.exists():
-        warnings_path.unlink()
 
     return out_paths

@@ -31,7 +31,7 @@ def write_passport(
     script: Path,
     ai_tool: str | None = None,
 ) -> Path:
-    """Write `<stem>.passport.md` with provenance hashes, versions, and author-gated AI sentences."""
+    """Write `<stem>.passport.md` with strict SHA-256 data hashes, versions, and author-gated AI sentences."""
     stem = Path(stem)
     stem.parent.mkdir(parents=True, exist_ok=True)
     out = stem.parent / f"{stem.name}.passport.md"
@@ -50,12 +50,13 @@ def write_passport(
     lines.extend(["", "## Data Fingerprints (SHA-256)"])
     for d in data:
         dp = Path(d)
-        digest = _sha256(dp) if dp.exists() else "missing"
-        lines.append(f"- `{dp.name}`: `{digest}`")
+        if not dp.is_file():
+            raise FileNotFoundError(f"Passport data file not found: {dp}")
+        lines.append(f"- `{dp.name}`: `{_sha256(dp)}`")
 
     lines.extend(["", "## Environment"])
     lines.append(f"- Python: `{platform.python_version()}`")
-    for pkg in ("matplotlib", "numpy", "pandas", "pillow", "pypdf", "lxml"):
+    for pkg in ("figurista", "matplotlib", "numpy", "pillow", "pypdf", "lxml", "jsonschema"):
         lines.append(f"- {pkg}: `{_pkg_version(pkg)}`")
 
     lines.extend(["", "## Journal Sources"])

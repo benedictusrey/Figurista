@@ -3,6 +3,7 @@ import pytest
 from skimage.color import deltaE_ciede2000, rgb2lab
 
 from figurista.palette import (
+    EDITORIAL,
     FIVE,
     GRAYS,
     OKABE_ITO,
@@ -53,3 +54,13 @@ def test_ciede2000_matches_skimage_on_random_pairs():
         d_ours = _ciede2000(lab_ours[i, 0], lab_ours[i, 1])
         d_ref = float(deltaE_ciede2000(lab_ref[i, 0], lab_ref[i, 1]))
         assert abs(d_ours - d_ref) < 0.01
+
+
+def test_editorial_palette_cvd_safe_and_stroke_contrast_ge_3():
+    assert audit(EDITORIAL).min_delta_e >= 10.0
+    for look_name in ("colorful", "editorial", "spotlight", "monochrome"):
+        for ink in pick(5, look_name):
+            assert audit([ink.stroke, "#ffffff"]).contrast[ink.stroke] >= 3.0
+    assert [i.fill for i in pick(3, "spotlight")] != [i.fill for i in pick(3, "colorful")]
+    with pytest.raises(ValueError, match="hex"):
+        _hex_to_rgb("red")

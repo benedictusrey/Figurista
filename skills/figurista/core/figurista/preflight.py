@@ -3,10 +3,12 @@ from __future__ import annotations
 import json
 import math
 import re
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
 import lxml.etree
+from matplotlib.figure import Figure
 from PIL import Image
 from pypdf import PdfReader
 from pypdf.generic import ContentStream
@@ -16,6 +18,7 @@ from figurista.profiles import Profile, list_profiles, load_profile
 
 PT_TO_MM = 25.4 / 72.0
 WIDTH_TOL_MM = 0.5
+_NUM_RE = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 _SVG_UNITS_MM = {
     "mm": 1.0,
     "cm": 10.0,
@@ -25,6 +28,13 @@ _SVG_UNITS_MM = {
     "px": 25.4 / 96.0,
     "": 25.4 / 96.0,
 }
+_EXT_ALIASES = {"tif": "tiff", "jpeg": "jpg"}
+_ASCII_LEAK_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"(?:\b\d+(?:\.\d+)?\s*um2?\b|\(um2?\))"), "Use µm / µm² instead of ASCII um/um2"),
+    (re.compile(r"(?:-log10\(|\blog10\b)", re.IGNORECASE), "Use −log₁₀ / log₁₀ instead of ASCII log10"),
+    (re.compile(r"->"), "Use Unicode arrow → instead of ->"),
+    (re.compile(r"\b\d+\s+x\s+\d+\b"), "Use multiplication sign × instead of ASCII x"),
+]
 
 
 @dataclass(frozen=True)
@@ -42,20 +52,31 @@ class Report:
     passed: bool
 
 
+def format_report(report: Report, file_path: Path | str, journal: str, width: str) -> str:
+    """Format a preflight Report into the standard human- and test-readable summary."""
+    status = "PASS" if report.passed else "FAIL"
+    lines = [f"Figurista preflight: {status} | file={file_path} | journal={journal} | width={width}"]
+    for f in report.findings:
+        lines.append(f"  [{f.level.upper():7s}] {f.id}: {f.message} (measured={f.measured}, required={f.required})")
+    return "\n".join(lines)
+
+
 def _normalize_font(name: str) -> str:
     first = name.lstrip("/").split(",")[0].strip().strip("'\"")
     clean = re.sub(r"^[A-Z]{6}\+", "", first)
-    base = clean.split("-")[0].lower()
+    base = re.sub(r"\s+", "", clean.split("-")[0]).lower()
     aliases = {
         "arialmt": "arial",
         "arial": "arial",
         "helveticaneue": "helvetica",
         "helvetica": "helvetica",
         "timesnewromanpsmt": "times new roman",
+        "timesnewromanps": "times new roman",
         "timesnewroman": "times new roman",
         "times": "times",
         "myriadpro": "myriad pro",
         "myriad": "myriad",
+        "liberationsans": "liberation sans",
         "dejavusans": "dejavu sans",
         "symbol": "symbol",
         "arimo": "arimo",
@@ -85,7 +106,17 @@ def _is_panel_letter(text: str, size_pt: float, is_bold: bool, profile: Profile)
     return abs(size_pt - pl.pt) <= 0.4
 
 
-def _collect_pdf_fonts(resources, seen=None) -> list[tuple[str, str]]:
+def _classify_text_runs(text_runs: list[tuple[str, float, bool]], profile: Profile) -> tuple[list[float], list[float]]:
+    text_sizes: list[float] = []
+    non_panel_sizes: list[float] = []
+    for s, pt, is_bold in text_runs:
+        text_sizes.append(pt)
+        if not _is_panel_letter(s, pt, is_bold, profile):
+            non_panel_sizes.append(pt)
+    return text_sizes, non_panel_sizes
+
+
+def _collect_pdf_fonts(resources, seen: set[int] | None = None) -> list[tuple[str, str]]:
     if seen is None:
         seen = set()
     fonts: list[tuple[str, str]] = []
@@ -126,7 +157,15 @@ def _mat_mul(m1: tuple[float, ...], m2: tuple[float, ...]) -> tuple[float, ...]:
     )
 
 
-def _measure_pdf_strokes(content_stream, reader: PdfReader, resources, init_ctm=(1.0, 0.0, 0.0, 1.0, 0.0, 0.0)) -> list[float]:
+def _measure_pdf_strokes(
+    content_stream,
+    reader: PdfReader,
+    resources,
+    init_ctm: tuple[float, ...] = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0),
+    seen: set[int] | None = None,
+) -> list[float]:
+    if seen is None:
+        seen = set()
     strokes: list[float] = []
     ctm_stack: list[tuple[tuple[float, ...], float]] = []
     ctm = init_ctm
@@ -134,7 +173,8 @@ def _measure_pdf_strokes(content_stream, reader: PdfReader, resources, init_ctm=
     xobjs = resources.get("/XObject") if resources else None
     try:
         cs = ContentStream(content_stream, reader)
-    except Exception:
+    except Exception as exc:
+        warnings.warn(f"Could not parse PDF content stream for stroke inspection: {exc}", UserWarning, stacklevel=2)
         return strokes
 
     for operands, op_bytes in cs.operations:
@@ -150,25 +190,42 @@ def _measure_pdf_strokes(content_stream, reader: PdfReader, resources, init_ctm=
             lw = float(operands[0])
         elif op in {"S", "s", "B", "b", "B*", "b*"}:
             scale = 0.5 * (math.hypot(ctm[0], ctm[1]) + math.hypot(ctm[2], ctm[3]))
-            w_pt = abs(lw * scale)
-            if w_pt > 0:
-                strokes.append(w_pt)
+            strokes.append(abs(lw * scale))
         elif op == "Do" and operands and xobjs:
             name = str(operands[0])
             if name in xobjs:
                 xo = xobjs[name].get_object()
                 if str(xo.get("/Subtype", "")) == "/Form":
+                    xo_id = getattr(xo, "indirect_reference", None)
+                    key = hash((xo_id.idnum, xo_id.generation)) if xo_id is not None else id(xo)
+                    if key in seen:
+                        continue
+                    seen.add(key)
                     mat = tuple(float(v) for v in xo.get("/Matrix", [1, 0, 0, 1, 0, 0]))
                     sub_ctm = _mat_mul(mat, ctm)
                     sub_res = xo.get("/Resources", resources)
                     if hasattr(sub_res, "get_object"):
                         sub_res = sub_res.get_object()
-                    strokes.extend(_measure_pdf_strokes(xo, reader, sub_res, sub_ctm))
+                    strokes.extend(_measure_pdf_strokes(xo, reader, sub_res, sub_ctm, seen))
+                    seen.discard(key)
     return strokes
 
 
-def _inspect_pdf(path: Path, profile: Profile) -> dict:
+def _inspect_pdf_raw(path: Path) -> dict:
     reader = PdfReader(str(path))
+    if not reader.pages:
+        return {
+            "kind": "vector",
+            "width_mm": None,
+            "height_mm": None,
+            "has_type3": False,
+            "font_families": [],
+            "editable_text": False,
+            "text_runs": [],
+            "min_line_pt": None,
+            "dpi": None,
+            "size_px": None,
+        }
     page = reader.pages[0]
     box = page.mediabox
     width_mm = float(box.width) * PT_TO_MM
@@ -182,28 +239,23 @@ def _inspect_pdf(path: Path, profile: Profile) -> dict:
     contents = page.get_contents()
     strokes = _measure_pdf_strokes(contents, reader, res) if contents is not None else []
 
-    text_sizes: list[float] = []
-    non_panel_sizes: list[float] = []
-    text_chunks: list[str] = []
+    text_runs: list[tuple[str, float, bool]] = []
 
     def visitor(text, cm, tm, font_dict, font_size):
         s = text.strip()
         if not s:
             return
-        text_chunks.append(s)
         a1, b1, c1, d1 = float(cm[0]), float(cm[1]), float(cm[2]), float(cm[3])
         a2, b2, c2, d2 = float(tm[0]), float(tm[1]), float(tm[2]), float(tm[3])
         yx = c2 * a1 + d2 * c1
         yy = c2 * b1 + d2 * d1
         scale = math.hypot(yx, yy)
-        pt = scale * (abs(float(font_size)) if font_size else 1.0)
+        pt = scale * abs(float(font_size)) if font_size else scale
         if pt <= 0:
             return
         basefont = str(font_dict.get("/BaseFont", "")) if font_dict else ""
         is_bold = "bold" in basefont.lower()
-        text_sizes.append(pt)
-        if not _is_panel_letter(s, pt, is_bold, profile):
-            non_panel_sizes.append(pt)
+        text_runs.append((s, pt, is_bold))
 
     page.extract_text(visitor_text=visitor)
     return {
@@ -212,9 +264,8 @@ def _inspect_pdf(path: Path, profile: Profile) -> dict:
         "height_mm": height_mm,
         "has_type3": has_type3,
         "font_families": font_families,
-        "editable_text": bool(text_chunks),
-        "text_sizes": text_sizes,
-        "non_panel_sizes": non_panel_sizes,
+        "editable_text": bool(text_runs),
+        "text_runs": text_runs,
         "min_line_pt": min(strokes) if strokes else None,
         "dpi": None,
         "size_px": None,
@@ -224,7 +275,7 @@ def _inspect_pdf(path: Path, profile: Profile) -> dict:
 def _parse_len_mm(raw: str | None) -> float | None:
     if not raw:
         return None
-    m = re.match(r"^\s*([+-]?\d+(?:\.\d+)?)\s*([a-zA-Z%]*)\s*$", raw)
+    m = re.match(rf"^\s*({_NUM_RE})\s*([a-zA-Z%]*)\s*$", raw)
     if not m:
         return None
     val = float(m.group(1))
@@ -234,18 +285,20 @@ def _parse_len_mm(raw: str | None) -> float | None:
     return val * _SVG_UNITS_MM[unit]
 
 
-def _parse_len_pt(raw: str | None, scale: float = 1.0) -> float | None:
+def _parse_len_pt(raw: str | None, scale: float = 1.0, has_viewbox: bool = False) -> float | None:
     if not raw:
         return None
-    m = re.match(r"^\s*([+-]?\d+(?:\.\d+)?)\s*([a-zA-Z]*)\s*$", raw)
+    m = re.match(rf"^\s*({_NUM_RE})\s*([a-zA-Z]*)\s*$", raw)
     if not m:
         return None
     val = float(m.group(1))
     unit = m.group(2).lower()
     if unit == "pt":
         return val * scale
-    if unit in ("", "px"):
-        return val * 0.75 * scale
+    if unit == "":
+        return val * scale
+    if unit == "px":
+        return val * (scale if has_viewbox else 0.75 * scale)
     if unit in _SVG_UNITS_MM:
         return val * _SVG_UNITS_MM[unit] / PT_TO_MM * scale
     return None
@@ -259,9 +312,11 @@ def _svg_transform_scale(attr: str | None) -> float:
         kind = m.group(1)
         nums = [float(x) for x in re.split(r"[\s,]+", m.group(2).strip()) if x]
         if kind == "scale" and nums:
-            scale *= abs(nums[0])
+            sx = abs(nums[0])
+            sy = abs(nums[1]) if len(nums) > 1 else sx
+            scale *= 0.5 * (sx + sy)
         elif kind == "matrix" and len(nums) >= 4:
-            scale *= math.hypot(nums[2], nums[3])
+            scale *= 0.5 * (math.hypot(nums[0], nums[1]) + math.hypot(nums[2], nums[3]))
     return scale
 
 
@@ -276,69 +331,80 @@ def _parse_style_dict(style_str: str | None) -> dict[str, str]:
     return out
 
 
-def _inspect_svg(path: Path, profile: Profile) -> dict:
+def _inspect_svg_raw(path: Path) -> dict:
     root = lxml.etree.parse(str(path)).getroot()
     width_mm = _parse_len_mm(root.get("width"))
     height_mm = _parse_len_mm(root.get("height"))
     viewbox = root.get("viewBox")
+    has_viewbox = False
     root_scale = 1.0
     if width_mm and viewbox:
         parts = [float(x) for x in re.split(r"[\s,]+", viewbox.strip()) if x]
         if len(parts) == 4 and parts[2] > 0:
             root_scale = (width_mm / PT_TO_MM) / parts[2]
+            has_viewbox = True
 
-    text_sizes: list[float] = []
-    non_panel_sizes: list[float] = []
+    text_runs: list[tuple[str, float, bool]] = []
     line_widths: list[float] = []
     font_families: list[str] = []
     text_count = 0
 
-    def walk(elem, cum_scale: float):
+    def walk(elem, cum_scale: float, inherited: dict[str, str | None]):
         nonlocal text_count
         s_here = cum_scale * _svg_transform_scale(elem.get("transform"))
         tag = lxml.etree.QName(elem).localname
         style = _parse_style_dict(elem.get("style"))
 
+        fsize = elem.get("font-size") or style.get("font-size")
+        ffam = elem.get("font-family") or style.get("font-family")
+        fweight = (elem.get("font-weight") or style.get("font-weight") or "").lower()
+        stroke = elem.get("stroke") or style.get("stroke") or inherited.get("stroke")
+
+        if "font" in style:
+            m_sz = re.search(rf"(?:^|\s)({_NUM_RE})\s*(pt|px|mm|cm|in)\b", style["font"], re.I)
+            if m_sz and not fsize:
+                fsize = m_sz.group(1) + m_sz.group(2)
+            if not ffam and m_sz:
+                tail = style["font"][m_sz.end() :].strip()
+                if tail.startswith("/"):
+                    tail = tail.split(None, 1)[-1] if " " in tail else ""
+                if tail:
+                    ffam = tail
+            if "bold" in style["font"].lower() or re.search(r"\b[7-9]00\b", style["font"]):
+                fweight = "bold"
+
+        eff_fsize = fsize or inherited.get("font-size")
+        eff_ffam = ffam or inherited.get("font-family")
+        eff_fweight = fweight or inherited.get("font-weight") or ""
+
         sw = elem.get("stroke-width") or style.get("stroke-width")
-        stroke = elem.get("stroke") or style.get("stroke")
-        if sw and stroke != "none":
-            lw = _parse_len_pt(sw, s_here)
-            if lw is not None and lw > 0:
+        if sw and stroke and stroke.lower() != "none":
+            lw = _parse_len_pt(sw, s_here, has_viewbox=has_viewbox)
+            if lw is not None and lw >= 0:
                 line_widths.append(lw)
 
         if tag == "text":
             text_count += 1
             txt = "".join(elem.itertext()).strip()
-            fsize = elem.get("font-size") or style.get("font-size")
-            ffam = elem.get("font-family") or style.get("font-family")
-            fweight = (elem.get("font-weight") or style.get("font-weight") or "").lower()
-            if "font" in style:
-                m_sz = re.search(r"(?:^|\s)(\d+(?:\.\d+)?)\s*(pt|px|mm|cm|in)\b", style["font"], re.I)
-                if m_sz and not fsize:
-                    fsize = m_sz.group(1) + m_sz.group(2)
-                if not ffam and m_sz:
-                    tail = style["font"][m_sz.end() :].strip()
-                    if tail.startswith("/"):
-                        tail = tail.split(None, 1)[-1] if " " in tail else ""
-                    if tail:
-                        ffam = tail
-                if "bold" in style["font"].lower() or re.search(r"\b[7-9]00\b", style["font"]):
-                    fweight = "bold"
-            if ffam:
-                first_fam = ffam.split(",")[0].strip().strip("'\"")
+            if eff_ffam:
+                first_fam = eff_ffam.split(",")[0].strip().strip("'\"")
                 if first_fam:
                     font_families.append(first_fam)
-            pt = _parse_len_pt(fsize, s_here)
+            pt = _parse_len_pt(eff_fsize, s_here, has_viewbox=has_viewbox)
             if pt is not None and pt > 0 and txt:
-                text_sizes.append(pt)
-                is_bold = fweight in {"bold", "700", "800", "900"}
-                if not _is_panel_letter(txt, pt, is_bold, profile):
-                    non_panel_sizes.append(pt)
+                is_bold = eff_fweight in {"bold", "700", "800", "900"}
+                text_runs.append((txt, pt, is_bold))
 
+        next_inherited = {
+            "font-size": eff_fsize,
+            "font-family": eff_ffam,
+            "font-weight": eff_fweight,
+            "stroke": stroke,
+        }
         for child in elem:
-            walk(child, s_here)
+            walk(child, s_here, next_inherited)
 
-    walk(root, root_scale)
+    walk(root, root_scale, {"font-size": None, "font-family": None, "font-weight": None, "stroke": None})
     return {
         "kind": "vector",
         "width_mm": width_mm,
@@ -346,17 +412,19 @@ def _inspect_svg(path: Path, profile: Profile) -> dict:
         "has_type3": False,
         "font_families": font_families,
         "editable_text": text_count > 0,
-        "text_sizes": text_sizes,
-        "non_panel_sizes": non_panel_sizes,
+        "text_runs": text_runs,
         "min_line_pt": min(line_widths) if line_widths else None,
         "dpi": None,
         "size_px": None,
     }
 
 
-def _inspect_eps(path: Path) -> dict:
+def _inspect_eps_raw(path: Path) -> dict:
     head = path.read_text(encoding="latin1", errors="ignore")[:8192]
-    m = re.search(r"%%(?:HiRes)?BoundingBox:\s*([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)\s+([+-]?\d+(?:\.\d+)?)", head)
+    m = re.search(
+        rf"%%(?:HiRes)?BoundingBox:\s*({_NUM_RE})\s+({_NUM_RE})\s+({_NUM_RE})\s+({_NUM_RE})",
+        head,
+    )
     w_mm = (float(m.group(3)) - float(m.group(1))) * PT_TO_MM if m else None
     h_mm = (float(m.group(4)) - float(m.group(2))) * PT_TO_MM if m else None
     return {
@@ -366,15 +434,14 @@ def _inspect_eps(path: Path) -> dict:
         "has_type3": False,
         "font_families": [],
         "editable_text": None,
-        "text_sizes": [],
-        "non_panel_sizes": [],
+        "text_runs": [],
         "min_line_pt": None,
         "dpi": None,
         "size_px": None,
     }
 
 
-def _inspect_raster(path: Path) -> dict:
+def _inspect_raster_raw(path: Path) -> dict:
     with Image.open(path) as im:
         dpi_info = im.info.get("dpi")
         dpi = float(dpi_info[0]) if dpi_info and dpi_info[0] else None
@@ -392,46 +459,157 @@ def _inspect_raster(path: Path) -> dict:
         "has_type3": False,
         "font_families": [],
         "editable_text": None,
-        "text_sizes": [],
-        "non_panel_sizes": [],
+        "text_runs": [],
         "min_line_pt": None,
         "dpi": dpi,
         "size_px": (w_px, h_px),
     }
 
 
-def check(
+def _inspect_raw(path: Path) -> dict:
+    ext = path.suffix.lower().lstrip(".")
+    if ext == "pdf":
+        return _inspect_pdf_raw(path)
+    if ext == "svg":
+        return _inspect_svg_raw(path)
+    if ext == "eps":
+        return _inspect_eps_raw(path)
+    if ext in {"png", "jpg", "jpeg", "tiff", "tif"}:
+        return _inspect_raster_raw(path)
+    return {
+        "kind": "other",
+        "width_mm": None,
+        "height_mm": None,
+        "has_type3": False,
+        "font_families": [],
+        "editable_text": None,
+        "text_runs": [],
+        "min_line_pt": None,
+        "dpi": None,
+        "size_px": None,
+    }
+
+
+def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
+    """Inspect a live Matplotlib Figure after draw() for text overlaps, clips, and ASCII leaks."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    fig_w, fig_h = fig.canvas.get_width_height()
+
+    entries: list[tuple[str, tuple[float, float, float, float]]] = []
+    seen_ids: set[int] = set()
+
+    def _collect(tx, clip_box=None):
+        if id(tx) in seen_ids:
+            return
+        seen_ids.add(id(tx))
+        if not tx.get_visible():
+            return
+        txt = tx.get_text().strip()
+        if not txt:
+            return
+        try:
+            bb = tx.get_window_extent(renderer)
+        except Exception:
+            return
+        if bb.width <= 0.5 or bb.height <= 0.5:
+            return
+        if clip_box is not None:
+            if bb.x1 < clip_box.x0 - 2.0 or bb.x0 > clip_box.x1 + 2.0 or bb.y1 < clip_box.y0 - 2.0 or bb.y0 > clip_box.y1 + 2.0:
+                return
+        entries.append((txt, (float(bb.x0), float(bb.y0), float(bb.x1), float(bb.y1))))
+
+    for tx in fig.texts:
+        _collect(tx)
+    if fig._suptitle is not None:
+        _collect(fig._suptitle)
+
+    for ax in fig.axes:
+        if not ax.get_visible():
+            continue
+        for tx in [ax.title, ax._left_title, ax._right_title, ax.xaxis.label, ax.yaxis.label]:
+            _collect(tx)
+        for tx in ax.texts:
+            _collect(tx)
+        ax_bb = ax.get_window_extent(renderer)
+        for tx in ax.get_xticklabels() + ax.get_yticklabels():
+            _collect(tx, clip_box=ax_bb)
+        leg = ax.get_legend()
+        if leg is not None and leg.get_visible():
+            for tx in leg.get_texts():
+                _collect(tx)
+
+    collisions: list[str] = []
+    pad = 1.25  # shrink boxes slightly so tight adjacent lines do not false-positive
+    for i in range(len(entries)):
+        t1, b1 = entries[i]
+        a1 = max(1.0, (b1[2] - b1[0] - 2 * pad) * (b1[3] - b1[1] - 2 * pad))
+        if b1[0] < -1.5 or b1[1] < -1.5 or b1[2] > fig_w + 1.5 or b1[3] > fig_h + 1.5:
+            collisions.append(f"clipped:'{t1}'")
+        for j in range(i + 1, len(entries)):
+            t2, b2 = entries[j]
+            ix0 = max(b1[0] + pad, b2[0] + pad)
+            iy0 = max(b1[1] + pad, b2[1] + pad)
+            ix1 = min(b1[2] - pad, b2[2] - pad)
+            iy1 = min(b1[3] - pad, b2[3] - pad)
+            if ix1 > ix0 and iy1 > iy0:
+                inter = (ix1 - ix0) * (iy1 - iy0)
+                a2 = max(1.0, (b2[2] - b2[0] - 2 * pad) * (b2[3] - b2[1] - 2 * pad))
+                if inter > 0.08 * min(a1, a2):
+                    collisions.append(f"'{t1}' <-> '{t2}'")
+
+    leaks: list[str] = []
+    for txt, _ in entries:
+        for pat, hint in _ASCII_LEAK_PATTERNS:
+            if pat.search(txt):
+                leaks.append(f"'{txt}' ({hint})")
+                break
+
+    findings = [
+        Finding(
+            "layout.collision",
+            "fail" if collisions else "ok",
+            collisions[:5],
+            [],
+            f"Text overlaps or canvas clips detected: {'; '.join(collisions[:3])}"
+            if collisions
+            else "No text collisions or canvas clips detected.",
+        ),
+        Finding(
+            "text.ascii_leak",
+            "fail" if leaks else "ok",
+            leaks[:5],
+            [],
+            f"ASCII/code typography leaks detected: {'; '.join(leaks[:3])}"
+            if leaks
+            else "No ASCII unit/operator leaks detected.",
+        ),
+    ]
+    return findings
+
+
+def _check_with_info(
     path: Path,
+    info: dict,
     profile: Profile,
     width: str = "single",
     colors: list[str] | None = None,
+    raster_kind: str = "mixed",
+    extra_findings: list[Finding] | None = None,
 ) -> Report:
-    """Measure an exported figure file against a journal profile."""
-    path = Path(path)
     ext = path.suffix.lower().lstrip(".")
+    ext_norm = _EXT_ALIASES.get(ext, ext)
     findings: list[Finding] = []
 
     # 1. format.accepted
-    if ext in set(profile.rejected_formats):
+    rejected = {_EXT_ALIASES.get(r, r) for r in profile.rejected_formats}
+    accepted = {_EXT_ALIASES.get(f, f) for f in profile.formats}
+    if ext_norm in rejected:
         findings.append(Finding("format.accepted", "fail", ext, profile.formats, f"Format '{ext}' is rejected by {profile.name}."))
-    elif profile.formats and ext not in set(profile.formats):
+    elif accepted and ext_norm not in accepted:
         findings.append(Finding("format.accepted", "warn", ext, profile.formats, f"Format '{ext}' is outside preferred formats {profile.formats}."))
     else:
         findings.append(Finding("format.accepted", "ok", ext, profile.formats, f"Format '{ext}' accepted."))
-
-    # Inspect file contents
-    if ext == "pdf":
-        info = _inspect_pdf(path, profile)
-    elif ext == "svg":
-        info = _inspect_svg(path, profile)
-    elif ext == "eps":
-        info = _inspect_eps(path)
-    elif ext in {"png", "jpg", "jpeg", "tiff", "tif"}:
-        info = _inspect_raster(path)
-    else:
-        info = {"kind": "other", "width_mm": None, "height_mm": None, "has_type3": False,
-                "font_families": [], "editable_text": None, "text_sizes": [], "non_panel_sizes": [],
-                "min_line_pt": None, "dpi": None, "size_px": None}
 
     # 2. size.width
     if width == "graphical_abstract" and profile.graphical_abstract_px and info["size_px"]:
@@ -439,9 +617,18 @@ def check(
         w_px, h_px = info["size_px"]
         ok_ga = w_px >= req_w_px and h_px >= req_h_px
         findings.append(
-            Finding("size.width", "ok" if ok_ga else "fail", info["size_px"], profile.graphical_abstract_px,
-                    "Graphical abstract dimensions meet minimum." if ok_ga else f"GA {info['size_px']} < {profile.graphical_abstract_px} px.")
+            Finding(
+                "size.width",
+                "ok" if ok_ga else "fail",
+                info["size_px"],
+                profile.graphical_abstract_px,
+                "Graphical abstract dimensions meet minimum."
+                if ok_ga
+                else f"GA {info['size_px']} < {profile.graphical_abstract_px} px.",
+            )
         )
+    elif width == "graphical_abstract" and profile.graphical_abstract_px:
+        findings.append(Finding("size.width", "no-rule", info["width_mm"], profile.graphical_abstract_px, "Pixel check applies to raster graphical abstract."))
     elif not profile.widths_mm:
         findings.append(Finding("size.width", "no-rule", info["width_mm"], None, f"No published width rule for {profile.name} ({width})."))
     elif width not in profile.widths_mm:
@@ -468,24 +655,43 @@ def check(
     # 4-7. Text & font checks (vector PDF/SVG)
     if info["kind"] == "vector":
         findings.append(
-            Finding("text.editable", "ok" if info["editable_text"] else "fail", info["editable_text"], True,
-                    "Editable text present." if info["editable_text"] else "No editable text elements found.")
+            Finding(
+                "text.editable",
+                "ok" if info["editable_text"] else "fail",
+                info["editable_text"],
+                True,
+                "Editable text present." if info["editable_text"] else "No editable text elements found.",
+            )
         )
         findings.append(
-            Finding("font.type3", "fail" if info["has_type3"] else "ok", info["has_type3"], False,
-                    "Type 3 bitmap font detected." if info["has_type3"] else "No Type 3 fonts.")
+            Finding(
+                "font.type3",
+                "fail" if info["has_type3"] else "ok",
+                info["has_type3"],
+                False,
+                "Type 3 bitmap font detected." if info["has_type3"] else "No Type 3 fonts.",
+            )
         )
         bad_fonts = [f for f in info["font_families"] if not _font_allowed(f, profile.fonts)]
-        if bad_fonts and all(_normalize_font(f) == "arimo" for f in bad_fonts) and any(_normalize_font(p) in {"arial", "helvetica"} for p in profile.fonts):
-            findings.append(Finding("font.family", "warn", info["font_families"], profile.fonts, "Using metric-compatible Arimo fallback for Arial/Helvetica."))
+        if (
+            bad_fonts
+            and all(_normalize_font(f) in {"arimo", "liberation sans"} for f in bad_fonts)
+            and any(_normalize_font(p) in {"arial", "helvetica"} for p in profile.fonts)
+        ):
+            findings.append(Finding("font.family", "warn", info["font_families"], profile.fonts, "Using metric-compatible Arial/Helvetica fallback."))
         else:
             findings.append(
-                Finding("font.family", "fail" if bad_fonts else "ok", info["font_families"], profile.fonts,
-                        f"Disallowed font(s): {bad_fonts}" if bad_fonts else "Font families match profile.")
+                Finding(
+                    "font.family",
+                    "fail" if bad_fonts else "ok",
+                    info["font_families"],
+                    profile.fonts,
+                    f"Disallowed font(s): {bad_fonts}" if bad_fonts else "Font families match profile.",
+                )
             )
 
+        sizes, non_panel = _classify_text_runs(info["text_runs"], profile)
         lo, hi = profile.text_pt
-        sizes = info["text_sizes"]
         min_sz = min(sizes) if sizes else None
         if min_sz is None:
             findings.append(Finding("text.min", "no-rule", None, lo, "No text elements measured."))
@@ -494,7 +700,6 @@ def check(
         else:
             findings.append(Finding("text.min", "ok", round(min_sz, 2), lo, "Minimum text size ok."))
 
-        non_panel = info["non_panel_sizes"]
         max_sz = max(non_panel) if non_panel else None
         if hi is None:
             findings.append(Finding("text.max", "no-rule", round(max_sz, 2) if max_sz else None, None, f"No max text size rule for {profile.name}."))
@@ -513,24 +718,31 @@ def check(
         findings.append(Finding("line.min", "no-rule", info["min_line_pt"], None, f"No min line width rule for {profile.name}."))
     elif info["min_line_pt"] is None:
         findings.append(Finding("line.min", "no-rule", None, profile.min_line_pt, f"No stroked lines measured in {ext}."))
-    elif info["min_line_pt"] + 0.02 >= profile.min_line_pt:
+    elif info["min_line_pt"] > 0.0 and info["min_line_pt"] + 0.02 >= profile.min_line_pt:
         findings.append(Finding("line.min", "ok", round(info["min_line_pt"], 2), profile.min_line_pt, "Line weight ok."))
     else:
         findings.append(Finding("line.min", "fail", round(info["min_line_pt"], 2), profile.min_line_pt, f"Line {info['min_line_pt']:.2f} pt < {profile.min_line_pt} pt."))
 
-    # 9. raster.dpi (nature-extended specifies maximum 300 dpi; others specify minimum)
+    # 9. raster.dpi (nature-extended specifies maximum 300 dpi; others specify minimum per raster_kind)
     is_max_dpi = any("resolution above" in f.lower() for f in profile.forbids)
-    req_dpi = profile.raster_dpi.get("photo") or profile.raster_dpi.get("mixed")
+    req_dpi = profile.raster_dpi.get(raster_kind) or profile.raster_dpi.get("mixed") or profile.raster_dpi.get("photo")
     if info["kind"] != "raster" or req_dpi is None:
         findings.append(Finding("raster.dpi", "no-rule", info["dpi"], req_dpi, "No raster DPI rule applicable."))
     elif info["dpi"] is None:
         findings.append(Finding("raster.dpi", "fail", None, req_dpi, "Missing DPI metadata."))
     elif is_max_dpi:
         ok_dpi = info["dpi"] <= req_dpi + 1.0
-        findings.append(Finding("raster.dpi", "ok" if ok_dpi else "fail", round(info["dpi"], 1), f"<= {req_dpi}",
-                                "Raster DPI within maximum." if ok_dpi else f"DPI {info['dpi']:.1f} exceeds max {req_dpi}."))
+        findings.append(
+            Finding(
+                "raster.dpi",
+                "ok" if ok_dpi else "fail",
+                round(info["dpi"], 1),
+                f"<= {req_dpi}",
+                "Raster DPI within maximum." if ok_dpi else f"DPI {info['dpi']:.1f} exceeds max {req_dpi}.",
+            )
+        )
     elif info["dpi"] + 1.0 < req_dpi:
-        findings.append(Finding("raster.dpi", "fail", round(info["dpi"], 1), req_dpi, f"DPI {info['dpi']:.1f} < {req_dpi}."))
+        findings.append(Finding("raster.dpi", "fail", round(info["dpi"], 1), req_dpi, f"DPI {info['dpi']:.1f} < {req_dpi} ({raster_kind})."))
     else:
         findings.append(Finding("raster.dpi", "ok", round(info["dpi"], 1), req_dpi, "Raster DPI ok."))
 
@@ -547,13 +759,23 @@ def check(
     if colors and len(colors) >= 2:
         pa = audit(colors)
         findings.append(
-            Finding("colour.cvd", "ok" if pa.min_delta_e >= 10.0 else "fail", round(pa.min_delta_e, 2), 10.0,
-                    "Palette passes CVD ΔE2000 >= 10." if pa.min_delta_e >= 10.0 else f"Palette CVD ΔE2000 {pa.min_delta_e:.2f} < 10.")
+            Finding(
+                "colour.cvd",
+                "ok" if pa.min_delta_e >= 10.0 else "fail",
+                round(pa.min_delta_e, 2),
+                10.0,
+                "Palette passes CVD ΔE2000 >= 10." if pa.min_delta_e >= 10.0 else f"Palette CVD ΔE2000 {pa.min_delta_e:.2f} < 10.",
+            )
         )
         if profile.grayscale_required:
             findings.append(
-                Finding("colour.grayscale", "ok" if pa.min_delta_l >= 15.0 else "fail", round(pa.min_delta_l, 2), 15.0,
-                        "Grayscale ΔL* >= 15." if pa.min_delta_l >= 15.0 else f"Grayscale ΔL* {pa.min_delta_l:.2f} < 15.")
+                Finding(
+                    "colour.grayscale",
+                    "ok" if pa.min_delta_l >= 15.0 else "fail",
+                    round(pa.min_delta_l, 2),
+                    15.0,
+                    "Grayscale ΔL* >= 15." if pa.min_delta_l >= 15.0 else f"Grayscale ΔL* {pa.min_delta_l:.2f} < 15.",
+                )
             )
         else:
             findings.append(Finding("colour.grayscale", "no-rule", round(pa.min_delta_l, 2), None, f"Grayscale not required by {profile.name}."))
@@ -561,7 +783,7 @@ def check(
         findings.append(Finding("colour.cvd", "no-rule", None, 10.0, "No palette supplied."))
         findings.append(Finding("colour.grayscale", "no-rule", None, 15.0 if profile.grayscale_required else None, "No palette supplied."))
 
-    # 13. glyph.missing (check dotted stems and report no-rule when no sidecar exists)
+    # 13. glyph.missing
     candidates = [path.with_suffix(".warnings.json"), Path(f"{path}.warnings.json")]
     warn_file = next((c for c in candidates if c.exists()), None)
     if warn_file is not None:
@@ -575,34 +797,64 @@ def check(
     else:
         findings.append(Finding("glyph.missing", "no-rule", None, [], "Not applicable to raster image."))
 
+    # 14. alt_text.present
+    if profile.alt_text_required:
+        alt_candidates = [Path(f"{path.with_suffix('')}.alt-text.md"), Path(f"{path}.alt-text.md")]
+        alt_file = next((c for c in alt_candidates if c.is_file() and c.read_text(encoding="utf-8").strip()), None)
+        findings.append(
+            Finding(
+                "alt_text.present",
+                "ok" if alt_file is not None else "fail",
+                alt_file.name if alt_file is not None else None,
+                "<stem>.alt-text.md",
+                f"Alt-text sidecar present ({alt_file.name})."
+                if alt_file is not None
+                else f"Missing required <stem>.alt-text.md for {profile.name}.",
+            )
+        )
+
+    if extra_findings:
+        findings.extend(extra_findings)
+
     passed = all(f.level != "fail" for f in findings)
     return Report(findings=findings, passed=passed)
 
 
-def _best_width_key(path: Path, profile: Profile) -> str:
-    if not profile.widths_mm:
-        return "single"
-    ext = path.suffix.lower().lstrip(".")
-    measured_w: float | None = None
-    if ext == "pdf":
-        measured_w = _inspect_pdf(path, profile)["width_mm"]
-    elif ext == "svg":
-        measured_w = _inspect_svg(path, profile)["width_mm"]
-    elif ext == "eps":
-        measured_w = _inspect_eps(path)["width_mm"]
-    elif ext in {"png", "jpg", "jpeg", "tiff", "tif"}:
-        measured_w = _inspect_raster(path)["width_mm"]
-    if measured_w is None:
-        return next(iter(profile.widths_mm))
-    return min(profile.widths_mm, key=lambda k: abs(profile.widths_mm[k] - measured_w))
+def check(
+    path: Path,
+    profile: Profile,
+    width: str = "single",
+    colors: list[str] | None = None,
+    raster_kind: str = "mixed",
+    extra_findings: list[Finding] | None = None,
+) -> Report:
+    """Measure an exported figure file against a journal profile."""
+    path = Path(path)
+    info = _inspect_raw(path)
+    return _check_with_info(
+        path,
+        info,
+        profile,
+        width=width,
+        colors=colors,
+        raster_kind=raster_kind,
+        extra_findings=extra_findings,
+    )
 
 
 def match(path: Path, colors: list[str] | None = None) -> dict[str, Report]:
-    """Check path against all verified ('read') journal profiles."""
+    """Check path against all verified ('read') journal profiles using a single file parse."""
     path = Path(path)
+    info = _inspect_raw(path)
+    measured_w = info["width_mm"]
     results: dict[str, Report] = {}
     for name in list_profiles(status="read"):
         prof = load_profile(name)
-        width_key = _best_width_key(path, prof)
-        results[name] = check(path, prof, width=width_key, colors=colors)
+        if not prof.widths_mm:
+            width_key = "single"
+        elif measured_w is None:
+            width_key = next(iter(prof.widths_mm))
+        else:
+            width_key = min(prof.widths_mm, key=lambda k: abs(prof.widths_mm[k] - measured_w))
+        results[name] = _check_with_info(path, info, prof, width=width_key, colors=colors)
     return results

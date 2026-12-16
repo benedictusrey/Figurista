@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 
 import numpy as np
 
 FIVE: list[str] = ["#5c0d43", "#30613c", "#7679cb", "#e39e18", "#8be4fd"]
+EDITORIAL: list[str] = ["#133c55", "#b83a2d", "#d99a1e", "#5c8ead", "#6e7782"]
 GRAYS: list[str] = ["#262626", "#535353", "#808080", "#acacac", "#d9d9d9"]
 OKABE_ITO: list[str] = [
     "#e69f00",
@@ -18,8 +20,9 @@ OKABE_ITO: list[str] = [
     "#000000",
 ]
 
-# Ordered subset indices into FIVE: 1 plum; 2 plum, amber; 3 +periwinkle; 4 +forest; 5 +sky
+# Ordered subset indices into FIVE/EDITORIAL: 1 primary; 2 +warm accent; 3 +mid; 4 +fourth; 5 +context
 _COLORFUL_ORDER = [0, 3, 2, 1, 4]
+_EDITORIAL_ORDER = [0, 1, 2, 3, 4]
 _GRAY_ORDERS = {
     1: [0],
     2: [0, 3],
@@ -29,6 +32,14 @@ _GRAY_ORDERS = {
 }
 _MARKERS = ["o", "s", "^", "D", "v"]
 _LINESTYLES = ["-", "--", "-.", ":", (0, (3, 1, 1, 1))]
+_STROKE_FALLBACKS = {
+    "#8be4fd": "#0e7490",
+    "#e39e18": "#946200",
+    "#d99a1e": "#8f6208",
+    "#d9d9d9": "#535353",
+    "#acacac": "#535353",
+}
+_HEX_RE = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 # Machado, Oliveira & Fernandes (2009) severity 1.0 CVD matrices in linear sRGB
 _CVD_MATRICES = {
@@ -73,6 +84,7 @@ class TooManySeries(Exception):
 class Ink:
     fill: str
     edge: str
+    stroke: str
     marker: str
     linestyle: str | tuple
 
@@ -85,7 +97,10 @@ class PaletteAudit:
 
 
 def _hex_to_rgb(hex_color: str) -> np.ndarray:
-    h = hex_color.lstrip("#")
+    s = hex_color.strip()
+    if not _HEX_RE.match(s):
+        raise ValueError(f"Invalid hex colour '{hex_color}'; expected #RGB or #RRGGBB.")
+    h = s[1:]
     if len(h) == 3:
         h = "".join(ch * 2 for ch in h)
     return np.array([int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4)], dtype=float)
@@ -190,6 +205,17 @@ def _contrast_on_white(rgb: np.ndarray) -> float:
     return 1.05 / (lum + 0.05)
 
 
+def _safe_stroke(fill: str) -> str:
+    low = fill.lower()
+    if low in _STROKE_FALLBACKS:
+        return _STROKE_FALLBACKS[low]
+    rgb = _hex_to_rgb(low)
+    if _contrast_on_white(rgb) >= 3.0:
+        return low
+    dark = np.clip(rgb * 0.55, 0.0, 1.0)
+    return "#{:02x}{:02x}{:02x}".format(*(int(round(c * 255)) for c in dark))
+
+
 def audit(colors: list[str]) -> PaletteAudit:
     """Measure pairwise CIEDE2000 (normal + CVD), grayscale ΔL*, and white contrast."""
     if not colors:
@@ -219,46 +245,67 @@ def audit(colors: list[str]) -> PaletteAudit:
     return PaletteAudit(min_delta_e=min_de, min_delta_l=min_dl, contrast=contrast)
 
 
-def pick(n: int, look: str = "colorful") -> list[Ink]:
-    """Return n inks (fill, edge, marker, linestyle) for the chosen Figurista look."""
+def pick(n: int, look: str = "journal", accent: str | None = None) -> list[Ink]:
+    """Return n inks (fill, edge, stroke, marker, linestyle) for the chosen Figurista look."""
     if n < 1:
         raise ValueError("n must be >= 1")
     norm = look.lower()
+    if norm == "fierce":
+        norm = "editorial"
+
     if norm == "spotlight":
+        focal = accent or FIVE[0]
+        _hex_to_rgb(focal)
         inks = [
             Ink(
-                fill=FIVE[0],
-                edge=FIVE[0],
+                fill=focal,
+                edge="#262626" if _contrast_on_white(_hex_to_rgb(focal)) < 3.0 else focal,
+                stroke=_safe_stroke(focal),
                 marker=_MARKERS[0],
                 linestyle=_LINESTYLES[0],
             )
         ]
+        context_fills = ["#7c848e", "#9aa1aa", "#b2b8c0"]
         for idx in range(1, n):
+            cf = context_fills[(idx - 1) % len(context_fills)]
             inks.append(
                 Ink(
-                    fill="#acacac",
-                    edge="#535353",
+                    fill=cf,
+                    edge="#4a5160",
+                    stroke="#535c68",
                     marker=_MARKERS[idx % len(_MARKERS)],
                     linestyle=_LINESTYLES[idx % len(_LINESTYLES)],
                 )
             )
         return inks
 
-    if norm not in {"colorful", "fierce", "monochrome"}:
-        raise ValueError(f"Unknown look '{look}'. Expected colorful, monochrome, spotlight, or fierce.")
+    if norm not in {"journal", "colorful", "editorial", "monochrome"}:
+        raise ValueError(
+            f"Unknown look '{look}'. Expected journal, colorful, editorial, monochrome, or spotlight."
+        )
 
     if n > 5:
         raise TooManySeries(
             f"Requested {n} series for '{look}', max is 5. Use small panels, direct labels, or highlight one series."
         )
 
-    fills = (
-        [GRAYS[idx] for idx in _GRAY_ORDERS[n]]
-        if norm == "monochrome"
-        else [FIVE[idx] for idx in _COLORFUL_ORDER[:n]]
-    )
+    if norm == "monochrome":
+        fills = [GRAYS[idx] for idx in _GRAY_ORDERS[n]]
+    elif norm == "editorial":
+        fills = [EDITORIAL[idx] for idx in _EDITORIAL_ORDER[:n]]
+    else:
+        fills = [FIVE[idx] for idx in _COLORFUL_ORDER[:n]]
+
     inks: list[Ink] = []
     for i, fill in enumerate(fills):
         edge = "#262626" if _contrast_on_white(_hex_to_rgb(fill)) < 3.0 else fill
-        inks.append(Ink(fill=fill, edge=edge, marker=_MARKERS[i], linestyle=_LINESTYLES[i]))
+        inks.append(
+            Ink(
+                fill=fill,
+                edge=edge,
+                stroke=_safe_stroke(fill),
+                marker=_MARKERS[i],
+                linestyle=_LINESTYLES[i],
+            )
+        )
     return inks
