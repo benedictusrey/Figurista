@@ -11,7 +11,7 @@ from PIL import Image
 from pypdf import PdfReader
 
 from figurista.palette import audit
-from figurista.profiles import Profile
+from figurista.profiles import Profile, list_profiles, load_profile
 
 PT_TO_MM = 25.4 / 72.0
 WIDTH_TOL_MM = 0.5
@@ -455,3 +455,30 @@ def check(
 
     passed = all(f.level != "fail" for f in findings)
     return Report(findings=findings, passed=passed)
+
+
+def _best_width_key(path: Path, profile: Profile) -> str:
+    if not profile.widths_mm:
+        return "single"
+    ext = path.suffix.lower().lstrip(".")
+    measured_w: float | None = None
+    if ext == "pdf":
+        measured_w = _inspect_pdf(path, profile)["width_mm"]
+    elif ext == "svg":
+        measured_w = _inspect_svg(path, profile)["width_mm"]
+    elif ext in {"png", "jpg", "jpeg", "tiff", "tif"}:
+        measured_w = _inspect_raster(path)["width_mm"]
+    if measured_w is None:
+        return next(iter(profile.widths_mm))
+    return min(profile.widths_mm, key=lambda k: abs(profile.widths_mm[k] - measured_w))
+
+
+def match(path: Path, colors: list[str] | None = None) -> dict[str, Report]:
+    """Check path against all verified ('read') journal profiles."""
+    path = Path(path)
+    results: dict[str, Report] = {}
+    for name in list_profiles(status="read"):
+        prof = load_profile(name)
+        width_key = _best_width_key(path, prof)
+        results[name] = check(path, prof, width=width_key, colors=colors)
+    return results
