@@ -1,0 +1,25 @@
+{
+  "name": "plos",
+  "status": "read",
+  "widths_mm": { "single": 132.0, "double": 190.5 },
+  "max_height_mm": 222.0,
+  "fonts": ["Arial", "Times New Roman", "Times", "Symbol"],
+  "text_pt": [8.0, 12.0],
+  "panel_label": null,
+  "min_line_pt": null,
+  "formats": ["tiff", "eps"],
+  "rejected_formats": ["png", "jpg", "jpeg", "pdf"],
+  "raster_dpi": { "photo": 300, "mixed": 300, "line": 300 },
+  "max_mb": 10.0,
+  "grayscale_required": false,
+  "alt_text_required": false,
+  "command": true,
+  "forbids": ["PNG, JPG or PDF files", "files over 10 MB", "widths below 66.8 mm"],
+  "sources": [
+    {
+      "url": "https://journals.plos.org/plosone/s/figures",
+      "read_on": "2026-12-16",
+      "status": "read"
+    }
+  ]
+}

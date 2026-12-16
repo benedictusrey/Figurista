@@ -1,0 +1,25 @@
+{
+  "name": "pnas",
+  "status": "read",
+  "widths_mm": { "single": 87.0, "onehalf": 114.0, "double": 178.0 },
+  "max_height_mm": 225.0,
+  "fonts": ["Arial", "Helvetica", "Times New Roman", "Times"],
+  "text_pt": [6.0, null],
+  "panel_label": null,
+  "min_line_pt": 0.25,
+  "formats": ["tiff", "eps", "pdf"],
+  "rejected_formats": ["png", "jpg", "jpeg"],
+  "raster_dpi": { "photo": 300, "mixed": 600, "line": 1000 },
+  "max_mb": null,
+  "grayscale_required": false,
+  "alt_text_required": false,
+  "command": true,
+  "forbids": ["unembedded fonts", "hairlines under 0.25 pt"],
+  "sources": [
+    {
+      "url": "https://www.pnas.org/pb-assets/authors/digitalart-1632338833767.pdf",
+      "read_on": "2026-12-16",
+      "status": "read"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "apsr",
+  "status": "read",
+  "widths_mm": {},
+  "max_height_mm": null,
+  "fonts": ["Arial", "Helvetica", "Times New Roman"],
+  "text_pt": [9.0, null],
+  "panel_label": null,
+  "min_line_pt": 0.3,
+  "formats": ["tiff", "eps", "pdf"],
+  "rejected_formats": [],
+  "raster_dpi": { "photo": 300, "mixed": 600, "line": 1000 },
+  "max_mb": null,
+  "grayscale_required": true,
+  "alt_text_required": true,
+  "command": true,
+  "forbids": [
+    "figures unreadable in grayscale",
+    "tints outside 15% to 85% or steps under 15%",
+    "missing alt text",
+    "undisclosed AI use in caption"
+  ],
+  "sources": [
+    {
+      "url": "https://www.cambridge.org/core/journals/american-political-science-review/information/author-instructions/preparing-your-materials",
+      "read_on": "2026-12-16",
+      "status": "read"
+    },
+    {
+      "url": "https://www.cambridge.org/core/services/authors/journals-artwork-guide",
+      "read_on": "2026-12-16",
+      "status": "read"
+    }
+  ]
+}

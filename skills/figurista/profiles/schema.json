@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "name",
+    "status",
+    "widths_mm",
+    "max_height_mm",
+    "fonts",
+    "text_pt",
+    "panel_label",
+    "min_line_pt",
+    "formats",
+    "rejected_formats",
+    "raster_dpi",
+    "max_mb",
+    "grayscale_required",
+    "alt_text_required",
+    "command",
+    "forbids",
+    "sources"
+  ],
+  "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "enum": ["read", "extract", "default"] },
+    "widths_mm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "single": { "type": "number", "exclusiveMinimum": 0 },
+        "onehalf": { "type": "number", "exclusiveMinimum": 0 },
+        "double": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "max_height_mm": { "type": ["number", "null"] },
+    "fonts": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "text_pt": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": ["number", "null"] }
+      ]
+    },
+    "panel_label": {
+      "type": ["object", "null"],
+      "required": ["case", "pt", "weight"],
+      "properties": {
+        "case": { "type": "string", "enum": ["lower", "upper"] },
+        "pt": { "type": "number", "exclusiveMinimum": 0 },
+        "weight": { "type": "string", "enum": ["normal", "bold"] }
+      }
+    },
+    "min_line_pt": { "type": ["number", "null"] },
+    "formats": { "type": "array", "items": { "type": "string" } },
+    "rejected_formats": { "type": "array", "items": { "type": "string" } },
+    "raster_dpi": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "photo": { "type": "integer", "minimum": 72 },
+        "mixed": { "type": "integer", "minimum": 72 },
+        "line": { "type": "integer", "minimum": 72 }
+      }
+    },
+    "max_mb": { "type": ["number", "null"] },
+    "grayscale_required": { "type": "boolean" },
+    "alt_text_required": { "type": "boolean" },
+    "command": { "type": "boolean" },
+    "forbids": { "type": "array", "items": { "type": "string" } },
+    "graphical_abstract_px": {
+      "type": ["array", "null"],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "integer", "minimum": 1 }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["url", "read_on", "status"],
+        "properties": {
+          "url": { "type": "string", "pattern": "^https://" },
+          "read_on": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "status": { "type": "string", "enum": ["read", "extract"] }
+        }
+      }
+    }
+  }
+}

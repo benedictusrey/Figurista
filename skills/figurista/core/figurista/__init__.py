@@ -1,0 +1,1 @@
+"""Figurista core package."""

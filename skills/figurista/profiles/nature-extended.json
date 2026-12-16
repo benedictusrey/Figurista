@@ -1,0 +1,25 @@
+{
+  "name": "nature-extended",
+  "status": "read",
+  "widths_mm": {},
+  "max_height_mm": null,
+  "fonts": ["Arial", "Helvetica"],
+  "text_pt": [5.0, 7.0],
+  "panel_label": { "case": "lower", "pt": 8.0, "weight": "bold" },
+  "min_line_pt": 0.25,
+  "formats": ["jpg", "tiff", "eps"],
+  "rejected_formats": [],
+  "raster_dpi": { "photo": 300, "mixed": 300, "line": 300 },
+  "max_mb": 10.0,
+  "grayscale_required": false,
+  "alt_text_required": false,
+  "command": false,
+  "forbids": ["CMYK", "files over 10 MB", "resolution above 300 dpi"],
+  "sources": [
+    {
+      "url": "https://research-figure-guide.nature.com/figures/building-and-exporting-figure-panels/",
+      "read_on": "2026-12-16",
+      "status": "read"
+    }
+  ]
+}
