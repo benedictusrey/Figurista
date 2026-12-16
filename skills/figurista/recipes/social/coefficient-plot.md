@@ -22,4 +22,4 @@ Regression table (`term`, `estimate`, `ci_low`, `ci_high`, optional `ci90_low`/`
 ## Evidence
 - [E S4] Horizontal dot-and-whisker alignment lets readers scan sign and magnitude cleanly
 - [R J4] Name uncertainty bounds, sample size n, and statistical specification
-- [T] Sort coefficients by effect size within logical blocks and bold the focal estimate
+- [T F3 F10] Sort coefficients by effect size within logical blocks, bold the focal estimate, and state exact n

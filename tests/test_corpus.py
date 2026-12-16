@@ -49,3 +49,26 @@ def test_annotations_code_build_and_tune_only():
     expected_ids = set(sources.loc[sources["split"].isin(["build", "tune"]), "figure_id"])
     assert set(ann["figure_id"]) == expected_ids
     assert len(ann) == 192
+
+
+def test_promote_rule_thresholds_and_krippendorff_alpha():
+    import sys
+    sys.path.insert(0, str(CORPUS_DIR))
+    from analysis import krippendorff_alpha, promote
+
+    df = pd.DataFrame({
+        "quality_score": [4] * 20 + [3] * 20,
+        # 12/20 = 60% vs 9/20 = 45% -> diff 15 pp -> promoted
+        "pat_promote": [True] * 12 + [False] * 8 + [True] * 9 + [False] * 11,
+        # 12/20 = 60% vs 10/20 = 50% -> diff 10 pp -> not promoted
+        "pat_small_diff": [True] * 12 + [False] * 8 + [True] * 10 + [False] * 10,
+        # 11/20 = 55% vs 4/20 = 20% -> < 60% -> not promoted
+        "pat_low_good": [True] * 11 + [False] * 9 + [True] * 4 + [False] * 16,
+    })
+    res = promote(df).set_index("pattern")
+    assert bool(res.loc["pat_promote", "promoted"]) is True
+    assert bool(res.loc["pat_small_diff", "promoted"]) is False
+    assert bool(res.loc["pat_low_good", "promoted"]) is False
+
+    assert krippendorff_alpha(["a", "b", "c", "a"], ["a", "b", "c", "a"]) == 1.0
+    assert krippendorff_alpha(["a", "b", "a", "b"], ["b", "a", "b", "a"]) < 0.67

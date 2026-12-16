@@ -22,4 +22,4 @@ Tidy observations (`group`, `value`, optional `replicate_id`), one row per exper
 ## Evidence
 - [E S2] Weissgerber et al. showed bar graphs obscure distributions in 85.6% of physiology papers
 - [R J4] Nature Human Behaviour requires centre, error bar definition, n, test, and P values
-- [T] Show raw points at ~0.65 alpha behind bold black/dark summary markers
+- [T F3 F5] Show raw points at ~0.65 alpha behind bold black/dark summary markers, state exact n, and omit gridlines

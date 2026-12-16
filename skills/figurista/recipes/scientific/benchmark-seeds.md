@@ -22,4 +22,4 @@ Tidy run table (`method`, `seed`, `dataset_or_task`, `score`, `runtime_s`).
 ## Evidence
 - [E S1] Task-level and run-level transparency prevents misleading aggregate claims
 - [E S4] Cleveland dot-plot with raw seeds yields rapid ordered ranking
-- [T] Sort methods by median score and mark the focal method with `/spotlight` or plum ink
+- [T F6 F10] Sort methods by median score and mark the focal method with `/spotlight` or plum ink without rainbow encodings
