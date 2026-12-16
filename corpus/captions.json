@@ -1,0 +1,1202 @@
+{
+  "mol_cell_bio_01": {
+    "caption": "NFIC is an NR5A2 interactor and an acinar regulator.A HOMER de novo motif analysis for NR5A2, PTF1A and GATA6 ChIP-Seq in mouse pancreata showing enrichment in NF1/NFI motifs. B SpaMo analysis showing distance conservation of the NR5A2 and NFIC motifs in the regions bound by NR5A2. C IP-MS analysis using lysates from normal mouse pancreas reveals that NFIC is among the top NR5A2 interactors identified (one-tailed T-test with a permutation-based FDR control was used for statistical analysis). D Immunoprecipitation-western blotting analysis showing that NFIC and NR5A2 are part of the same complex in adult, but not in embryonic, pancreas (one representative image of 2 independent experiments shown). E Expression of NFI transcripts in mouse (left panel, n = 4 replicates) or human (right panel, GTEX n = 328 samples) pancreata assessed by RNA-Seq showing that NFIC is the family member expressed at highest levels. F ChIP-qPCR shows binding of NR5A2 and PTF1A at the Nfic promoter (one region in NR5A2 peak1 and two regions in NR5A2 peak3), compared to a control (Neg) region (normalized to unrelated IgG) (n = 4/group, two-tailed Mann\u2013Whitney U-test) (Nfic #1: PTF1A, P = 0.3429; NR5A2, P = 0.028) (Nfic #2: PTF1A, P = 0.028; NR5A2, P = 0.048) (Nfic #3: PTF1A, P = 0.028; NR5A2, P = 0.028). G ChIP-qPCR of NR5A2 and NFIC binding to the promoter of digestive enzyme genes and Nr0b2; controls as in panel F (n = 6/group, two-tailed Mann-Whitney U-test) (NR5A2 ChIP: Cela, Cpa1, Ctrb1, Pnlip and ",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_01.png",
+    "split": "build"
+  },
+  "mol_cell_bio_02": {
+    "caption": "NFIC is required for normal acinar cell differentiation.A The pancreas of Nfic-/- mice has a reduced relative size (n = 3/group, two-tailed Student T-Test, P = 0.0013). B Principal component analysis of the RNA-Seq transcriptomes from WT and Nfic-/- mice. C RT-qPCR showing reduced expression of transcripts coding for digestive enzymes and pancreatic TF in Nfic-/- pancreata [n = 3/group; P < 0.1 (#), P < 0.05 (*), P < 0.01 (**), two-tailed Mann Whitney U-Test. Nfic, P = 0.0015; Amy2a5, P = 0.0006; Cela, P = 0.011; Cpa, P = 0.009; Ctrb1, P = 0.034; Cela1, P = 0.2187; Cela2, P = 0.024; Cela3, P = 0.028; Pnlip, P = 0.003; Rnase1, P = 0.25; Spink3, P = 0.035; Ptf1a, P = 0.015; Rbpjl, P = 0.73; Nr5a2, P = 0.015; Nr0b2, P = 0.035]. D Western blotting showing reduced expression of digestive enzymes, but not NR5A2 (P = 0.654), in Nfic-/- pancreata (n = 7/group). E IF analysis of the expression of PTF1A in pancreatic epithelial CDH1+ cells of Nfic WT and KO mice. (Scale bar = 10 \u03bcm). Fluorescence quantification shown in the accompanying bar graph (P = 0.03, two-tailed Student T-test). Densitometric quantification of panel 3B: band intensity normalized to loading control, relative to wild-type pancreata (n = 5/group). F RT-qPCR showing reduced expression of transcripts coding for digestive enzymes in primary acini from Nfic-/- mice [n = 5/group, P < 0.1 (#), P < 0.05 (*), P < 0.01 (**); two-tailed Mann\u2013Whitney U-test. Nfic, P = 0.008; Amy2b, P = 0.015; Ctrb1, P = 0.007; Cpa, P = 0.095].",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_02.png",
+    "split": "build"
+  },
+  "mol_cell_bio_03": {
+    "caption": "Clustering of samples by host breed.A PCA plot showing clustering based on the H/S-DE data set derived from five samples of Holstein (blue) or six samples of Sahiwal (red) cell lines infected with the T. annulata macroschizont.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_03.jpg",
+    "split": "heldout"
+  },
+  "mol_cell_bio_04": {
+    "caption": "Overlap of genes modulated between Holstein and Sahiwal breeds of infected cell and Theileria infection of BL20 cells.(A) Venn diagram of overlapping genes, (B) the top IPA canonical pathways and (C) the modulation of infected-associated genes found in enriched pathways linked to cholesterol biosynthesis or the IFN response.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_04.jpg",
+    "split": "heldout"
+  },
+  "mol_cell_bio_05": {
+    "caption": "Patient numbers, age distribution, SARS-CoV-2 viral load and other viruses present in the adult and pediatric cohorts.a Number of patients in the SARS-CoV-2, No Virus and Other Virus groups in the adult and pediatric cohorts. Color indicates the age cohort. b Age distribution across the three viral status groups in the adult and pediatric cohorts. Horizontal lines denote the median, box boundaries represent the interquartile range, and whiskers extend to minimum and maximum. Adults-No Virus n = 81, Adults-SARS-CoV-2 n = 45, Adults-Other Virus n = 28, Children-No Virus n = 34, Children-SARS-CoV-2 n = 38, Children-Other Virus n = 11. c Distribution of SARS-CoV-2 viral load, measured in reads-per-million (rpM), in adult (n = 45) and pediatric (n = 38) patients. Horizontal lines denote the median, box boundaries represent the interquartile range, and whiskers extend to minimum and maximum. P-value derives from a two-sided Mann-Whitney test. d Distribution of viruses in the Other Virus groups in the adult and pediatric cohorts. Absolute numbers are provided above each bar, the y-axis indicates percentage out of each cohort\u2019s Other Virus group. One child was infected with both influenza and rhinovirus and two adults were infected with both respiratory syncytial virus and rhinovirus.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_05.png",
+    "split": "build"
+  },
+  "mol_cell_bio_06": {
+    "caption": "Pathways activated in children and adults upon SARS-CoV-2 infection.a Normalized enrichment scores of selected GO biological process terms that reached statistical significance (adjusted p-value < 0.05) in the gene set enrichment analysis (GSEA) using differentially expressed (DE) genes between the SARS-CoV-2 and No Virus groups in either the adult or pediatric cohort. Color indicates the age cohort. Pathway p-values were calculated using an adaptive, multilevel splitting Monte Carlo approach and Benjamini\u2013Hochberg adjusted, and statistical significance is denoted by a black outline around the circle. Complete results are provided in Supplementary Data 3. b Normalized enrichment scores for the same GO terms as in (a) in the GSEA using DE genes between children and adults with SARS-CoV-2 infection. Dark color bars represent pathways that reached statistical significance (adjusted p-value < 0.05). Complete results are provided in Supplementary Data 5.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_06.png",
+    "split": "build"
+  },
+  "mol_cell_bio_07": {
+    "caption": "CRISPR editing of the K700E mutation into one allele of SF3B1 in human ES cells and the corresponding mis-splicing events.(A) A schematic of SF3B1 gene showing domain structure and position of K700E mutation. Target sequence for sgRNA is labeled in red, followed by PAM sequence labeled in blue. (B) Sanger sequencing validation of heterozygous K700E mutation in three independent hESC clones. (C) Distribution of mis-splicing events in SF3B1K700E hESCs. \u2206PSI \u2265 10% and p-value < 0.05 were used as thresholds. SES, single-exon skipping; MES, multiple-exon skipping; MXS, mutually exclusive splicing; A5ss, alternative 5\u2032 splice site; A3ss, alternative 3\u2032 splice site. (D) Volcano plot depicting mis-splicing events in SF3B1K700E ES cells. Representative genes with top \u0394PSI% are labeled. (E) Representative mis-spliced genes in SF3B1K700E hESCs and SF3B1MT blood cancers (MDS, AML and CLL), blood cell lines (K562 and NALM6) and non-blood cancers (BRCA and UVM) with immune functions. (F) Integrated genome viewer (IGV) browser shots show mis-splicing in SF3B1K700E versus WT hESCs (highlighted in pink). Plots are from 3 biological replicates of an hESC line. See also S2 and S3 Tables.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_07.jpg",
+    "split": "heldout"
+  },
+  "mol_cell_bio_08": {
+    "caption": "Gene expression analysis in 3 independent SF3B1K700E hESCs.(A) Distance heatmap of RNA-seq data from SF3B1K700E and WT ES cells in 3 biological replicates. (B) PCA plot of samples from WT and SF3B1K700E mutant hES cells. (C) Volcano plot depicting differentially expressed genes (among N = 14,946 active genes) in SF3B1K700E mutant vs. WT cells. Affected genes were defined by DESeq2 (p < 0.05 and Fold Change >1.5). (D) Several representative master hematopoietic genes and immune genes FC: Fold Change. (E) Top 20 gene sets with the most positive normalized enrichment scores (NES), indicative of gene upregulation in SF3B1K700E ES lines (NOM p-value < 0.05). See also S1 Fig and S4,S6 Tables.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_08.jpg",
+    "split": "heldout"
+  },
+  "mol_cell_bio_09": {
+    "caption": "The GravyTrain toolbox for molecular cell biology.(A) (top) Common layout of GravyTrain constructs. Gray background \u2013 GravyTrain genetic elements. White background \u2013 a pair of GravyTrain restriction-free hotspots flank each genetic element. (bottom) The modular design of GravyTrain allows restriction-free shuffling of genetic elements between constructs. GravyTrain constructs contain genetic elements (gray background) flanked by restriction free hotspots for cloning (white background). A forward primer consisting of hotspot A sequence, and a reverse primer consisting of hotspot B reverse sequence, are first used to amplify the element D1 from a donor GravyTrain plasmid (containing elements D1, D2) into a mega-primer. Note that primer design is independent of shuffled element and both donor and target plasmids. Then, the mega-primer is used to amplify the target GravyTrain plasmid (containing elements T1, T2), thereby generating a new GravyTrain plasmid, wherein the original target element T1 has been substituted by the donated element D1. (B) GravyTrain provides diverse and powerful fusion tags for protein characterization or manipulation, e.g., AID* for auxin-induced, transient, and quantitative SCFTIR1-mediated poly-ubiquitination and consequent degradation by the 26S proteasome (top), or TurboID for proximity-based labeling (bottom). (C) Canonical GravyTrain constructs for genome editing in yeast include, for example, the canonical pFA6a-S1-S2 for gene knockout (top) or pF",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_09.jpg",
+    "split": "build"
+  },
+  "mol_cell_bio_10": {
+    "caption": "Genetic Elements of GravyTrain.(A) Overview of element types and names. (B) Exemplary description, amino acid sequence and DNA sequence for elements.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_10.jpg",
+    "split": "build"
+  },
+  "mol_cell_bio_11": {
+    "caption": "Gene expression prediction models required the extraction of proximal gene sequence from crop plant reference genomes, estimation and classification of transcript levels and nucleotide sequence conversion via one-hot-encoding to generate training data for the modelling in a convolutional neural network.a Per gene, two proximal regions with a size of 1.5 kbp each were extracted at the transcription start sites (TSS) and transcript termination site (TTS), respectively, fused and separated by a 20 nt padding of Ns. The extracted regions cover 1 kbp of non-transcribed, intergenic region DNA flanking the gene up and downstream, plus 500 bp of each gene transcribed 5\u2018 and 3\u00b4 end, covering e.g. UTR regions. DNA regions were extracted 1 kbp upstream and downstream and 0.5 kbp from the annotated gene start and end of genes, respectively. Extracted sequences were converted into matrices by one-hot encoding, separated by a 20 nt padding. b Genes were assigned into low (dark orange), medium (blue), and high (red) expression classes based on the upper and lower quartile of the logMaxTPM distributions (orange, blue and red) exemplarily shown for A. thaliana. Histograms for transcript profiles of S. lycopersicum, S. bicolor and Z. mays are shown in Supplementary Fig. 1. The threshold values for leaf transcript profiles of A. thaliana, S. lycopersicum, S. bicolor and Z. mays were 0.199, 0.000, 0.153 and 0.113 for the lower and 1.621, 1.051, 1.389 and 1.465 for the higher quartile, respective",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_11.png",
+    "split": "build"
+  },
+  "mol_cell_bio_12": {
+    "caption": "Comparison of predictive performance of deep learning CNN gene expression prediction models for crop plants under varying combinations of training data.a The leaf model performances were estimated by calculation of prediction accuracy. For each crop plant reference species, A. thaliana (A. tha.), S. lycopersicum (S. lyc.), S. bicolor (S. bic.) and Z. mays (Z. may.), four different gene expression prediction models were generated based on varying combinations and variations of the training data. Training consisted of single-species references (SSR), multi-species references (MSR), species-specific references with homologous sequences (SSRU) and shuffled-sequence controls (SSC) (Supplementary Data 5). The error bars represent the 95% confidence intervals; the significance of the two-sided t-test is depicted as asterisk (p value: * \u22640.05, **\u22640.01, ***\u22640.001); the number of observations n = 5 (A. thaliana), n = 12 (S. lycopersicum), n = 10 (S. bicolor) and n = 10 (Z. mays) (Source Data). b The root model performances were estimated by calculation of prediction accuracy (see caption for sub-figure a). c Cross-species performances for leaf models were estimated by predicting expression profiles of other species using species-specific models. The highest cross-species accuracy was 80.55%, testing the SSR model of S. bicolor on Z. mays. The lowest estimated accuracy was 66.62% testing the SSR model of S. lycopersicum on S. bicolor. d The highest cross-species accuracy for the models ",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_12.png",
+    "split": "build"
+  },
+  "mol_cell_bio_13": {
+    "caption": "Intron-exon arrangement of sweet potato ABA signalling genes.(a) ABF/ AREB/ ABI5, (b) SnRK2, and (c) PYL gene families.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_13.jpg",
+    "split": "heldout"
+  },
+  "mol_cell_bio_14": {
+    "caption": "Motifs in the ABA signalling proteins discovered using MEME.The motif arrangements are shown for the (a) ABF/ AREB/ ABI5 family, (b) PYL family, and (c) SnRK2 family. A maximum of 10 motifs were searched with motif length between 10\u201350 residues. Motif occurrence was set to zero or one occurrence per sequence.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_14.jpg",
+    "split": "heldout"
+  },
+  "mol_cell_bio_15": {
+    "caption": "Loss of Zmiz1 in LECs impairs the expression of lymph vessel development genes.(A) Immunofluorescence staining for ZMIZ1 (green) and DAPI (blue) showing nuclear localization of ZMIZ1 in HDLECs. Scale bar: 10 \u03bcm. (B) Zmiz1 mRNA expression in ECs and LEC from mouse lungs (adapted from single cell data on http://betsholtzlab.org/VascularSingleCells/database.html). EC1 and EC2 are different populations of cell clusters that are distinct from artery, vein and capillary ECs. (C) Zmiz1 mRNA expression in various LEC subtypes (adapted from single cell RNA sequencing dataset of adult mouse mesenteric lymphatic endothelial cells [28]). Capillary (capLECs), collecting (collLECs), precollecting and collecting (pre/collLECs), valve (vLECs), proliferative (prolifLECs), IFN (IfnLECs), endothelial cells (EC) and lymphatic endothelial cells (LEC). (D) Outline of the workflow used to knockdown (KD) ZMIZ1 in HDLECs for RNA sequencing of control and ZMIZ1 siRNA treated HDLECs (n = 3). (E) MA plot of differentially expressed genes (DEGs) between control and ZMIZ1 siRNA HDLECs. (F) Top Gene Ontology (GO) biological process terms enriched in downregulated genes in ZMIZ1 siRNA (FDR \u2264 0.05). (G-I) Representative clustered heatmaps of gene count Z scores for lymph vessel development genes (G), cellular response to vascular endothelial growth factor stimulus (H), and heart valve development genes (I).",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_15.jpg",
+    "split": "build"
+  },
+  "mol_cell_bio_16": {
+    "caption": "Reduced LEC migration and proliferation in Zmiz1 deficient LECs.(A) Enrichment network of biological processes obtained from DEGs in ZMIZ1 siRNA treated HDLECs. The main processes identified center on development, migration, and adhesion. (B-D) Representative clustered heatmaps of gene count Z scores for cell migration genes (B), cell leading edge genes (C) and cell proliferation genes (D). (E) Scratch wound assays performed on confluent HDLECs following control and ZMIZ1 siRNA treatment. Imaged at 0 and 24 hours following the scratch. Scale bars: 100 \u03bcm. (F-G) Quantification of the percent of wound closure (F) and rate of migration (G) in control and ZMIZ1 siRNA treated HDLECs at 24 hours post scratch. (H) Cell proliferation marker Ki67 (green) immunostaining on control and ZMIZ1 siRNA treated HDLECs. DAPI (blue), scale bars: 100 \u03bcm. (I-J) Quantification of Ki67 positive (+ve) cells/DAPI in 10X objective field in scratch region (I) and non-scratch region (J) of control and ZMIZ1 siRNA treated HDLECs at 24 hours post scratch. (K) Scratch wound assays performed on control siRNA and ZMIZ1 siRNA treated, cytosine \u03b2-D-arabinofuranoside proliferation controlled confluent HDLECs at 0- and 30-hours post scratch. (L-M) Quantification of the percent of wound closure (L) and rate of migration (M) in treated control and ZMIZ1 siRNA HDLECs at 24 hours post scratch. *P < 0.05, **P <0.01, ***P <0.001 calculated by unpaired Student\u2019s t-test. All experiments were performed in triplicate and ",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_16.jpg",
+    "split": "build"
+  },
+  "mol_cell_bio_17": {
+    "caption": "MAB-10 protein forms dynamic nuclear foci.a Known gene regulatory interactions in the heterochronic pathway. LIN-29 (red) and MAB-10 (blue) act together on a subset of LIN-29 target genes to downregulate larval-specific genes and turn on adult-related genes. b Differential interference contrast (DIC) and confocal GFP fluorescence images of hypodermal cells in early L4, young adult, and 1-day-old adult wild-type animals expressing the translational reporter n5909 [mab-10::gfp], which tags the endogenous mab-10 gene locus with gfp. Images are representative of ten animals. Scale bar, 40 \u03bcm. c Yeast two-hybrid spot assay showing the self-interaction of MAB-10 protein (upper right spot) in quadruple drop-out plates (-His/-Ade/-Trp/-Leu) containing the competitive inhibitor of histidine synthesis 3-AT. d Representative confocal fluorescent images of individual frames from in vivo fluorescence recovery after photobleaching (FRAP) time-lapse studies of two MAB-10 nuclear foci (\u201cFocus\u201d) and two diffuse MAB-10::GFP signals (\u201cDiffuse\u201d) in hypodermal nuclei of 1-day-old wild-type adults expressing the reporter n5909 [mab-10::gfp]. Images are representative of n = 13 (for \u201cFocus\u201d) and n = 14 (for \u201cDiffuse\u201d) independent experiments examining the MAB-10::GFP signal. Dotted red circle, nuclear circumference; white circle, focal area of laser bleaching and region of measurement; scale bars, 2 \u03bcm. e FRAP curves quantifying observations from the experiments shown in (c) (two MAB-10 nuclear foc",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_17.png",
+    "split": "build"
+  },
+  "mol_cell_bio_18": {
+    "caption": "DDX-23 is evolutionarily conserved and functions in hypodermal stem cell biology.a Schematic of the F2 non-clonal mab-10 enhancer screen to identify factors that act with or in parallel to MAB-10. mab-10(tm2497) mutants were ethyl methanesulfonate (EMS)-mutagenized, and F2 progeny were screened for second-site mutations that further reduced the low hypodermal col-19 expression levels of mab-10(tm2497) mutants. b The mab-10 enhancer screen isolated two alleles (n5703 and n5705) of ddx-23. The ddx-23(+) transgene nEx2848, which contains wild-type ddx-23, rescued the low maIs105 GFP expression. Representative DIC and GFP fluorescence micrographs of five animals per genotype are shown of C. elegans adults of the genotypes indicated and grown at 20 \u00b0C. Scale bar, 500 \u03bcm. c Representative DIC and GFP fluorescence micrographs of wild-type and ddx-23 single mutant adult animals grown at 20 \u00b0C. Images are representative of five animals per genotype. The ddx-23(+) transgene nEx2958, which contains wild-type ddx-23 tagged with tagRFP-T, rescued the low maIs105 GFP expression. Scale bar, 500 \u03bcm. d Schematic of ddx-23 gene structure. DEAD-box domain (orange) and helicase C domain (blue) are depicted. The ddx-23(n5703) and ddx-23(n5705) mutations isolated from the mab-10 enhancer screen are indicated. e Sequence alignments of DDX-23 homologs from S. cerevisiae (Prp28), zebrafish (Ddx23), Mus musculus (DDX23), and Homo sapiens (DDX23). Only the region surrounding amino acid residues G293 an",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_18.png",
+    "split": "build"
+  },
+  "mol_cell_bio_19": {
+    "caption": "The study\u2019s workflow.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_19.jpg",
+    "split": "build"
+  },
+  "mol_cell_bio_20": {
+    "caption": "(a) Identification of KGs by the PPI network analysis of scDEGs, Where Hexagonal nodes in blue colour represent the KGs, (b) Survival probability curves with the low and high expression groups with KGs.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_20.jpg",
+    "split": "build"
+  },
+  "mol_cell_bio_21": {
+    "caption": "Overview of Phantasus architecture.The front-end interface is a JavaScript application that requests the web server to load the data and perform resource-consuming tasks. The core element of the back-end is the OpenCPU-based server, which triggers the execution of R-based analysis methods. Protocol Buffers are used for efficient client-server dataset synchronization.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_21.jpg",
+    "split": "build"
+  },
+  "mol_cell_bio_22": {
+    "caption": "Dataset availability in Phantasus.For fully supported datasets, gene expression data is accompanied by gene annotations in a standardized format. Partial support datasets have either incomplete gene expression matrix or gene annotations. Figure 2\u2014source data 1.Source file for table shown in Figure 2. Source file for table shown in Figure 2.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_22.jpg",
+    "split": "build"
+  },
+  "mol_cell_bio_23": {
+    "caption": "Workflow chart of this study.WGCNA, weighted gene correlation network analysis; DEGs, differentially expressed genes; GO, Gene Ontology; KEGG, Kyoto Encyclopedia of Genes and Genomes; TF, Transcription factor; miRNA, microRibonucleic acid.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_23.jpg",
+    "split": "build"
+  },
+  "mol_cell_bio_24": {
+    "caption": "Identification of differentially expressed genes in the GSE150392 dataset by differential analysis.(A) The circular heatmap exhibited the top 40 DEGs sorted by the Log2 FC for the GSE150392 dataset. (B) DEGs in the gradient volcano plot. The top 10 genes were labeled on the plot which was sorted by the Log2 FC and most of them were upregulated (except KCNIP2 and PGAM2 which were downregulated). Two vertical lines indicated |Log2 FoldChange| \u22652, severally, and the horizontal line indicated the adj P Val of 0.01. The color of the plots represents the Log2 FoldChange levels [37]. DEGs, differentially expressed genes; FC, fold change; adj P Val, adjusted P-Value.",
+    "local_path": "inputs/corpus-figures/mol_cell_bio/mol_cell_bio_24.jpg",
+    "split": "build"
+  },
+  "clinical_epi_01": {
+    "caption": "Nonglaucomatous patient distribution in the PERCEPOLIS clinical trial (right boxes) and in the post-hoc analysis in the present study (left boxes).IOP, intraocular pressure; PI, principal investigator.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_01.jpg",
+    "split": "heldout"
+  },
+  "clinical_epi_02": {
+    "caption": "Change in IOP at 1, 3, and 12 months in the whole cohort and the three preoperative-IOP subgroups.The average IOP of the patients dropped significantly at the 1-, 3-, and 12-month timepoints relative to baseline (orange line), as indicated by Kruskall-Wallis ANOVA followed by Dwass, Steel, Critchlow-Fligner multiple comparison analysis (all p < 0.001). The three preoperative-IOP subgroups in the 3-month whole cohort (blue, red, and green lines) differed significantly from each other in terms of their preoperative, 1-month, 3-month, and 12-month IOPs, as indicated by Kruskall-Wallis ANOVA followed by Mann-Whitney U tests with Bonferroni correction (all p < 0.001). M, month; IOP, intraocular pressure; postop, postoperative.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_02.jpg",
+    "split": "heldout"
+  },
+  "clinical_epi_03": {
+    "caption": "Flow chart to screen eligible studies.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_03.jpg",
+    "split": "build"
+  },
+  "clinical_epi_04": {
+    "caption": "Forest plot with HR, OR, MD of OS comparing ZA with control group.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_04.jpg",
+    "split": "build"
+  },
+  "clinical_epi_05": {
+    "caption": "CONSORT diagram showing clinic selection and TB diagnoses in a cluster-randomized trial of targeted universal testing for clinic attendees at high risk for TB (HIV-infected or recent close contact of a TB patient or recently diagnosed with TB).",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_05.jpg",
+    "split": "heldout"
+  },
+  "clinical_epi_06": {
+    "caption": "Ranked unadjusted absolute change in mean monthly TB diagnoses per clinic in the trial months compared to corresponding months in the pretrial calendar year.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_06.jpg",
+    "split": "heldout"
+  },
+  "clinical_epi_07": {
+    "caption": "Weighted prevalence of different components of dyslipidemia in the PERSIAN Cohort Study population.Weighted prevalence (%) of each dyslipidemia component in the study population. Estimates are based on standardized biochemical measurements; abbreviations include TC, TG, LDL-C, HDL-C, and non-HDL-C.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_07.jpg",
+    "split": "build"
+  },
+  "clinical_epi_08": {
+    "caption": "Weighted prevalence of different components of dyslipidemia in different age and sex groups.Weighted prevalence (%) of dyslipidemia components stratified by age group and sex. Component definitions and weighting methods follow the study protocol.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_08.jpg",
+    "split": "build"
+  },
+  "clinical_epi_09": {
+    "caption": "Summary of severe vivax patients, number of deaths reported, and articles by year (1928 to 2020).",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_09.jpg",
+    "split": "tune"
+  },
+  "clinical_epi_10": {
+    "caption": "Number of severe vivax cases shown as a heat map with prevalence of severe manifestations using WHO definitions.1Hb <5 g/dl for under 12 years old and <7 g/dl for above. 2Pulmonary edema defined by WHO (CXR confirmed or SPO2<92% + respiratory rate >30) or ARDS. 3Renal failure defined by WHO {plasma or serum creatinine >265 lM(3 mg/dl) or blood urea >20 mM}. Map links: https://qgis.org/en/site and https://thematicmapping.org/downloads/world_borders.php. The base layer of the map was downloaded from https://thematicmapping.org/downloads/world_borders.php. ARDS, acute respiratory distress syndrome; Hb, hemoglobin; WHO, World Health Organization.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_10.jpg",
+    "split": "tune"
+  },
+  "clinical_epi_11": {
+    "caption": "Flowchart of the literature selection process and screening results.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_11.jpg",
+    "split": "build"
+  },
+  "clinical_epi_12": {
+    "caption": "Risk of bias graph.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_12.jpg",
+    "split": "build"
+  },
+  "clinical_epi_13": {
+    "caption": "Cohort characterization and diagnostic corrections of sarcoma subtypes.a Distribution of soft tissue and bone sarcoma subtypes among the cohort of 7494 patients. b Density curves showing age distributions for common pediatric, adolescent, and young adult (P-AYA; defined as \u226430 years of age) cancers. Vertical lines represent median age for each sarcoma. c Sankey diagram illustrating diagnostic corrections for 10.5% (789/7,494) of patient samples. Left, number of cases identified for each subtype according to original submitted pathology results; right, number of corrections or refinements for each histology as determined by the presence or absence of pathognomonic genomic rearrangements or signatures. NOS not otherwise specified, W/DD well or dedifferentiated, UPS undifferentiated pleomorphic sarcoma, MFH malignant fibrous histiocytoma, MPNST malignant peripheral nerve sheath tumor, UT ESS uterine endometrial stromal sarcoma, A alveolar, GIST gastrointestinal stromal tumor, DSRCT desmoplastic small round cell tumor, E embryonal, EM extraskeletal myxoid, IMT inflammatory myofibroblastic tumor, URC/EL undifferentiated round cell/Ewing-like, LGFMS/SEF low-grade fibromyxoid sarcoma/sclerosing epithelioid fibrosarcoma, EHE epithelioid hemangioendothelioma, DFSP dermatofibrosarcoma protuberans, PEComa perivascular epithelioid cell tumor, MES mesenchymal, P pleomorphic, ES extraskeletal, RMS rhabdomyosarcoma. Source data are provided as a Source Data file.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_13.png",
+    "split": "build"
+  },
+  "clinical_epi_14": {
+    "caption": "Genomic landscape of sarcomas.a Heat map showing the frequency of recurrent short variants and copy number variants in the listed genes in each subtype of sarcoma, grouped as translocation-associated or genomically complex and other sarcomas (left), as well as the types of genomic alterations (right). b Volcano plot showing co-occurrence (odds ratio >1) and mutual exclusivity (odds ratio <1) between two genes within the same pathway. Top ten significant interactions (FDR < 0.05) are labeled. UT ESS uterine endometrial stromal sarcoma, ASPS alveolar soft part sarcoma, A alveolar, IMT inflammatory myofibroblastic tumor, LGFMS/SEF low-grade fibromyxoid sarcoma/sclerosing epithelioid fibrosarcoma, DSRCT desmoplastic small round cell tumor, URC/EL undifferentiated round cell/Ewing-like, DFSP dermatofibrosarcoma protuberans, EHE epithelioid hemangioendothelioma, UT uterine, P pleomorphic, UPS undifferentiated pleomorphic sarcoma, MFH malignant fibrous histiocytoma, ES extraskeletal, NOS not otherwise specified, PEComa perivascular epithelioid cell tumor, E embryonal, MPNST malignant peripheral nerve sheath tumor, W/DD well or dedifferentiated, GIST gastrointestinal stromal tumor. Source data are provided as a Source Data file.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_14.png",
+    "split": "build"
+  },
+  "clinical_epi_15": {
+    "caption": "Flowchart of this trial.This shows the schema of this trial, timing of administration of investigational drugs (rituximab or placebo), and assessments and visits for each patient in each phase.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_15.jpg",
+    "split": "build"
+  },
+  "clinical_epi_16": {
+    "caption": "Multi-scale in silico approach to incorporate within-host and between-host respiratory tract infection (RTI) model as well as a treatment model with bacterial lysate OM-85. The model is used to assess feasibility of clinical trials in prophylaxis of RTIs during COVID-19 pandemic.The transmission of the major respiratory pathogens respiratory syncytial virus (RSV), rhinovirus, and influenza type A and B viruses is given by a seasonal susceptible, infected, recovered, and again susceptible (SIRS) model (between-host model). This model is interfaced to a within-host immunology model via a time-dependent instantaneous prevalence of infection triggering or not viral exposure at randomly chosen time points. Individual patients are identified by their age and an immuno-competence meta-parameter impacting the immune response from which infections are included or omitted from the cumulative number of infections depending on viremia. To prevent RTIs, virtual patients are treated with the bacterial lysate OM-85, which acts through a pro-type I immunomodulation mechanism of action and which is described by a physiologically based pharmacokinetics (PBPK) and pharmacodynamics (PD) treatment model with downstream effects in the immunological model. The impact of COVID-19 associated non-pharmaceutical interventions (NPIs) are simulated by scaling of the transmission term in the between-host part of the model. Figure created with BioRender.com.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_16.png",
+    "split": "build"
+  },
+  "clinical_epi_17": {
+    "caption": "Between-host model based on susceptible, infected, recovered, and again susceptible (SIRS) framework allows to reproduce respiratory tract infection (RTI) incidence during non-pharmaceutical interventions (NPIs) to mitigate COVID-19 pandemic.a Schematic of implemented SIRS model where NPI can be modeled by a decrease of the transmission rate. b Comparison of model predictions (dashed lines) and data (solid lines) from Royal College of General Practitioners (RCGP)41 for RTI weekly incidence (per 100,000 all ages) for the 5 years average (green) and 2020 (orange). Lockdown was started on the 23th of March 2020 in the UK. This date was used to implement the lockdown in the simulations with a decrease of 17.5% of the transmission rate.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_17.png",
+    "split": "build"
+  },
+  "clinical_epi_18": {
+    "caption": "Screen process for studies.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_18.jpg",
+    "split": "heldout"
+  },
+  "clinical_epi_19": {
+    "caption": "Risk of bias for the included studies.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_19.jpg",
+    "split": "heldout"
+  },
+  "clinical_epi_20": {
+    "caption": "Flow chart used to select participants.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_20.jpg",
+    "split": "build"
+  },
+  "clinical_epi_21": {
+    "caption": "Survival outcomes stratified by treatment modalities.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_21.jpg",
+    "split": "build"
+  },
+  "clinical_epi_22": {
+    "caption": "Enrolment, and inclusion in the primary analysis.Electronic records were available for 2531 of 2531 patients (100%) of hospitalised COVID-19 cases. 373 cases were excluded due to age (>85 years), and 427 through incomplete blood parameter measurements. 388 cases received other immunosuppressants as well as or instead of dexamethasone and were excluded. 78 dexamethasone treated cases were excluded because the treatment was started before or after the window of interest.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_22.jpg",
+    "split": "build"
+  },
+  "clinical_epi_23": {
+    "caption": "Mortality at day 28 in cases not treated with dexamethasone.Kaplan\u2013Meier survival curves for 28-day mortality among patients who were not treated with dexamethasone with high (red line) or low (blue line) HI5 scores (a) or NEWS2 scores (b). Panel C, Kaplan-Meier survival curves for cases classified as high risk (High HI5 and High NEWS2, red line), intermediate risk (High HI5 or High NEWS2, green line), and low risk (Low HI5 and Low NEWS2, blue line). (d) Cox regression analysis for Age (per year of life), and HI5-NEWS2 risk status. All quoted hazard ratios are adjusted for age (aHR). At risk data are listed beneath plots. Time measured in days.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_23.jpg",
+    "split": "build"
+  },
+  "clinical_epi_24": {
+    "caption": "Use of the breakfast buffet during the study period.",
+    "local_path": "inputs/corpus-figures/clinical_epi/clinical_epi_24.jpg",
+    "split": "build"
+  },
+  "ecology_climate_01": {
+    "caption": "Distribution of the sampling sites inside and outside of Protected Areas.Protected (black circles) and unprotected (white circles) sites as identified from the matching approach for (A) birds, (B) mammals, (C) plants, and (D) phytoplankton. Protected areas are shown in green. Note that many protected areas, especially in the south, are too small to be visible at this resolution, and sites too close to each other may also be indistinguishable. The three vegetation zones used in the analysis are delimited by the thick black lines: HSB\u2014Hemi- and South Boreal, MB\u2014Middle Boreal, and NB\u2014North Boreal zone. Coordinate scale labels refer to the Finnish EUREF FIN system.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_01.png",
+    "split": "tune"
+  },
+  "ecology_climate_02": {
+    "caption": "Species-specific effects of protected areas.The effect of protected areas on species occurrence trends, measured as the effect size of the interaction term between protection and year in the joint species distribution models for each taxonomic group: (A) birds, (B) mammals, (C) plants, and (D) phytoplankton. Each bar represents the effect of protection on a single species, from the most positive (blue) to the most negative effect (yellow), where darker colors indicate higher statistical support for the effect (posterior probability for the response). X-axes tick marks depict patterns of protected area effects for each species.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_02.png",
+    "split": "tune"
+  },
+  "ecology_climate_03": {
+    "caption": "Distribution of WNV cases reported in the ECDC database until 2019.We here report the density of both \u201cprobable\u201d and \u201cconfirmed\u201d cases in each administrative area for which there was at least one confirmed case before 2020. Specifically, we report the number of WNV cases by aggregating both \u201cprobable\u201d and \u201cconfirmed\u201d per km2 (a) or per 100,000 people (b), either considering the NUTS3 or optimised NUTS3 administrative polygons. Darker grey areas correspond to Switzerland and Bosnia & Herzegovina, two countries that are not included in the ECDC WNV surveillance. The administrative areas of those countries were not considered when training the ecological niche models. The United Kingdom is also not included in the ECDC WNV surveillance but was considered when training the models as the country has not reported any WNV case so far (www.nhs.uk).",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_03.png",
+    "split": "heldout"
+  },
+  "ecology_climate_04": {
+    "caption": "Changes in the ecological suitability of West Nile virus (WNV) in Europe.Past and present ecological suitability estimated for each administrative unit are based on both the reconstructions of the historical climate (a) and a counterfactual baseline (b). Ecological suitability values are averaged over the estimates of ten independent BRT models trained on present-day data retrieved from the ISIMIP3a reanalysis dataset GSWP3-W5E5. See Figs. S4\u2013S6 for the estimates of three other ISIMIP3a reanalysis datasets (20CRv3, 20CRv3-ERA5, and 20CRv3-W5E5).",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_04.png",
+    "split": "heldout"
+  },
+  "ecology_climate_05": {
+    "caption": "Carl Edelstam.This study is based on a 68-year data set from Grass Snakes (Natrix natrix) collected by the late Carl Edelstam (1924*-2016\u2020). He was curator of vertebrates at the National Museum of Natural History in Stockholm, Sweden, and received an honorary doctoral degree at Stockholm University. Carl had a life-long devotion for reptiles, but publicly he was known mainly for his work on molt and migration in birds. Photograph from 2008, courtesy of Lars Svensson.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_05.jpg",
+    "split": "heldout"
+  },
+  "ecology_climate_06": {
+    "caption": "Temperature and snow cover data.Climatic data from Observatorielunden in Stockholm from the initiation of the present study in 1942 until 2022, including a) mean summer temperature (June-Aug), b) mean winter temperature (Nov-Mar), and c) maximum snow cover. The dashed lines indicate mean values 1942\u20132022). Red bars denote years with values above the mean and blue bars year with values below the mean. Source: Swedish Meteorological and Hydrological Institute.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_06.jpg",
+    "split": "heldout"
+  },
+  "ecology_climate_07": {
+    "caption": "Annual snow cover days between historical times (1981\u20132011) and the end of the century (2071\u20132100) in current ski areas of the seven major mountain regions worldwide as a) trends for low (SSP1-2.6, green), high (SSP3-7.0, yellow) and very high (SSP5-8.5, violet) emissions scenarios and as b) violin plots under a high emissions scenario. The median and the 5%;95% confidence intervals are indicated by black lines and the width and length of the violins show the total number of ski areas. Letters above the violin plots indicate significant differences between groups (Kruskal-Wallis test, Pairwise Wilcoxon test with Bonferroni correction, e.g. a differs significantly from b, c, and d).",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_07.jpg",
+    "split": "heldout"
+  },
+  "ecology_climate_08": {
+    "caption": "Major global mountainous regions (a) Rocky Mountains b) Appalachian Mountains c) European Alps d) Andes e) Australian Alps f) Southern Alps g) Japanese Alps) with ski areas and an underlying elevation gradient (grey, details in S10\u2013S16 Figs). Colouring indicates the percent change in annual snow cover days in each ski area in the future 2071\u20132100 compared to historical (1981\u20132010) snow cover days under a high (SSP3-7.0) emissions scenario.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_08.jpg",
+    "split": "heldout"
+  },
+  "ecology_climate_09": {
+    "caption": "Percentage of global land area required to provide different levels of NCP.Prioritized areas for nature\u2019s contributions to people (NCP) (blue squares) with species targets included (red circles) and with protected areas (PAs) and other effective area-based mechanisms (OECM) sites locked in (orange diamonds). Vertical dashed lines correspond to 30 and 50% of global land area. The horizontal dashed line corresponds to 90% of NCP.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_09.png",
+    "split": "build"
+  },
+  "ecology_climate_10": {
+    "caption": "Prioritized areas for nature\u2019s contributions to people (NCP) and biodiversity.a Combined prioritization results for all species representation targets and NCP targets ranging from 5% (dark blue) to 90% (light yellow). b Combined prioritization results for NCP and species with the World Database of Protected Areas (WDPA) and other effective area-based conservation mechanisms (OECM) sites locked in to prioritization results. In all cases, dark blue areas represent areas required to achieve targets in the least amount of area. Collectively, dark blue to light yellow areas provide 90% of all ten NCP and meet species representation targets in the least amount of area. Prioritized areas achieve all species representation targets (see main text); only the level of NCP achieved varies.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_10.png",
+    "split": "build"
+  },
+  "ecology_climate_11": {
+    "caption": "Biotic interactions biogeography.The abiotic environment influences how species interact and the structure of the ecological communities. Several sources of environmental variation can affect biotic interactions, such as climatic conditions or habitat isolation. In turn, biotic interactions strongly influence environmental processes through, for instance, the modification of physical landscapes, their influence on nutrient cycling and soil formation, or their impact on the carbon cycle. Biotic interactions also influence large-scale biodiversity patterns. A classic example is the distribution of Liolaemus lizards in South America, where species minimize competition through niche differentiation and specialization, allowing for the coexistence of multiple species within the same or nearby habitats [21]. Colors in the right panel correspond to Liolaemus andinus clade in blue, Liolaemus erguetae clade in purple, Liolaemus poecilochromus clade in yellow and Liolaemus multicolor clade in brick red.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_11.jpg",
+    "split": "tune"
+  },
+  "ecology_climate_12": {
+    "caption": "Schematic representation of metaweb construction approaches.A. Definition of currently feasible interactions among species that currently co-occur. Starting from a regional species pool in which pairwise interactions across the full species pool are considered as candidates, feasible interactions are progressively identified through a series of filters: a habitat-matching filter removes interactions between species that do not co-occur in the same habitat (red crossed links); a trait-matching filter further removes interactions that are incompatible given the functional traits of the species involved, identifying forbidden links (pairwise interactions between co-occurring species that cannot be realized due to biological incompatibilities); and literature validation confirms empirically documented interactions, producing a data-driven metaweb of currently plausible interactions. B. Inference of potentially feasible interactions. Model-based approaches extend metaweb construction beyond currently co-occurring species, allowing inference of interactions between species that do not presently co-occur but may do so under future conditions, for instance as a result of climate-driven range shifts. Two such approaches are illustrated: inference based on trait-matching models, which predict interactions from functional trait combinations, and inference based on phylogenetic transfer, which extrapolates interaction rules from closely related species. Inferred interactions are shown as",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_12.jpg",
+    "split": "tune"
+  },
+  "ecology_climate_13": {
+    "caption": "Study sites for the bee presence-absence and carob pollination studies.Bee presence-absence study: North-West Coast\u2013NW C1-4 green dots, South Plateau\u2013SP1-4 red dots, South Coast\u2013SC1-4 yellow dots. South-East Lowlands\u2013SE1 brown dot. ArcGIS v.10.7 [33].",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_13.jpg",
+    "split": "tune"
+  },
+  "ecology_climate_14": {
+    "caption": "Probability of sighting wild bees, A. mellifera, or wasps on female (F) and male (M) carob trees in the three sampling regions for 2016 and 2017 at any 2 min sampling event.The S. Coast region was sampled in 2016 only. Each point represents the probability of observing at least one individual of the species group at a sampling point (each of four tree sides, five trees per plot, four plots per region) during five weeks of sampling.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_14.jpg",
+    "split": "tune"
+  },
+  "ecology_climate_15": {
+    "caption": "Study system.a Data in the study are taken from four Swedish provinces along a climate gradient. b Since the 1940s\u201360s, large amounts of grassland have been abandoned in all provinces, with high fractions of 5 \u00d7 5 km grid cells now covered with forest that was on previously open land. Observation data were taken from historical and modern plant atlases, translated into occupancy in 5 \u00d7 5 km grid cells. Panels c and d show change in observations of red-listed (NT) Crepis praemorsa in three provinces where distributions were mapped, indicating an overall distribution loss. e Modern observations appear to be especially fewer in the southerly, warmer half of its distribution.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_15.png",
+    "split": "build"
+  },
+  "ecology_climate_16": {
+    "caption": "Correlates of regional distribution changes in plant species over time.Points and lines show the relationships between measures of a species mean temperature index (the average temperature experienced by a species across its Swedish range10), b grassland specialisation (the proportion of a species\u2019 population in grassland habitats13) and c species temperature range index (the range of temperatures experienced by a species across its Swedish range10) with Frescalo distribution change index11, based on a linear mixed effects model (n = 2771 estimates of change from 1431 species in the four provinces). In c, the effect of species temperature range is split according to species with no and slightly higher forest specialisation values (the proportion of a species\u2019 population in forest habitats13; 0, 2). Ribbons show 95% confidence intervals around the predicted relationship. Y-axis is truncated, excluding 15 species with distribution change index < \u22120.0374 and 1 species with distribution change index >0.0274. Model R2-marginal = 0.04, R2-conditional = 0.2). See Supplementary Data 2 for full model outputs.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_16.png",
+    "split": "build"
+  },
+  "ecology_climate_17": {
+    "caption": "Conceptual framework showing relationships between some well-validated factors contributing to plant invasions, i.e., genome size, specific functional traits or general adaptive strategy i.e., Grime\u2019s CSR strategy, native range size, and economic use.Blue, red, black, and grey arrows correspond to positive, negative, variable and unknown associations of the paths, as shown by the cited studies in Table 1. Descriptions and relevant references for each path are also discussed in the introduction. In Grime\u2019s CSR (C\u2013competitor; S\u2013stress-tolerator; R\u2013ruderal) adaptive strategy theory, competitors have efficient resource acquisition and allocation strategies, stress-tolerators allocate resources towards stress resistance rather than rapid growth, whereas ruderals invest their resources in producing abundant seeds and establishing new individuals31,32. Icons representing functional traits were adapted from pictograms courtesy of PhyloPic (www.phylopic.org).",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_17.png",
+    "split": "build"
+  },
+  "ecology_climate_18": {
+    "caption": "Species status (non-naturalized, naturalized and invasive), holoploid genome size, CSR adaptive strategy scores, number of economic uses and native range size of the 1612 species projected on the phylogeny89.Names of the 20 largest orders in the phylogeny are shown in the innermost circle. To facilitate visualization, holoploid genome size and native range size were square-root transformed (sqrt).",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_18.png",
+    "split": "build"
+  },
+  "ecology_climate_19": {
+    "caption": "Measurement of the percentage of deforestation upstream from each biodiversity sampling site.For clarity, only five of the 14 spatial extents are illustrated here. Spatial extents are represented by the surface area of the river drainage basin between the biodiversity sampling site and 5, 30, 50, 70, and 90 km upstream from the site. River basin boundaries are indicated by black continuous lines. For each site, the percentage of deforested area for each spatial extent was calculated. For instance, a 30 km extent of disturbance measures the percentage of deforested area within the river basin from the biodiversity sampling site to a maximal distance of 30 km upstream from this site.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_19.png",
+    "split": "heldout"
+  },
+  "ecology_climate_20": {
+    "caption": "Map of the study area and biodiversity sampling sites.The 64 fish sampling sites are shown in black. Mammals were sampled at all 74 sites. The highlighted grey area in the inset at the upper right indicates the study area in South America.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_20.png",
+    "split": "heldout"
+  },
+  "ecology_climate_21": {
+    "caption": "Can you tell me your age.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_21.png",
+    "split": "build"
+  },
+  "ecology_climate_22": {
+    "caption": "With whom did you visit the exhibition.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_22.png",
+    "split": "build"
+  },
+  "ecology_climate_23": {
+    "caption": "Diagram showing how coral-associated microbial communities were compared within and among treatments, using the future ocean treatment as an example.(A) To evaluate if the microbial community composition changed in response to the future ocean treatment, comparisons were restricted to genets that survived and were able to be sampled in both the control and the future ocean treatment. (B) To evaluate if the baseline microbial community composition differed among genets based on survival in future ocean treatment, comparisons were restricted to genets in the control whose lineages had greater than 30% live tissue coverage (shown in black squares) or less than 30% live tissue coverage (shown in red squares) following 22 months in the future ocean treatment.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_23.jpg",
+    "split": "build"
+  },
+  "ecology_climate_24": {
+    "caption": "Percent survivorship based on 30% live tissue threshold for each coral species in each treatment at the end of the 22-month mesocosm experiment.",
+    "local_path": "inputs/corpus-figures/ecology_climate/ecology_climate_24.jpg",
+    "split": "build"
+  },
+  "physics_chem_mat_01": {
+    "caption": "The dark-field device for extracting scattering intensity of single PBNPs during potential modulation.a Schematic illustration of monochromatic DFM coupled with electrochemical cell to measure the oEIS of single PBNPs. b Representative dark-field image of several tens of PBNPs. Scale bar: 10 \u03bcm. c Clear dependence of the scattering intensity of single PBNPs with the electrode potential was observed; the scattering intensity of the oxidized state (PB) was 2.3 times higher than that of the reduced state (PW). Scan rate was 5 mV/s. Crystal structures of PB and PW are also shown; blue sphere: Fe2+, red sphere: Fe3+, green sphere: K+. d Representative dark-field scattering spectra of single PBNPs at three different voltages: 5 mV (green), \u221225 mV (red), and \u221255 mV (blue). The red area is the wavelength range that we conduct dark-filed imaging. e Scattering intensity of single PBNPs as a function of sinusoidal potential modulation (frequency, 0.01 Hz; amplitude, 20 mV; offset, \u221225 mV). The green and purple area represent the oxidation and reduction process respectively. f Cyclability of single PBNPs for 1000 consecutive cycles during potential modulations (1 Hz); the average optical amplitude is extracted every 100 cycles. The detailed calculated process about the 400\u2013500th cycles (green box inside) is provided in Supplementary Section 4. Source data are provided as a Source Data file.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_01.png",
+    "split": "heldout"
+  },
+  "physics_chem_mat_02": {
+    "caption": "The oEIS of single PBNPs and corresponding mechanism analysis.a Bode plots of OTF amplitude and (b) phase of single PBNPs as a function of modulation frequency. The purple, blue and orange area represent the high-frequency region, low-frequency region and depletion region, respectively. The red line shows the simulated results from equivalent circuit which will be discussed in the following section (function 3&4), and the blue dots are experimental data. c Surface pseudocapacitive behavior in the high-frequency region. d Diffusion-limited behavior in the low-frequency region. e When plotting optical amplitude as a function of f\u22120.5, the dependence can be well fitted by a piecewise function as shown in the (e) inset to determine the corner frequency (fcutoff). The red line is the fitted results, and the blue dots are experimental data. f Correlative SEM and AFM images of the same PBNPs examined in (a\u2013d). Scale bar: 100 nm. g Schematic diagram of the \u201cshell-to-core\u201d model showing the transformation from entire PB to PW. Source data are provided as a Source Data file.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_02.png",
+    "split": "heldout"
+  },
+  "physics_chem_mat_03": {
+    "caption": "Theoretical analysis for quantifying the *OOH formation rate.a Schematic of the adsorbate evolution mechanism (AEM) pathway, in which a series of surface-bound oxygen intermediates, such as *OH, *O, *OOH, and *OO, are sequentially formed. b Schematic of electron transfer upon conducting an open-circuit voltage (OCV) procedure. The scissor icon indicates that electron transfer from the electrocatalyst to the external circuit is blocked. c Schematic of the method used to selectively isolate the *OOH formation-related charge from the total charge transferred from the electrolyte to the catalyst. d The effect of *O concentration on internal electric field. e The effect of internal electric field on *OOH formation energy barrier, where Ea denotes the activation energy. Source data are provided as a Source data file.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_03.png",
+    "split": "build"
+  },
+  "physics_chem_mat_04": {
+    "caption": "Continued formation of *OOH during the OCV.a Photon energy of the half-height position (Eedge) of NiOOH obtained from the normalized in situ Ni K-edge XAS spectra (Supplementary Fig. 6) under charging and OCV procedures. b In situ O K-edge XAS spectra of the change in *O peak intensity for NiOOH during the OCV procedure. Source data are provided as a Source data file.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_04.png",
+    "split": "build"
+  },
+  "physics_chem_mat_05": {
+    "caption": "Preparation of gold nanoparticles.a Representative methods for the preparation of gold nanoparticles using thiol protection, organic polymer protection and polyoxometalate protection. b This work: a non-polar-solvent-based multi-dentate polyoxometalate protection method for developing ultra-stable and highly reactive gold nanoparticle catalysts (TOA tetraoctylammonium).",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_05.png",
+    "split": "tune"
+  },
+  "physics_chem_mat_06": {
+    "caption": "Characterisation and stability test of gold nanoparticles.TEM images and size distribution histograms: a Au-TOASiW9. b Au-TOASiW9 after storing for 1 year. c Au-TOASiW9 after heating at 90 \u00b0C for 24 h. d Au-TOASiW9 after alcohol oxidation in the presence of Cs2CO3 under the conditions shown in Table 1, entry 2. e Au-dodecanethiol. f Au-dodecanethiol after heating at 90 \u00b0C for 24 h. g Au-TOASiW12 (the bottom picture shows the formation of precipitates from Au-TOASiW12 after heating at 90 \u00b0C for 24 h). h Au-TOAB (the bottom picture shows the formation of precipitates from Au-TOAB after heating at 90 \u00b0C for 24 h).",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_06.png",
+    "split": "tune"
+  },
+  "physics_chem_mat_07": {
+    "caption": "MDA reaction over xMo/MCM catalysts.a Yields of different products over 0.5Mo/MCM as a function of time on stream (TOS). b Benzene formation rate and corresponding CH4 conversion rate as a function of Mo loading (TOS = 70 min). Reaction conditions: 750 \u00b0C, 0.1 MPa, 1.5 L/(gcat\u00b7h), and CH4:N2 = 9:1.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_07.png",
+    "split": "build"
+  },
+  "physics_chem_mat_08": {
+    "caption": "Online SVUV-PIMS detection of the effluents over 0.5Mo/MCM.a SVUV-PIMS spectrum. b Relative formation rate of methyl radical and ethylene as a function of the Mo loading at TOS = 40 min. c Normalized concentration of different products versus benzene as a function of TOS. Note that the intensity of ethylene signal is divided by 20 times and that of ethane by 10 times. Conditions: 750 \u00b0C, photon energy 10.6 eV for detection of methyl radical and ethylene, and 12.0 eV for ethane.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_08.png",
+    "split": "build"
+  },
+  "physics_chem_mat_09": {
+    "caption": "Scanning electron microscopy (SEM).A) Micrographs of cubic NaA zeolite particles, untreated and after ultrasonic treatment, under B) Zn(OH)2, C) ZnO, and D) ZnO2 nanoparticle synthesis and deposition conditions. Insets in all micrographs correspond to their particle size distribution.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_09.jpg",
+    "split": "build"
+  },
+  "physics_chem_mat_10": {
+    "caption": "Transmission electron microscopy (TEM).A) Micrographs of NaA, B) Zn(OH)2@NaA, C) ZnO@NaA, and D) ZnO2@NaA, and their corresponding edges E) NaA, F) Zn(OH)2@NaA, G) ZnO@NaA, and H) ZnO2@NaA.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_10.jpg",
+    "split": "build"
+  },
+  "physics_chem_mat_11": {
+    "caption": "Schematic illustration for the synthesis of Pd@IM-S-1 and application for deep oxidation of light alkanes.Pd@IM-S-1 was synthesized via the two-step mesoporogen-free in situ method.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_11.png",
+    "split": "build"
+  },
+  "physics_chem_mat_12": {
+    "caption": "Morphology and structural characterization of Pd@IM-S-1.a, b FIB-AC-BF-TEM, c, d FIB-AC-HAADF-TEM, e FIB-AC-EDS-mapping, f intra-mesopore size distribution, g pore size distribution curve, h Pd NPs size distribution.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_12.png",
+    "split": "build"
+  },
+  "physics_chem_mat_13": {
+    "caption": "Design strategy for US-induced tandem catalysis to trigger robust SDT and CDT.a Fabrication of CpBT nanoreactors and PH-CpBT bone scaffold. b Driven by US-activated tandem catalysis, CpBT nanoreactors can trigger cascade reactions between SDT and CDT. S. aureus was eradicated through cuproptosis-like death and cell oxidative stress mediated by ROS. c In an infected bone implant model, the PH-CpBT bone scaffold showed good antibacterial, angiogenesis, and osteogenesis multifunctionality in vivo, synergistically.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_13.png",
+    "split": "build"
+  },
+  "physics_chem_mat_14": {
+    "caption": "Structural characterizations and US-activated tandem catalysis of CpBT nanoreactors.a TEM image and elemental mapping of CpBT. Similar TEM images were obtained for more than three times experiments. b. HRTEM image of CpBT with lattice fringes corresponding to the (101) plane. Similar TEM images were obtained for more than three times experiments. c XRD patterns. d SS-PFM measurement. e The temperature dependence of relative permittivity of mBT and pure BT measured at 1 kHz. f Free-energy profiles for pure BT and mBT at 37 \u00b0C. g Comparison of MB degradation by mBT, pBT, CpBT, and CpBT+H2O2 under US stimulation. h The reaction mechanism of Cu+ detection by neocuproine and the related UV-Vis absorbance spectra of neocuproine treated with CpBT and US stimulation. i XPS of Cu 2p3/2 for CpBT before and after US stimulation (the insets show Cu LMM spectra). j Peak ratio of Cu+ to Cu2+ at 570 eV and 932 eV in XPS spectra of CpBT before and after US stimulation. k \u2022OH generation by ESR. l The proposed mechanism of enhanced ROS generation by US-activated tandem catalysis of SDT and CDT based on CpBT nanoreactors.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_14.png",
+    "split": "build"
+  },
+  "physics_chem_mat_15": {
+    "caption": "Schematic representation of the structure and synergistic treatment of HZO NWs.a Structure of sub-nanometer-sized HZO NWs before and after polarization reversal. b Under US irradiation, HZO NWs piezoelectrically catalyzed H2O and H2O2, which effectively and synergistically inhibited tumor growth and induced cell pyroptosis.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_15.png",
+    "split": "build"
+  },
+  "physics_chem_mat_16": {
+    "caption": "Characterizations and ferroelectric polarization of HZO NWs.a XRD patterns of HO NWs, ZO NWs, HZO NWs, and HZO NPs. Low- and high-magnification TEM images, SAED pattern, and lattice spacing measurement of b HO NWs, c ZO NWs, d HZO NWs. e Atomically resolved AC-TEM image and its enlarged image of HZO NWs. f Oxygen K-edge XAS of the HZO NWs and HZO NPs. g Schematic diagram of ferroelectric polarization switching caused by ultrasonic cavitation. h, i Piezoresponsive in-plane amplitude, phase curve (red), and amplitude curve (blue). j Molecular dynamics simulation under different pressure environments. The illustration is an enlarged image with black frame.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_16.png",
+    "split": "build"
+  },
+  "physics_chem_mat_17": {
+    "caption": "Conductivity of samples((a) Conductivity of rGO-VC and rGO-Urea at different temperatures, (b)Conductivity of rGO-Vc and rGO-Urea at different time, (c) Conductivity of rGO-Vc and rGO-Urea at different mass ratio, (d) Conductivity of rGO-Vc + Urea(120\u00b0C, 2h) at different mass ratio, (e) Conductivity of GO, rGO-Vc(Vc/GO mass ratio of 1 to 1,100\u00b0C,3h), rGO-Urea(Urea/GO mass ratio of 10 to 1,140\u00b0C,4h)and rGO-VC + Urea mass ratio of GO(10):Vc(0.5):Urea(10), 120\u00b0C, 2 h)).",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_17.jpg",
+    "split": "build"
+  },
+  "physics_chem_mat_18": {
+    "caption": "XRD of GO, rGO-Vc, rGO-Urea and rGO-Vc+Urea(rGO-Vc(Vc/GO mass ratio of 1 to 1,100\u00b0C,3h), rGO-Urea(Urea/GO mass ratio of 10 to 1, 140\u00b0C, 4h) and rGO-Vc+Urea (mass ratio of GO(10):Vc(0.5):Urea(10)), 120\u00b0C, 2 h)).",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_18.jpg",
+    "split": "build"
+  },
+  "physics_chem_mat_19": {
+    "caption": "Catalyst design with in-situ Ni decoration under Pt nanoparticles on perovskite.a Schematic images comparing catalyst fabrication processes. b SEM micrograph of corresponding catalysts with La0.52Ca0.28Ni0.06Ti0.9O3 fibres. I. LCNT fibres reduced at 800 oC for 4 h in 5% H2/Ar (inset: size distribution of Ni particles), II. Pt deposited on LCNT fibres and treated at 400 oC in air to decompose nitrates, III. LCNT-Pt fibres reduced 600 oC for 4 h in 5% H2/Ar. c Thermogravimetric analysis plot of weight as a function of temperature step and (d) Temperature programmed reduction profiles of LCNT and Pt deposited LCNT fibres.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_19.png",
+    "split": "heldout"
+  },
+  "physics_chem_mat_20": {
+    "caption": "Pt-(Ni) nanoparticles by Ni emergent from the tailored perovskite materials.Representative STEM images and EDX elemental maps of the nanoparticles for LCNT-Pt nanofibres reduced at (a) 400 oC, (b) 600 oC, (c) 800 oC for 4 h in 5 % H2/Ar, and (d) LCT-Pt nanofibre reduced at 800 oC for 4 h in 5 % H2/Ar. (inset: size distribution of nanoparticles, count on the corresponding STEM image).",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_20.png",
+    "split": "heldout"
+  },
+  "physics_chem_mat_21": {
+    "caption": "Structural characterizations of Ru/C and Pt-Ru/C.a Schematic diagram of Pt-Ru/C catalysts. HAADF-STEM images of Ru/C (b) and 3%Pt-Ru/C (c). Ru-K edge XANES (d) and EXAFS (e) spectra of Ru/C and 1%Pt-, 3%Pt- and 10%Pt-Ru/C.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_21.png",
+    "split": "heldout"
+  },
+  "physics_chem_mat_22": {
+    "caption": "Electrochemical hydrogen oxidation reaction in 0.1 M KOH.a Polarization curves of Ru/C, 3%Pt-Ru/C, Pt/C and Pt/C-com (Rotating speed: 2500 rpm; scan rate: 1 mV s\u22121; gas flow rate: 100 mL min\u22121; mass loading: 0.128 mg cm\u22122; room temperature). b Calculated exchange current densities of different samples. c ECSA-normalized exchange current densities. d Calculated electrons involved in the HOR catalysis based on Koutecky\u2013Levich equation.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_22.png",
+    "split": "heldout"
+  },
+  "physics_chem_mat_23": {
+    "caption": "Quantifying the structural evolution of Cu/C3N4 SACs.a Schematic illustration showing the reconstruction of Cu/C3N4 SACs during the CO2RR. b HAADF-STEM image of Cu/C3N4 SACs (selected single Cu atoms are marked by the orange circles). c Potential-dependent SEIRA spectra collected in the CO-saturated 0.5 M KHCO3 solution. d Time-dependent SEIRA spectra collected in the presence of CO2-saturated 0.5 M KHCO3 solution at \u22121.2 V.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_23.png",
+    "split": "build"
+  },
+  "physics_chem_mat_24": {
+    "caption": "Operando SEIRA spectra of Cu/C3N4 during the CO2RR.a Gaussian fitting of four CO adsorption modes are shown in gray (CO interacting with K cationic species), sky blue (CO adsorption on Cu step sites), blue (CO adsorption on Cu terrace sites), and orange (CO adsorption on Cu single sites), respectively. b Frequency plot of changes in the CO adsorptions on metallic Cu sites in operando SEIRA spectra. c Peak area plot of changes in the CO adsorptions on metallic Cu sites in operando SEIRA spectra. d Time-dependent normalized peak area of CO adsorptions on metallic Cu sites at \u22121.2 V. e Potential-dependent evolution rates of Cu single sites. Error bars in d represent s.d. for each data point (n = 3 independent experiments), and points are average values.",
+    "local_path": "inputs/corpus-figures/physics_chem_mat/physics_chem_mat_24.png",
+    "split": "build"
+  },
+  "neuro_imaging_01": {
+    "caption": "Method overview: step1) training semi-supervised AE model with joint optimization of age and sex prediction. Step2) applying UMAP transformation to the latent variables of semi-supervised AE. step3) applying HBR normative modeling to the components of UMAPs. Step4) measuring the correlation of non-imaging scores (behavioral, cognitive and clinical scores ) and the deviation value from normative range of UMAP components (latent representation index).",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_01.jpg",
+    "split": "build"
+  },
+  "neuro_imaging_02": {
+    "caption": "A) UMAP representation of the latent space of selected contrasts from the Human Connectome Project (HCP) dataset according to Barch 2013, colored to show age and sex separation. B) UMAP representation of the latent space of HCP task contrasts, showing task separation. This is identical to panel A, except that the data points are colored according to task instead of age and sex C) UMAP representation of the latent space of the Faces-Shapes task contrast in the UKB dataset.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_02.jpg",
+    "split": "build"
+  },
+  "neuro_imaging_03": {
+    "caption": "A summary of the design and procedure for the language localizer variants used for participants in Datasets 1 and 2 (see Methods-Section \u201cLanguage localizer task\u201d, Supplementary Methods-Section 1, and Supplementary Table 1 for details).In Dataset 1, the paradigm was identical between the middle childhood and adult groups. In Dataset 2, the paradigm was identical across age groups. Importantly, the language localizer has been previously established to be robust to variation in the materials, task, modality of presentation, specific language, and the nature of the control condition30,41,71, which means that the data from these experiments can be straightforwardly combined and compared. Early child icon by vectors point121 from thenounproject.com (CC BY 3.0) and the middle122, late123, and adult124 icons by Adrien Coquet from thenounproject.com (CC BY 3.0).",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_03.png",
+    "split": "build"
+  },
+  "neuro_imaging_04": {
+    "caption": "Responses to language and inter-regional functional correlations in the left (LH) and right (RH) hemisphere language networks across development.A Sample individual whole-brain activation maps for the language > control contrast for Datasets 1 and 2 (two columns), shown separately for each age group (four columns per dataset). Maps are thresholded at an uncorrected whole-brain level of p < 0.01. Three representative participants are shown per age group (all individual maps available at https://osf.io/3mvpx/). Participant ages are indicated in parentheses next to unique identifiers. These maps are for visualization only; all statistical analyses were performed on neural measures extracted from these maps (Methods-Section \u201cCritical individual-level neural measures of language processing\u201d). Early child icon by vectors point121 from thenounproject.com (CC BY 3.0) and the middle122, late123, and adult124 icons by Adrien Coquet from thenounproject.com (CC BY 3.0). B Mean response magnitude (% BOLD signal change relative to fixation) to the language condition (L, black) and control condition (C, white with black outline) in the LH and RH language networks. C Activation volume (number of suprathreshold voxels; threshold p < 0.01) for the language > control contrast in the LH (dark gray) and RH (light gray). D Strength of inter-regional functional correlations (Pearson\u2019s r) among language regions in the LH (dark gray) and RH (light gray) in Dataset 1 (no resting-state data were collec",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_04.png",
+    "split": "build"
+  },
+  "neuro_imaging_05": {
+    "caption": "Intrinsic neural timescales estimated from functional magnetic resonance imaging (fMRI) and electrophysiology reveal a similar hierarchical ordering of cortical and subcortical areas.Group-averaged (N=9) INTs were estimated for each area of interest by averaging across voxels. Each color represents a hierarchy estimated from a different electrophysiology data set (Left). The hierarchies estimated from spiking data were replicated via fMRI (Right). Somatosensory (A) and visual (B) hierarchies reported by Murray et al., 2014. Note: Each symbol represents a different data set as originally reported by the respective authors. Frontal hierarchy reported by Fascianelli et al., 2019 and Cirillo et al., 2018 (C). Frontal hierarchy reported by Cavanagh et al., 2016 (D). Medial prefrontal hierarchy reported by Maisson et al., 2021 (E). Subcortical hierarchy reported by Nougaret et al., 2021 (F). The areas were defined bilaterally for each panel to match the recording sites of the data set\u2014the Cortical Hierarchy Atlas of the Rhesus Macaque (Jung et al., 2021) and Subcortical Atlas of the Rhesus Macaque (Hartig et al., 2021) were used when possible (see Supplementary file 1). The hemodynamic INTs were estimated as the sum of the autocorrelation function (ACF) values in the initial positive period\u2014that is, this measurement considers both the number of lags and the magnitude of the ACF values. Hence, the INT does not have a time unit and it is used as a proxy of the timescale of that area,",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_05.jpg",
+    "split": "build"
+  },
+  "neuro_imaging_06": {
+    "caption": "Whole-brain hemodynamic intrinsic neural timescales (INTs), lag-1 and 0-crossing lag.The hemodynamic INTs were estimated as the sum of the autocorrelation function (ACF) values in the initial positive period. This approach considers both the magnitude (quantified as the lag-1 ACF value) and the timescale (quantified as the 0-crossing lag). To examine whether one of these components is a stronger driver of our INT measurement, the lag-1 ACF value ((A); Min: 0.93 \u2013 Max: 0.96) and the 0-crossing lag ((B); Min: 5 \u2013 Max: 12) were compared to the INTs ((C); Min: 3.3 \u2013 Max: 6). The voxel-wise maps were highly correlated: Pearson\u2019s r (A, B): 0.96; Pearson\u2019s r (B, C): 0.97; Pearson\u2019s r (A, C): 0.96. The maps were computed at the group level (N=9). Overall, the magnitude and timescale components of the INTs are highly related. The color bar indicates the lag-1 ACF values, the 0-crossing lag, or INTs. Since the hemodynamic INTs were estimated as the sum of ACF values in the initial positive period, this measurement considers both the number of lags and the magnitude of the ACF values. As a result, the INT does not have a time unit and it is used as a proxy of the timescale of that area, with higher values reflecting longer timescales.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_06.jpg",
+    "split": "build"
+  },
+  "neuro_imaging_07": {
+    "caption": "Focused ultrasound device selection and stimulation planning. Graphic illustrations of (a) an ultrasound array hemisphere, (b) 2 multielement transducers, and (c) a single-element transducer. (d) MRI capture of a brain anatomy through T1 imaging and skull density approximation through ultrashort echo time imaging. (e) Various stages of image segmentation prior to (f) acoustic simulation of waveform focusing in cranial space. MRI, magnetic resonance imaging.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_07.jpg",
+    "split": "build"
+  },
+  "neuro_imaging_08": {
+    "caption": "TUS in precision neuroscience: a search and rescue tool.(a) Participant in an MRI scanner performs a task. (b) Inferential level where brain mapping is made between cognitive processes and mechanistic features of brain regions function. (c\u2013e) Causal manipulation can happen at the region level (c), allowing double dissociation intervention, (d) at the circuit level, allowing disconnection logic and the impact or circuit function or (e) at the subregion level, including subdivisions of anatomically defined brain nuclei. (f) Ontological levels relevant to TUS, defining the relationship between neural mechanisms (neural level) to inferences and modelling of brain target and circuits theoretical properties (inference level) to clinical interventional (clinical level). Top panel: At the neural level, a brain circuit mediates different cognitive processes (triggered exogenously or endogenously), denoted with Greek letters, within defined regions coupled with others. Middle panel: At the inferential level, theoretical models attempt to infer the relationship between behaviours and brain regions. This can be refined by causally manipulating brain regions with TUS to estimate the impact of brain perturbation on certain hypothesised cognitive processes. Bottom panel: Once an area is identified to relate to a specific cognitive process mapped onto psychiatric traits, this brain region can be perturbed with TUS to restore healthy functioning. MRI, magnetic resonance imaging; TUS, transcra",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_08.jpg",
+    "split": "build"
+  },
+  "neuro_imaging_09": {
+    "caption": "Temporal binding between intention and action.(A) Neural recording and experimental setup. Top: T1-weighted magnetic resonance imaging (MRI) showing the overlap between arm/hand movement areas (from functional MRI) in primary motor cortex and the placement of the recording array as indicated by post-operative tomography. Bottom: Rendering of the experimental setup, where the BMI user (pixelated for privacy) viewed a clock with a single hand (red dot) performing a full cycle in 2,560 ms and had to indicate when he first intended to move, when he moved (action), or when tones occurred (effect). (B) Behavioral Results. Row 1. Full intentional chain where the BMI user indicates time of intention (\u201cI\u201d indicates \u201cintention\u201d, red), action (\u201cA\u201d indicates \u201caction\u201d, green), and an effect (\u201cE\u201d indicates \u201ceffect\u201d, blue) in the external environment. Overall, timing is biased (vertical lines are objective timing) but relative timing is accurate and precise. Row 2. Estimates of the timing of actions and effects in the absence of intention. Row 3. Estimates of the timing of intentions and effects in the absence of actions. Row 4. Estimates of the timing of intentions and actions in the absence of an effect. Row 5. Estimate of the timing of actions in the absence of intentions and effects. Row 6. Estimate of the timing of effects in the absence of intentions and actions. Big, filled circles outlined in black are median estimates, while smaller semi-transparent circles are individual trials. T",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_09.jpg",
+    "split": "build"
+  },
+  "neuro_imaging_10": {
+    "caption": "Evoked activity.(A) MUA evoked during intention-only trials aligned to the time of decoder crossing threshold for movement. (B) MUA evoked during movement-only trials aligned to the time of movement onset. (C) MUA evoked during intention-only trials aligned to the report of subjective onset of intention. (D) MUA evoked during movement-only trials aligned to the report of subjective motor onset. (E) Zoomed-in version (x-axis spanning \u2212200 to 500 ms) of (C) and (D), directly contrasting MUA aligned to subjective experience during intention-only and movement-only trials (\u201cI\u201d and \u201cA\u201d, respectively). (F) MUA during intention-only trials, aligned to the subjective timing of intention (red, same as in C. and E.) and to the timing at which the SVM decoder was first able to reliably detect intentionality (\u201cobjective\u201d timing of intention and matching on average the relative subjective delay between intention and actions, black). Shaded areas surrounding the average MUA are 1 S.E.M. The data underlying this figure can be found at https://osf.io/k8r93/.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_10.jpg",
+    "split": "build"
+  },
+  "neuro_imaging_11": {
+    "caption": "Layer 6 corticothalamic (L6-CT) activation in the S1 hindlimb cortex (S1HL) elicits nocifensive behaviors in the absence of peripheral stimulation.a ChR2-EYFP-expression (green) in S1HL of an L6-ChR2 mouse showing fluorescence in L6-CT neurons and their axons in the ventral posterolateral thalamus (VPL) and thalamic reticular nucleus (TRN). S1HL cortex (right panel) with L6-CT neurons depth-registered relative to S1HL layer borders (dashed lines, estimated based on soma sizes and densities using DAPI signals, blue). A representative example from n = 21 mice. b\u2013d S1HL cortex silicon-probe recording from L6-ChR2 mice demonstrating optogenetic control of L6-CT units. b L6-CT units were identified based on their short-latency, low-jitter response to 10 ms light pulses (Supplementary Fig. 2). Each marker shows unit depth vs. mean \u00b1 SD latency to first evoked spike (pooled from 3 animals, laser strength: 1201 mW/mm\u00b2). c Example rasters for a laser-responsive L6-CT unit (depth = 1205 \u03bcm). d Blue bars: fraction of laser-responsive L6 units (from n = 232 L6 units total) as a function of laser power. Black: corresponding mean spiking rate (mean \u00b1 SEM, n = 92 units; mean depth \u00b1 SD = 1194 \u00b1 141 \u00b5m). Data from a representative experiment (n = 3 mice). e Schematic of fiber optic implant for optogenetic L6-CT stimulation in freely moving mice. f Quantification of pain-like behaviors, paw lifting (blue solid line) and limb shaking (blue dashed line), elicited during 5 s of the optogenetic s",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_11.png",
+    "split": "tune"
+  },
+  "neuro_imaging_12": {
+    "caption": "Layer 6 corticothalamic (L6-CT) activation in the S1 hindlimb cortex (S1HL) increases mechanical sensitivity, exacerbates inflammatory allodynia, and induces aversion.a Schematic of von Frey setup to quantify mechanical sensitivity in response to graded force stimulation of the hindpaw with and without optogenetic stimulation of L6-CT in contralateral S1HL. b Within-animal comparison of paw withdrawal probabilities in response to graded von Frey stimulation of the left hindpaw at baseline (black, Laser off) and during L6-CT laser stimulation (blue, Laser on, 5 s continuous pulse) stimulation in the contralateral S1HL of L6-ChR2 mice (n = 10, p < 0.001). L6-EGFP control animals in Supplementary Fig. 3b. c Same as in (b) but after animals were injected with Complete Freund\u2019s adjuvant (CFA) in the left hindpaw to induce paw inflammation (n = 10 mice). For comparison of pre- and post-CFA withdrawal probabilities, see Supplementary Fig. 5. d Comparison of filament forces that evoked paw withdrawal in 60% of the stimulation trials as a function of L6-CT activation without (Naive, p < 0.0001) and with (CFA) inflammation (n = 10 mice). Lower withdrawal thresholds indicate increased sensitivity. e Schematic of the experimental setup to measure real-time place aversion as a function of optogenetic stimulation of L6-CT in the S1HL of naive animals. f Aggregated positional tracking heatmaps from L6-EGFP (n = 5) and L6-ChR2 (n = 7) mice across all respective baseline (no stimulation) and ",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_12.png",
+    "split": "tune"
+  },
+  "neuro_imaging_13": {
+    "caption": "Experimental design.A First, participants were introduced to the same cream, once presented as \u201cProdicaine, an effective pain-relieving drug\u201d and once presented as \u201ca control cream with no effects\u201d. Then they went through two conditioning phases: (1) A symbolic conditioning phase, in which \u201cratings of previous participants\u201d were presented for a series of sham pain trials, with ratings systematically higher for the control compared to the placebo skin site. (2) A classical conditioning phase, in which participants experienced a series of thermal stimuli that they thought were random but in fact were experimentally manipulated to be higher for the control compared to the placebo skin site. B Then, the test task took place in the MRI scanner. The task consisted of four runs (order: control, placebo, placebo, control), each including eight trials, four with thermal stimulation and four with mechanical (not conditioned) stimulation. Stimuli in the test task were from three intensity levels per modality. In each trial, participants saw a cue, then experienced the stimulus and rated its intensity and unpleasantness. For further details see \u201cMethods\u201d section. S seconds, Int. intensity, Unp. unpleasantness.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_13.png",
+    "split": "tune"
+  },
+  "neuro_imaging_14": {
+    "caption": "Behavioral results.Mean pain ratings for Control (red) and Placebo (blue) condition, for each combination of modality and stimulus level (N = 374 participants). Error bars represent within-participant standard error of the mean, based on Morey, 2008107. Asterisks represent significance of the placebo effect (mixed-effects model, uncorrected): *p < 0.05, **p < 0.01, ***p < 0.001. For additional visualizations see Supplementary Fig. 1.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_14.png",
+    "split": "tune"
+  },
+  "neuro_imaging_15": {
+    "caption": "Stimulus set.Images were divided into 6 categories varying along two dimensions, animacy and action. For inanimate objects, action was characterized by two properties, action-effector (red) and graspability (orange). The three inanimate objects were matched for visual shape and orientation, to avoid confounds based on the overall shape (e.g., the elongation) of the stimuli. All images in this figure have been replaced with photographs obtained from Unsplash (https://unsplash.com), which provides images under a license allowing free commercial use without permission. Images were selected to be visually similar to the original stimuli. Face images were replaced with photographs of individuals who provided explicit consent for publication.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_15.png",
+    "split": "heldout"
+  },
+  "neuro_imaging_16": {
+    "caption": "Action-related topography of occipitotemporal cortex.a Whole-brain results. Response for each category (vs. all) was visualized on a freesurfer average brain surface using BrainSurfer (https://www.mathworks.com/matlabcentral/fileexchange/91485-brainsurfer), with a threshold of t > 3.5 (p < 0.05 FDR corrected at the cluster level), excluding activations within early visual cortex (approximately V1-V2-V3) to focus on the regions of interest in LOTC and VOTC. Color-coded dashed lines indicate overlap between activations. The black dashed line indicates the mid-fusiform sulcus. b Category overlap visualization. The size of each circle represents the approximate size of the category-selective cluster in VOTC and LOTC in the left hemisphere. c Single subject results on the unsmoothed native surface of one representative participant (t > 3.5, FDR cluster corrected at p <0.05). For all panels, VOTC Ventral Occipitotemporal Cortex, LOTC Lateral Occipitotemporal Cortex, and red = faces; orange = bodies; yellow = hands; dark blue = tools; blue = manipulable objects; light blue = non-manipulable objects.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_16.png",
+    "split": "heldout"
+  },
+  "neuro_imaging_17": {
+    "caption": "Longitudinal regional BOLD variability changes in VPT infants from 33 weeks GA to TEA.a Bar plots illustrate the group-averaged BOLD variability longitudinal changes in VPT infants (n = 31) from 33-wGA to TEA for each RSN, scaled to the largest absolute mean regional change. Embedded boxplots show the distribution of individual subject changes within each RSN, with individual values scaled to the largest absolute subject-level change observed across all RSNs for that metric. The center line of each boxplot represents the median (50th percentile), the box bounds indicate the 25th\u201375th percentiles, and the whiskers represent the minimum and maximum values within 1.5 \u00d7 IQR. Non-scaled boxplots can be found in Supplementary Fig. S2. Regional measurements were derived from the same MRI scans for each participant. Statistical analysis: two-sided paired t-tests were performed comparing 33-wGA to TEA data within each RSN, and p-values were FDR-adjusted for multiple comparisons. Significant changes are indicated by asterisks (\u201c*\u201dp < 0.05, \u201c**\u201dp < 0.01, \u201c***\u201dp < 0.001, after FDR correction). Regions were grouped according to the presence (group 1) or absence (group 2) of significant delta changes in BOLD variability. b Brain plots illustrating the RSNs with significant longitudinal BOLD variability changes in VPT infants from 33-wGA to TEA. The networks include PCUN, PCC, SSM, VIS, and AUD, with color mapping representing the magnitude of change (increase in red, decrease in blue). VPT",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_17.png",
+    "split": "tune"
+  },
+  "neuro_imaging_18": {
+    "caption": "Longitudinal regional cortical microstructural diffusivity changes in VPT infants from 33 weeks GA to TEA.Bar plots illustrate the group-averaged BOLD variability (n = 31) and microstructural diffusivities (n = 39) longitudinal changes in VPT infants from 33-wGA to TEA across RSNs, with each metric scaled to its own largest absolute mean regional change. Embedded boxplots show the distribution of individual subject changes within each RSN for each metric, with individual values scaled to the largest absolute subject-level change observed across all RSNs for that metric. The center line of each boxplot represents the median (50th percentile), the box bounds indicate the 25th\u201375th percentiles, and the whiskers represent the minimum and maximum values within 1.5 \u00d7 IQR. Regional measurements were derived from the same MRI scans for each participant. a SMT metrics include intra-neurite volume fraction (intra), intrinsic diffusivity (diff), extra-neurite mean diffusivity (extraMD) and extra-neurite transverse diffusivity (extraTrans), c DTI metrics include mean diffusivity (MD) and fractional anisotropy (FA); e Microstructural DKI metrics include mean (MK), radial (RK) and axial kurtosis (AK). Non-scaled boxplots can be found in Supplementary Fig. S2. b, d, f Brain plots illustrating the RSNs with significant cortical microstructural changes in VPT infants from 33 -GA to TEA. Statistical analysis: two-sided paired t-tests were performed comparing 33-wGA to TEA within each RSN, and ",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_18.png",
+    "split": "tune"
+  },
+  "neuro_imaging_19": {
+    "caption": "Simulations of a model with independent value systems.(A) When not controlling for shared variance between reward and information, an RL model which consists of independent reward (RelReward) and information value systems (Information Gain; see Materials and methods for more details) shows overlapping activity between reward and information signals. To simulate activity of the reward system, a linear regression predicting RelReward with RelReward as independent variable was adopted in the reward contrast; while a linear regression predicting RelReward with Information Gain was used in the information contrast. To simulate activity of the information system, a linear regression predicting Information Gain with RelReward as independent variable was adopted in the reward contrast; while a linear regression predicting Information Gain with Information Gain as independent variable was adopted in the information contrast. The model was simulated 63 times and model parameters were selected in the range of those estimated in our human sample. The figure shows averaged betas for these linear regressions. A one-sample t-test was conducted to test significance against zero. (B) When controlling for the shared variance, reward and information activities from the same RL model do not overlap anymore. To account for the shared variance, RelReward and Information Gain predictors were orthogonalized using serial orthogonalization. We simulated activity for both the reward system and informat",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_19.jpg",
+    "split": "tune"
+  },
+  "neuro_imaging_20": {
+    "caption": "Behavioral task and behavior.(A) One game of the behavioral task consisted of six consecutive forced-choice trials and from 1 to 6 free-choice trials. fMRI analyses focused on the first free-choice trial (shown in yellow). (B) In the forced-choice task, participants chose a pre-selected deck of cards (outlined in blue). (C) In the free-choice task, they were instead free to choose a deck of cards in order to maximize the total number of points. (D) Participants\u2019 behavior was predicted by both experienced reward (Highest Reward) and the number of times the options were chosen in previous trials (Sample). The figure shows beta weights from a logistic regression with participants\u2019 exploitative choices as dependent variable and Highest Reward and Sample as independent variables. Exploitative choices were classified as those choices in which participants chose the option in the first free-choice trial associated with the highest average of points collected during the forced-choice task of the same game. (E) DACC and vmPFC activities follow a symmetrical opposite pattern. Activity is split as a function of reward levels (low, mid, and high). (F) Main GLMs adopted in the fMRI analyses. (G) DACC activity correlates with selecting the lower reward option. (H) VMPFC activity correlates with selecting the highest reward option. Activity scale represents z-score. dACC, dorsal anterior cingulate cortex; fMRI, functional magnetic resonance imaging; vmPFC, ventromedial prefrontal cortex.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_20.jpg",
+    "split": "tune"
+  },
+  "neuro_imaging_21": {
+    "caption": "Identification and characterization of language lateralization in 995 HCP participants.Overview of preprocessing workflow. A The five individual functional metrics used to derive the sentence-processing supramodal network26. The average BOLD asymmetries values in the story-math contrast both at the network level (\u03b2Network asymmetry) and hubs level (\u03b2Hubs asymmetry), the average homotopic inter-hemispheric intrinsic correlation at the network level (inter-hemispheric rz), and both the asymmetry (strength asymmetry) and the sum (strength sum) of the average strength at the network level. B Hierarchical clustering resulted in the identification of three populations with varying degrees of language organization. Consistent with prior work26, the first cluster with strong leftward asymmetries was named strong typical (n = 480, 36 left-handers, orange in the dendrogram), the second cluster exhibiting moderate leftward asymmetry was labeled mild typical (n = 433, 48 left-handers, purple in the dendrogram), and the third with strong rightward asymmetries was named atypical (n = 82, 26 left-handers, blue in the dendrogram). (C) Raincloud plots display the five functional metrics within each identified group (nstrong typical = 480, nmild typical = 433, natypical = 82). rZ, Fisher z-transformation correlation. Graphs display the density and boxplot (lower and upper hinges correspond to the 1st and 3rd quartiles, the middle line the median) of the five functional metrics values. Source d",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_21.png",
+    "split": "tune"
+  },
+  "neuro_imaging_22": {
+    "caption": "Average dominant gradients of functional connectivity across the cortical sheet. The first three components resulting from diffusion embedding of the functional connectome connectivity matrix (as defined by Margulies and colleagues31, dimension reduction technique = diffusion embedding, kernel = normalized angle, sparsity = 0.9).A The principal gradient of connectivity transitioning from the unimodal (blue) to the association cortex (red). The proximity of colors reflects the similarity of connectivity patterns across cortex. The scale bar reflects z-transformed principal gradient values42 derived from connectivity matrices using diffusion map embedding. B The second gradient primarily differentiates the somato/motor and auditory cortex (blue) from the visual system (red). C The third gradient reflects a network architecture contrasting frontoparietal (red) from default and somato/motor systems (blue). D Brain organization according to the 7 canonical networks identified in Yeo et al.139 overlaid on the AICHA atlas parcels48.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_22.png",
+    "split": "tune"
+  },
+  "neuro_imaging_23": {
+    "caption": "Overall framework to identify, digitize, and analyze the active neurons or networks in the mouse brain.(a) Schematic of the fosTRAP2 x Ai14 system to capture active neurons. Upper panel: mice expressing the fosTRAP2 system were crossed with mice endogenously expressing Cre-dependent tdTomato (Ai14 line). Bottom panel: Neuronal activity induces expression of fos, which promotes expression of CreERT2. In the presence of 4-OHT, CreERT2 is active, thereby cleaving the stop codon from the tdTomato cassette and enabling its transcription. The result is tdTomato expression only in neurons that were active when the 4-OHT was present. (b) Experimental design for data acquisition at different circadian times. Trapping of neurons was induced by intraperitoneal administration of 4-OHT to fosTRAP2 x Ai14 mice during either the light (ZT0 or 8) or the dark period (ZT12 or 20), as depicted by the red arrows. A week later, mouse brains were harvested and underwent the CUBIC-HV whole brain clearing pipeline, including nucleic staining, prior to image acquisition with mesoSPIM and preprocessing with BigStitcher (FIJI package). (c) Sample fluorescent images of one mouse brain from different view angles (Left: horizontal, right top: coronal, and right bottom: sagittal). d) 3D digital reconstruction of the neurons after segmenting them from the fluorescent images and registering them to the Allen Brain Atlas Common Coordinate Framework. e) Matching neurons in our dataset to the established spatia",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_23.jpg",
+    "split": "heldout"
+  },
+  "neuro_imaging_24": {
+    "caption": "Variation of active neurons in the whole brain across different time windows.(a) Visualizations of neurons in major brain regions for each time window (2 brains for each time point). The full visualizations of all brains and all brain regions (including the cerebellum, olfactory areas, and the medulla) are presented in S2 Fig. (b) The total number of active neurons in the brain at different time windows during the day. (c) Ratios of different major brain regions for different time windows (ratio is calculated by dividing the number of neurons in each region by the total number of neurons). The ratio of the isocortex is significantly higher at ZT0-4 compared to ZT12-16 (p-value = 0.004), which is further z-scored in the panel inside. The data underlying this figure can be found in S1 Data and at https://figshare.com/s/5c518ccaedc4dd5baeaa.",
+    "local_path": "inputs/corpus-figures/neuro_imaging/neuro_imaging_24.jpg",
+    "split": "heldout"
+  },
+  "ml_engineering_01": {
+    "caption": "Confusion matrix for binary classification problems.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_01.jpg",
+    "split": "build"
+  },
+  "ml_engineering_02": {
+    "caption": "Left: The distribution of age group in Texas PUDF; Right: The prevalence of PE (%) for each age group.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_02.jpg",
+    "split": "build"
+  },
+  "ml_engineering_03": {
+    "caption": "Computing power demand increase and platform transition from Von-Neumann towards highly parallelized architectures.a The increase in computing power demands over the past four decades expressed in petaFLOPS per days. Until 2012, computing power demand doubled every 24 months; recently this has shortened to approximately every 2 months. The colour legend indicates different application domains10. Mehonic, A., Kenyon, A.J. Brain-inspired computing needs a master plan. Nature 604, 255\u2013260 (2022), reproduced with permission from SNCSC. b A comparison of neural network accelerators for FPGA, ASIC, and GPU devices in terms of speed and power consumption. GOP/s giga operations per second, TOP/s tera operations per second.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_03.png",
+    "split": "build"
+  },
+  "ml_engineering_04": {
+    "caption": "Generalized block diagram indicating the required circuital blocks to implement a memristive ANN for pattern classification.Green blocks (3, 5, 7 and 8) indicate the required mathematical operations (such as the VMM or activation functions). Red blocks (1, 2, 4, 6, 9, 11, 12, 13, 14, 15, 16) identify the required circuits for signal adaptation and/or conversion. The data path followed during the inference (or forward pass) is indicated by the red arrows/lines. The data path followed for in-situ training is indicated by the blue arrows/lines. The data path followed under ex-situ training is shown by the yellow arrows/lines. For each box, the upper (colored) part indicates the name of the function to realize by the circuital block, and the bottom part indicates the type of hardware required. The box titled successive neural layers would encompass multiple sub-blocks with a structure similar to the group titled First neural layer. 1S1R stands for 1Selector 1 Resistor while 1R stands for 1 Resistor. UART, SPI and I2C are well known communication standards. RISC stands for Reduced Instruction Set Computer.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_04.png",
+    "split": "build"
+  },
+  "ml_engineering_05": {
+    "caption": "Cage design for experimental data collection.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_05.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_06": {
+    "caption": "Architecture of neural network processor for poultry vocalization classification [32].",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_06.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_07": {
+    "caption": "Diagram of proposed method.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_07.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_08": {
+    "caption": "Guided ultrasonic wave propagation with PZT actuator and receiver [23].",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_08.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_09": {
+    "caption": "Few samples of digitized mammography images collected from the MIAS dataset.(a-b) are benign tumors, (c-d) malignant tumors, (e-f) sample of extracted ROIs of benign tumors, (g-h) extracted ROIs of malignant tumors.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_09.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_10": {
+    "caption": "Randomly selected samples of mammographic images used after preprocessing and enhancement, starting with original and augmented images (a) Original raw mammogram image with breast masses, (b) Vertical flipped, (c) Horizontally flipped, (d) Rotation +45, (e) Rotation -45, and (f) Cropping.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_10.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_11": {
+    "caption": "Workflow of the proposed ML-based methodology for predicting risk of HTN.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_11.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_12": {
+    "caption": "Risk factors selection using Boruta based feature selection method.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_12.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_13": {
+    "caption": "Echo State Network.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_13.jpg",
+    "split": "build"
+  },
+  "ml_engineering_14": {
+    "caption": "Accuracy and loss ESN.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_14.jpg",
+    "split": "build"
+  },
+  "ml_engineering_15": {
+    "caption": "White blood cell categories [From 17] (a) Neutrophils (b) Lymphocytes (c) Monocytes (d) Eosinophils (e) Basophils.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_15.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_16": {
+    "caption": "Neutrophil classification in blood smear images via (a) Traditional machine learning model (b) Advanced deep learning model.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_16.jpg",
+    "split": "tune"
+  },
+  "ml_engineering_17": {
+    "caption": "Locations of the three case studies.a. Fayum north shore showing the X1, L1, and K1 study areas [11,12]; b. western New South Wales Archaeological project areas with the town of Broken Hill shown for reference [13\u201315]; c. Te Mataku archaeological site Ahuahu, New Zealand [16]. Produced from ESA remote sensing data. Contains Copernicus Sentinel data [2022]. Satellite imagery from Sentinel-2 data available at https://scihub.copernicus.eu/; Country outlines from https://www.naturalearthdata.com/.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_17.jpg",
+    "split": "build"
+  },
+  "ml_engineering_18": {
+    "caption": "Example of a convolution neural network (CNN) workflow.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_18.jpg",
+    "split": "build"
+  },
+  "ml_engineering_19": {
+    "caption": "Proposed methodology for music genre classification using Dual CNN architecture with modified residual learning.It illustrates the overall methodology applied in the study, detailing the sequential process from dataset selection and preprocessing (Mel-Spectrogram creation) to deep learning model implementation (CNN with residual learning and hybrid pooling), and finally, the classification evaluation.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_19.jpg",
+    "split": "build"
+  },
+  "ml_engineering_20": {
+    "caption": "The detailed structure proposed Dual CNN architecture integrating different pooling techniques for music genre classification.The architecture incorporates dual convolutional layers to extract rich musical features from Mel-spectrograms, utilizing different pooling strategies to enhance feature representation, resulting in improved classification accuracy.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_20.jpg",
+    "split": "build"
+  },
+  "ml_engineering_21": {
+    "caption": "Self-supervised deep learning workflow for characterizing biosynthetic gene cluster (BGC) properties.Schematic of the workflow for characterizing BGCs with BiGCARP, a self-supervised deep neural network. We curate a dataset of annotated BGCs from antiSMASH for training BiGCARP. We then use ESM-1b [14], a protein masked language model, to obtain pretrained embeddings of protein family (Pfam) domains in our dataset and to explore whether pretrained Pfam domain embeddings show improvement on the quality of their representations. By representing BGCs as chains of Pfams, we train a self-supervised masked language model on these domains to characterize BGC properties in microbial genomes. We leverage these learned representations to detect BGCs from microbial genomes and to predict their natural product class.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_21.jpg",
+    "split": "build"
+  },
+  "ml_engineering_22": {
+    "caption": "BiGCARP architecture with validation performance curves on the self-supervised dataset.(a) We use the masked language model objective described in [33] to train BiGCARP to reconstruct the BGC product class and Pfam sequence on our self-supervised dataset, which contains around 127,000 BGC Pfam sequences. BiGCARP is a dilated 1D-convolutional neural network masked language model based on CARP [32] and ByteNet [34]. (b) Validation loss (cross-entropy) and accuracy for BiGCARP with different initial Pfam embeddings.",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_22.jpg",
+    "split": "build"
+  },
+  "ml_engineering_23": {
+    "caption": "A replicate-based method for deep learning from chromatin conformation contact maps.a Overview of the Twins workflow. b Illustration of the Siamese network architecture for chromatin conformation maps. c Twins embedding distance distributions for replicates (blue) and conditions (orange, mature versus immature thymocytes) for training (chromosomes 1, 3\u201317, 19) and validation (chromosome 18). d As in (c) but on test set (chromosome 2).",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_23.png",
+    "split": "tune"
+  },
+  "ml_engineering_24": {
+    "caption": "Twins delivers meaningful embedding distances for a range of different biological settings.a Mean performance and separation index for independent Twins networks on three datasets; T-cell differentiation, \u0394NIPBL and CTCF degron. b Normalised Hi-C maps at 10 kb resolution generated from \u0394NIPBL versus control hepatocytes were split into regions measuring 2.56 Mb in size, and the resulting images were paired by genomic location. Twins embedding distances for conditions (orange) and replicates (blue) are plotted across test chromosome 2. Data are presented as mean values \u00b1 the 95% confidence interval. c As in (b) for neural progenitor cells under CTCF degron versus control conditions. d As in (b) for thymocytes at CD4 SP versus DP stages of differentiation. e Regions are categorised by the density of ChIP-seq peaks. For \u0394Nipbl data, regions are split into high and low (n = 2063, 13,154, respectively) and Twins scores are calculated for the two sets. Regions with high levels of RAD21 binding have higher Twins scores by two-sided t-test (p = 1.4e \u2212 191). For Smc3 binding, regions are split into high and low (n = 1813, 13,404, respectively). Regions with high levels of Smc3 binding have higher Twins scores by two-sided t-test (p = 2.9e \u2212 230). f For the CTCF degron data, regions are split into those with high and low CTCF binding (n = 4192, 10,043, respectively) and those with high and low H3K27me3 binding (n = 1312, 12,923, respectively). Regions with high levels of CTCF binding ha",
+    "local_path": "inputs/corpus-figures/ml_engineering/ml_engineering_24.png",
+    "split": "tune"
+  },
+  "political_science_01": {
+    "caption": "Emission and reception of tweets.a: Number of mentions directed towards political leaders between 02/02/2023 and 02/09/2023. b: Number of tweets issued by political leaders between 01/01/2020 and 02/09/2023, excluding retweets, bounded by the 5000 quota of twitter API.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_01.jpg",
+    "split": "build"
+  },
+  "political_science_02": {
+    "caption": "Proportion of hateful tweets received and emitted by political figures, and weighted average by total number of tweets of each political figure.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_02.jpg",
+    "split": "build"
+  },
+  "political_science_03": {
+    "caption": "Initial screen when a DoodleTube session begins, with identifying images and information removed.In this instance, the participant had been randomly assigned to a group in which the order of the videos favored candidate Bill Shorten. The red-outline box above was not shown. To view the unblocked image, visit https://aibrt.org/downloads/VME_PLOS_2024/Fig1.jpg.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_03.jpg",
+    "split": "build"
+  },
+  "political_science_04": {
+    "caption": "Screen that appears after the participant has clicked one of the videos shown in Fig 1, with identifying images and information removed.The red-outlined box above was not shown. To view the unblocked image, visit https://aibrt.org/downloads/VME_PLOS_2024/Fig2.jpg.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_04.jpg",
+    "split": "build"
+  },
+  "political_science_05": {
+    "caption": "Treatment and control messages.Treatment message (left) and control message (right). Credits for left panel: main, Roberto Schmidt/AFP/Getty; top thumbnail, Willy Kurniawan/Reuters; bottom thumbnail, Alex Wong/Getty.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_05.png",
+    "split": "tune"
+  },
+  "political_science_06": {
+    "caption": "Trust in Nature\u2019s knowledge.Stated trust in Nature being informed.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_06.png",
+    "split": "tune"
+  },
+  "political_science_07": {
+    "caption": "Policy knowledge gains from exposure to a CIR statement.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_07.jpg",
+    "split": "build"
+  },
+  "political_science_08": {
+    "caption": "Internal meta-analysis of CIR effect sizes on factual accuracy.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_08.jpg",
+    "split": "build"
+  },
+  "political_science_09": {
+    "caption": "Support for the different political parties by experimental conditions (Traditional party: PP).",
+    "local_path": "inputs/corpus-figures/political_science/political_science_09.jpg",
+    "split": "build"
+  },
+  "political_science_10": {
+    "caption": "Support for the different political parties by experimental control condition (Traditional party PP).",
+    "local_path": "inputs/corpus-figures/political_science/political_science_10.jpg",
+    "split": "build"
+  },
+  "political_science_11": {
+    "caption": "The word cloud shows red words for Trump and blue words for Harris, with word size representing frequency, highlighting the most common terms in their responses.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_11.jpg",
+    "split": "build"
+  },
+  "political_science_12": {
+    "caption": "Bar plots showing the frequency of words in both candidates\u2019 responses.Left/Red plot shows Trump\u2019s most frequent words with \u201cgo\u201d being by far the most frequent word. Right/Blue shows Harris\u2019 most frequent words with \u201cpeople\u201d, \u201cpresident\u201d and \u201cTrump\u201d as the top three most frequent words.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_12.jpg",
+    "split": "build"
+  },
+  "political_science_13": {
+    "caption": "Comparison of the ranked distribution of constitution sections (red) and aggregated consultation responses (green) for all 334 CCP topics.The figure shows the number of constitution sections and consultation responses for each topic, expressed as a percentage of the total number of above-threshold sections or responses across all topics. The x-axis shows the percentage of constitution sections and consultation responses. The y-axis shows the CCP topic index.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_13.jpg",
+    "split": "tune"
+  },
+  "political_science_14": {
+    "caption": "Comparison of the ranked distribution of constitution sections (red) and aggregated consultation responses (green) across 12 categories of constitutional topics.The figure shows the number of constitution sections and consultation responses for each topic category, expressed as a percentage of the total number of above-threshold sections or responses across all topics. The x-axis shows the percentage of constitution sections and consultation responses. The y-axis shows topic category labels.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_14.jpg",
+    "split": "tune"
+  },
+  "political_science_15": {
+    "caption": "Clustering and Treatment completeness. (A). Relative euclidean distances calculated for the hierarchical clustering. The first data division in two big groups of different heterogeneity and amount is observed at a distance of 0.8. (B). Treatment completeness frequency. Treatment completeness frequency (1) versus not completeness (0) according to the cluster. Chi square was used to establish cluster and treatment completeness relations, showing a significant association with a p value of 2.4\u221228.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_15.jpg",
+    "split": "build"
+  },
+  "political_science_16": {
+    "caption": "Plots showing patient age distributions, living with aggressor, educational level and legal derivation in each cluster. T test analysis shows no significant differences between means of age: p = 0.756 (A). Chi square association shows no significance (p = 0.21) between living with aggressor state and cluster (B). Educational level frequencies in the two clusters, with 0 indicating no studies, 1: medium, 3: university, and 4: postgraduate studies show significant difference between both clusters, with a p value of 0.037 (C). Distribution of legal derivation (0 = NO, 1 = YES) with respect to the cluster shows significant association between both variables with a p value of 0.0063 (D).",
+    "local_path": "inputs/corpus-figures/political_science/political_science_16.jpg",
+    "split": "build"
+  },
+  "political_science_17": {
+    "caption": "Short-term effects.Notes. Point estimates pertain to average marginal effects. Dashed lines signify 95 percent confidence intervals. Estimates based on Model 3.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_17.jpg",
+    "split": "tune"
+  },
+  "political_science_18": {
+    "caption": "Asymptotic long-term effects.Notes. Point estimates pertain to average marginal effects. Dashed lines signify 95 percent confidence intervals. Estimates based on Model 3.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_18.jpg",
+    "split": "tune"
+  },
+  "political_science_19": {
+    "caption": "High-level view of the knowledge graph.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_19.jpg",
+    "split": "tune"
+  },
+  "political_science_20": {
+    "caption": "Framework of cogiGraph.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_20.jpg",
+    "split": "tune"
+  },
+  "political_science_21": {
+    "caption": "Folders and subfolders structure.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_21.jpg",
+    "split": "tune"
+  },
+  "political_science_22": {
+    "caption": "Folders structure.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_22.jpg",
+    "split": "tune"
+  },
+  "political_science_23": {
+    "caption": "Share of Eurosceptic, far-right and far-left parties votes weighted by population size.Note: Data from ParlGov, European Countries; Classifications The PopuList, link: https://popu-list.org/.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_23.png",
+    "split": "build"
+  },
+  "political_science_24": {
+    "caption": "Average marginal effects of online politics by years of education.Calculation from the fourth column of Table 1. The average marginal effects are plotted with the 95 percent confidence intervals. The dependent and control variables are described in the note to Table 1.",
+    "local_path": "inputs/corpus-figures/political_science/political_science_24.png",
+    "split": "build"
+  },
+  "economics_01": {
+    "caption": "Distribution of propensity scores between treatment arms before and after weighting.",
+    "local_path": "inputs/corpus-figures/economics/economics_01.jpg",
+    "split": "build"
+  },
+  "economics_02": {
+    "caption": "Scree plot of the eigenvalues after PCA.",
+    "local_path": "inputs/corpus-figures/economics/economics_02.jpg",
+    "split": "build"
+  },
+  "economics_03": {
+    "caption": "Distribution of SES data in the study area.",
+    "local_path": "inputs/corpus-figures/economics/economics_03.jpg",
+    "split": "build"
+  },
+  "economics_04": {
+    "caption": "Descriptive statistics for food insecurity and heat.a, The average share of moderate-to-severe food insecurity in each country. b, The average level of food insecurity by year-round percentile of daily UTCI including a smoothed trend line with a 95% CI.",
+    "local_path": "inputs/corpus-figures/economics/economics_04.png",
+    "split": "build"
+  },
+  "economics_05": {
+    "caption": "Lagged effects of hot days on moderate-to-severe food insecurity.AME of hot days in the last week on moderate-to-severe food insecurity; 95% CI are reported, n = 427,832.",
+    "local_path": "inputs/corpus-figures/economics/economics_05.png",
+    "split": "build"
+  },
+  "economics_06": {
+    "caption": "Conceptual framework adapted from different literature, 2023.",
+    "local_path": "inputs/corpus-figures/economics/economics_06.jpg",
+    "split": "build"
+  },
+  "economics_07": {
+    "caption": "Map of Colombia showing the 11 target cities.The base map was reprinted from https://www.cia.gov/resources/map/colombia/ under a CC BY 4.0 license. The base map is in the public domain.",
+    "local_path": "inputs/corpus-figures/economics/economics_07.jpg",
+    "split": "build"
+  },
+  "economics_08": {
+    "caption": "Economic benefits of Wolbachia by component and time horizon.",
+    "local_path": "inputs/corpus-figures/economics/economics_08.jpg",
+    "split": "build"
+  },
+  "economics_09": {
+    "caption": "Spatio-temporal evolution of economic resilience and high-quality economic development in the UAMRYR.The image was created using ArcGIS 10.2 software with the authors\u2019 data.",
+    "local_path": "inputs/corpus-figures/economics/economics_09.jpg",
+    "split": "build"
+  },
+  "economics_10": {
+    "caption": "Temporal evolution of the coupling coordination degree between economic resilience and high-quality economic development in the UAMRYR.Note: WUA\u2013Wuhan urban agglomeration, CTZUA\u2013Chang-Zhu-Tan urban agglomeration, PLUA\u2013Poyang Lake urban agglomeration.",
+    "local_path": "inputs/corpus-figures/economics/economics_10.jpg",
+    "split": "build"
+  },
+  "economics_11": {
+    "caption": "U.S. Average Food Insufficiency and Anxiety Rate (%) from HPS.",
+    "local_path": "inputs/corpus-figures/economics/economics_11.jpg",
+    "split": "build"
+  },
+  "economics_12": {
+    "caption": "Covariate imbalance between group means before and after matching.",
+    "local_path": "inputs/corpus-figures/economics/economics_12.jpg",
+    "split": "build"
+  },
+  "economics_13": {
+    "caption": "Percentage of surveyed farmers adopted DSR and PTR in different project locations.",
+    "local_path": "inputs/corpus-figures/economics/economics_13.jpg",
+    "split": "build"
+  },
+  "economics_14": {
+    "caption": "Change in savings rate and national income per capita from 2011 to 2019.",
+    "local_path": "inputs/corpus-figures/economics/economics_14.jpg",
+    "split": "build"
+  },
+  "economics_15": {
+    "caption": "Fertility rates and Gini coefficients for major countries on all continents.",
+    "local_path": "inputs/corpus-figures/economics/economics_15.jpg",
+    "split": "build"
+  },
+  "economics_16": {
+    "caption": "Histogram of the relative income distribution from 2007 to 2022, with a bin width of 5%.",
+    "local_path": "inputs/corpus-figures/economics/economics_16.jpg",
+    "split": "build"
+  },
+  "economics_17": {
+    "caption": "Map of West Pokot County, Kenya.The five wards in our study, colored red, include Chepareria, Kapchok, Masool, Riwo, and Weiwei.",
+    "local_path": "inputs/corpus-figures/economics/economics_17.png",
+    "split": "build"
+  },
+  "economics_18": {
+    "caption": "Model specification.The left panel depicts the conceptual flow of the computational model; the right panel provides an overview of model dynamics and variables.",
+    "local_path": "inputs/corpus-figures/economics/economics_18.png",
+    "split": "build"
+  },
+  "economics_19": {
+    "caption": "The agricultural labor force in Guangdong Province.Note: the data comes from Guangdong Rural Statistical Yearbook.",
+    "local_path": "inputs/corpus-figures/economics/economics_19.jpg",
+    "split": "build"
+  },
+  "economics_20": {
+    "caption": "Comparing food security status.",
+    "local_path": "inputs/corpus-figures/economics/economics_20.jpg",
+    "split": "heldout"
+  },
+  "economics_21": {
+    "caption": "Overall food security status.",
+    "local_path": "inputs/corpus-figures/economics/economics_21.jpg",
+    "split": "heldout"
+  },
+  "economics_22": {
+    "caption": "The theoretical framework of this study.",
+    "local_path": "inputs/corpus-figures/economics/economics_22.jpg",
+    "split": "build"
+  },
+  "economics_23": {
+    "caption": "Selection of research sample.",
+    "local_path": "inputs/corpus-figures/economics/economics_23.jpg",
+    "split": "build"
+  },
+  "economics_24": {
+    "caption": "The shock evolution of tourism development on income inequality.",
+    "local_path": "inputs/corpus-figures/economics/economics_24.jpg",
+    "split": "build"
+  },
+  "psychology_01": {
+    "caption": "Example of a mental health meme related to depression.Image gathered from the public domain each marked with either the Public Domain Mark 1.0 or CC0 1.0 Universal.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_01.png",
+    "split": "build"
+  },
+  "psychology_02": {
+    "caption": "Affects felt more strongly than usual during lockdown (March-May 2020) in pregnant women who participated in the Covimater survey (n = 500), France (July 2020).",
+    "local_path": "inputs/corpus-figures/psychology/psychology_02.jpg",
+    "split": "build"
+  },
+  "psychology_03": {
+    "caption": "Interaction between target (self, peer) and action type (getting infected with Covid-19, transmitting Covid-19 to someone else) on estimated risk.Relative to their peers, individuals predicted that they would be less likely to get infected with Covid-19, and also less likely to transmit it to others.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_03.jpg",
+    "split": "build"
+  },
+  "psychology_04": {
+    "caption": "Interaction between target (self, peer) and perceived motivation for behavior change (restricting behavior to avoid infection vs. restricting behavior to avoid transmission).Individuals reported that they had limited their behaviors to avoid transmitting the others more than they had limited it to avoid getting infected. They reported that the opposite had been the case for their peers. Bars represent difference scores between transmission motivation and infection motivation.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_04.jpg",
+    "split": "build"
+  },
+  "psychology_05": {
+    "caption": "Path diagrams showing the significant indirect effects of childhood trauma on defeat-entrapment outcomes and mental health outcomes through stress-related variables.All diagrams represent unstandardised B.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_05.jpg",
+    "split": "build"
+  },
+  "psychology_06": {
+    "caption": "Depressive (A), anxiety (B), trauma (C) symptoms, and fear of COVID-19 (D) at T1 and T2 across groups.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_06.jpg",
+    "split": "build"
+  },
+  "psychology_07": {
+    "caption": "Emotional distress, depression, and anxiety scores boxplots stratified by low, moderate, and high self-compassion.Low SCS = 1.0\u20132.49, Moderate SCS = 2.5\u20133.5, High SCS = 3.51\u20135.0. Emotional distress and depression scores greater than 1.75 are considered symptomatic. Within each box the bolded center line denotes the median value; boxes extend from the 25th percentile to the 75th percentile of each group; vertical extending lines denote adjacent values; white circles denote outlier values. *, \u0394, and \u2022 indicate significant difference between each group as determined by Kruskal-Wallis H test (emotional distress: \u03c72(2) = 33.290, p = <0.001; depression: \u03c72(2) = 38.785, p = <0.001; anxiety: \u03c72(2) = 18.603, p = <0.001) and post hoc pairwise comparison using Dunn\u2019s (1964) procedure with a Bonferroni correction (p<0.05). Abbreviation: SCS, Self-Compassion Scale.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_07.jpg",
+    "split": "build"
+  },
+  "psychology_08": {
+    "caption": "PRISMA-ScR Flow Diagram of the Search Process.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_08.jpg",
+    "split": "tune"
+  },
+  "psychology_09": {
+    "caption": "The Research Type of Included Articles.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_09.jpg",
+    "split": "tune"
+  },
+  "psychology_10": {
+    "caption": "Responses to survey questions about potential irreproducibility scenarios.Responses were recorded from all 80 survey participants.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_10.jpg",
+    "split": "heldout"
+  },
+  "psychology_11": {
+    "caption": "Sankey diagram of the trajectory of irreproducibility experiences (n = 22).Column one represents participants\u2019 initial assumptions about the reason their experiments produced anomalous results, and column two represents participants\u2019 assumptions at the time of the interview. Column three indicates whether data from these experiments was eventually published. The thickness of the lines connecting the columns is proportional to the number of experiences.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_11.jpg",
+    "split": "heldout"
+  },
+  "psychology_12": {
+    "caption": "Map of Canada with Ontario shown in green.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_12.jpg",
+    "split": "build"
+  },
+  "psychology_13": {
+    "caption": "PRISMA flow diagram.This diagram outlines the screening process.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_13.jpg",
+    "split": "build"
+  },
+  "psychology_14": {
+    "caption": "Example of an IIT scenario where emotional information is differentiated gradually by removing ambiguity.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_14.jpg",
+    "split": "build"
+  },
+  "psychology_15": {
+    "caption": "The standardized regression coefficients for the mediating effect of ERD and the moderating effect of positive flexibility on the relationship between discrimination and anxiety.*p < .05, **p < .01, ***p < .001.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_15.jpg",
+    "split": "build"
+  },
+  "psychology_16": {
+    "caption": "PRISMA flow diagram.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_16.jpg",
+    "split": "build"
+  },
+  "psychology_17": {
+    "caption": "Latent profile analysis.Estimates of the variables for the two latent profile analysis (LPA) classes in Study 1.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_17.jpg",
+    "split": "build"
+  },
+  "psychology_18": {
+    "caption": "Tabulation of the studied variables, illustrating dependent and independent variables for ease of tracking.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_18.jpg",
+    "split": "tune"
+  },
+  "psychology_19": {
+    "caption": "Schematic representation of the suggested relationships between the studied variables notably basic self-determination, burnout and mental distress including their subfactors and subscales.BPNs: Basic Phychological Needs, EE: emotional Exhaustion, DP: depersonalization, PA: Personal achievement, MD: Mental Distress. (+): positively correlated, (-): negatively correlated.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_19.jpg",
+    "split": "tune"
+  },
+  "psychology_20": {
+    "caption": "Flow diagram of the study design.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_20.jpg",
+    "split": "heldout"
+  },
+  "psychology_21": {
+    "caption": "SPIRIT schedule of enrollment.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_21.jpg",
+    "split": "heldout"
+  },
+  "psychology_22": {
+    "caption": "PRISMA-flowchart of search process [36].",
+    "local_path": "inputs/corpus-figures/psychology/psychology_22.jpg",
+    "split": "build"
+  },
+  "psychology_23": {
+    "caption": "Risk of bias per study.",
+    "local_path": "inputs/corpus-figures/psychology/psychology_23.jpg",
+    "split": "build"
+  },
+  "psychology_24": {
+    "caption": "Ecological model of resilience [18].",
+    "local_path": "inputs/corpus-figures/psychology/psychology_24.jpg",
+    "split": "build"
+  },
+  "sociology_demo_01": {
+    "caption": "Areas of Interest (AOIs).",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_01.jpg",
+    "split": "build"
+  },
+  "sociology_demo_02": {
+    "caption": "Three-country comparison of mean NIS skin-color ratings per self-identified race of the face.Note: A low NIS value indicates that the skin color is perceived as bright, whereas a high NIS value indicates that the skin color is perceived as dark. Error bars represent 95% confidence intervals.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_02.jpg",
+    "split": "build"
+  },
+  "sociology_demo_03": {
+    "caption": "Career Stage of Interview Participants (n = 36).Note: Four of forty participants did not provide career stage information and are excluded from this figure.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_03.png",
+    "split": "build"
+  },
+  "sociology_demo_04": {
+    "caption": "Block groups by Socioeconomic Position (SEP) index, Puerto Rico, 2000.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_04.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_05": {
+    "caption": "The predicted probabilities of reporting one existing and the incidence of one cardiometabolic condition according to living arrangement across each neighborhood socioeconomic position.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_05.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_06": {
+    "caption": "The conceptual framework for exploring relocation preference and settlement in the Poverty Alleviation Relocation Program (PARP) in China.Solid arrows show the direct impacts of covariates on relocation and settlement, respectively, while dashed arrows suggest a feedback mechanism that affects relocation and its subsequent settlement.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_06.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_07": {
+    "caption": "Distribution of the contiguous destitute areas (CDAs), including the eight sampled provinces and 16 sampled counties.The data for this figure comes from Natural Earth. This figure is for illustrative purposes only.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_07.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_08": {
+    "caption": "Sender->receiver recruitment matrices of the demographic traits of study participants who invited peers to participate (the coupon distributors) and the 125 peers who enrolled into the study (coupon recipients).These matrices show the demographic traits of the existing study member (\u201ccoupon distributor\u201d) and the newly recruited study member (\u201ccoupon recipient\u201d) who chose to enroll in the trial (for each of the 125 peers). Coupon distributors who recruited multiple peers are reported multiple times in these matrices. The diagonals of the matrices represent coupon distributors who successfully recruited a peer who shares the same demographic trait. The ethnicity/race table shows that recruitment was most successful among members who identified as the same ethnicity-race. Most cross-generational recruitments in the age matrix were within families. Participants aged 20\u201329 years tended to distribute coupons within their own age group, to one age group older, and to 50\u201359 year olds. Participants aged 30\u201339, 40\u201349, and 60\u201369 years had a lot of diversity in coupon distribution.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_08.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_09": {
+    "caption": "Ethnic/racial proportion of target population (Durham County, NC) compared to ethnic/racial proportion of contacts per ethnicity/race of respondent.Durham County, NC, is a racially diverse area where more than half of residents are non-White. Respondents are split by self-reported ethnicity/race on the x-axis, with the ethnic/racial proportions of their contacts (as reported by the respondent) displayed on the y-axis. Asian, Black or African-American, Hispanic/Latinx, and White respondents had a significantly higher proportion of same-race (in-group) contacts than would be expected under the assumption of no assortativity based on the ethnic and racial proportions of the background population.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_09.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_10": {
+    "caption": "Distribution of the number of incoming migrants by province.Note: The map was created by the authors using ArcGIS 10.8, based on the standard national map (Review Number: GS(2020)4630) provided by the Ministry of Natural Resources of the People\u2019s Republic of China (http://bzdt.ch.mnr.gov.cn/).",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_10.jpg",
+    "split": "build"
+  },
+  "sociology_demo_11": {
+    "caption": "Distribution of the number of outgoing migrants by province.Note: The map was created by the authors using ArcGIS 10.8, based on the standard national map (Review Number: GS(2020)4630) provided by the Ministry of Natural Resources of the People\u2019s Republic of China (http://bzdt.ch.mnr.gov.cn/).",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_11.jpg",
+    "split": "build"
+  },
+  "sociology_demo_12": {
+    "caption": "(A) Connections between majority buyer (blue) and seller cities (red) in the 2020 platform labour market (5% sample): hotspots of demand are North America, West Europe, and Australia; platform workers in Eastern Europe, South Asia and the Philippines conduct most remote jobs. (B) Distribution of 2020 online labour (OLM) project count per capita (y-axis) in countries (dots), grouped by global macro regions (x-axis): globally, platform activity varies by several orders of magnitude; Europe and North America show the highest levels of participation, and the highest average wages (dot colour); most countries in the Global South participate only marginally in the remote labour market with low wages and less than 10 projects per one million population, with the exception of the Philippines, Bangladesh, Pakistan, and India. (C) Online labour distribution within countries in OECD+ and Global South countries: participation varies vastly within countries with most capital regions (red) hosting the largest platform worker communities per country; the imbalance is particularly pronounced in the Global South where the capital region hosts, on average, 15-times as many projects per capita than other regions in the country.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_12.jpg",
+    "split": "build"
+  },
+  "sociology_demo_13": {
+    "caption": "(A) Regressions between online labour project count (models 1\u20143), avg. hourly wage (models 4\u20146) and regional covariates (2013\u20142020 data, in total 1.76 million projects): population, education, internet connectivity, and the IT specialisation of the economy are positively associated with project count and hourly wages; globally, countries with English language and low price levels are more active in the remote labour market. (B) Spread of online labour (OLM) project count (left panel) and avg. hourly wage (right panel) per country vs. residuals of the regression models (1) and (4): the parsimonious models explain large shares of the global variation; for example, the countries at both ends of the project and wage spectrum (highlighted in red) show substantially reduced residuals after controlling for regional covariates. Overall, the regression models explain between 42% and 79% of the variation between countries or regions.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_13.jpg",
+    "split": "build"
+  },
+  "sociology_demo_14": {
+    "caption": "Map of the study areas with emphasis on Asia.The colour represents the different villages within country cohorts, in total 70 distributed across 13 countries (Mexico, Morocco, Ethiopia, Tanzania, Malawi, Nigeria, Zimbabwe, Afghanistan, Pakistan, Uzbekistan, Bangladesh, Nepal, and India). Village distribution by region is provided in Table 3.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_14.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_15": {
+    "caption": "Schematic representation of the analysis.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_15.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_16": {
+    "caption": "Bias reduction due to the three-way matching.This figure shows standardized percent reduction in bias afforded by three-way matching. The key conditioning variables include sex, race, marital status, education level, cohort, and age 5-year categories. The remaining bias in standardized percent bias is less than 0.5-percent for the \u2018bilingual vs. monolingual\u2019 pair and 1-percent for the \u2018late learner vs. monolingual\u2019 pair across years. At the same time, the yearly three-way matching eliminated the bias completely in every time period.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_16.jpg",
+    "split": "tune"
+  },
+  "sociology_demo_17": {
+    "caption": "Bilingual and late learner coefficient estimates with 95% confidence intervals.This figure illustrates the coefficient estimates for the bilingual and late learner associations with the logarithm of wage and salary income, represented in percentage points, at each percentile. The coefficients are obtained from unconditional quantile regressions using a recentered influence function (RIF) transformation [72] of the logarithm of income as a function of individual characteristics, skills, industry, and location.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_17.jpg",
+    "split": "tune"
+  },
+  "sociology_demo_18": {
+    "caption": "Two illustrations of the difference between maximizing the density and the coverage.The upper two networks are the input networks. The lower part contains the solution of extracting multiple subgraphs. In the solution part, grey nodes represent the included nodes and white nodes represent the omitted nodes. The dashed lines represent the unobserved ties, while the bold solid lines represent the extracted ties.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_18.jpg",
+    "split": "build"
+  },
+  "sociology_demo_19": {
+    "caption": "Stony scree for determinants (a\u2013financial-budgetary, b\u2013economic, c\u2013political). Source: own results.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_19.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_20": {
+    "caption": "Results of the logit model for assessing the economic, financial, budgetary and political-institutional development as a result of the pandemic.Source: own results.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_20.jpg",
+    "split": "heldout"
+  },
+  "sociology_demo_21": {
+    "caption": "Research design.Representation of the mixed-method design, differentiating between the semi-standardised interviews with the sample of (former) migrant detainees and the in-depth interviews with the expert group. The figure portrays the respective research questions, instruments and methods of analysis. This figure is covered by the Creative Commons Attribution 4.0 International License. Reproduced with permission of Julia Manek; copyright \u00a9 Julia Manek, all rights reserved.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_21.png",
+    "split": "heldout"
+  },
+  "sociology_demo_22": {
+    "caption": "Median and IQR of the TES subscales.The figure displays boxplots of the eight subscales. Statistical extreme values are marked with asterisks. This figure is covered by the Creative Commons Attribution 4.0 International License. Reproduced with permission of Julia Manek; copyright \u00a9 Julia Manek, all rights reserved.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_22.png",
+    "split": "heldout"
+  },
+  "sociology_demo_23": {
+    "caption": "The benchmark industry network.Source: Authors\u2019 elaboration using Orbis global database. Note: In the network representation, nodes symbolise individual industries, and edges denote the proximity or relatedness between pairs of industries in countries hosting the largest number of Ukrainian refugees. Square nodes (104) represent industries where the presence of women managers exceeds the average of the host countries (26.6%), whereas triangular nodes (184) denote industries below that threshold (lower representation of women managers). For graphical clarity, the network displays only 1,364 strongest connections (edges) for 288 industries (nodes), while ensuring to have a connected network (minimum spanning tree using Kruskal\u2019s algorithm) and sparse visualisation without leaving aside any essential industry connections (industries with proximities higher than 0.5).",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_23.jpg",
+    "split": "build"
+  },
+  "sociology_demo_24": {
+    "caption": "Comparative industry specialisation of Ukraine and Poland in the benchmark industry network.A. Industry landscape for Ukraine. B. Industry landscape for Poland. Source: Authors\u2019 elaboration. Source: Authors\u2019 elaboration. Note: In the network diagrams (Figs 2A and 2B), nodes represent industries and edges show the connections between industries in countries hosting the largest numbers of Ukrainian refugees. The node size shows the share of women managers in Ukraine and Poland's industries. The square nodes indicate industries with more women managers than the host countries' average, whereas the triangular nodes indicate fewer women managers. Empty nodes are industries absent in Ukraine and Poland. Solid nodes denote specialised industries in the country, whereas outlined nodes are less specialised. The node labels identify the economic sector.",
+    "local_path": "inputs/corpus-figures/sociology_demo/sociology_demo_24.jpg",
+    "split": "build"
+  }
+}

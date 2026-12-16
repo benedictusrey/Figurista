@@ -8,6 +8,7 @@ import io
 import json
 import random
 import ssl
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -54,17 +55,34 @@ def _ssl_context() -> ssl.SSLContext:
     return ssl.create_default_context()
 
 
-def _http_get(url: str, timeout: int = 20) -> tuple[int, str, bytes]:
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "text/html,application/pdf,application/json,application/xml,image/*,*/*",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
-        ctype = resp.headers.get("Content-Type", "")
-        return int(resp.status), ctype, resp.read()
+def _http_get(url: str, timeout: int = 20, retries: int = 3) -> tuple[int, str, bytes]:
+    last_exc: Exception | None = None
+    for attempt in range(retries):
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "text/html,application/pdf,application/json,application/xml,image/*,*/*",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
+                ctype = resp.headers.get("Content-Type", "")
+                return int(resp.status), ctype, resp.read()
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code in (429, 500, 502, 503, 504) and attempt < retries - 1:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+        except Exception as exc:
+            last_exc = exc
+            if attempt < retries - 1:
+                time.sleep(1.0 * (attempt + 1))
+                continue
+            raise
+    assert last_exc is not None
+    raise last_exc
 
 
 def fetch_journals() -> None:
@@ -150,9 +168,351 @@ def fetch_journals() -> None:
     print(f"Journal manifest written: {manifest} ({len(rows)} entries)")
 
 
+CORPUS_FIELDS = [
+    ("mol_cell_bio", "molecular biology cell gene expression protein", ["1545-7885", "2041-1723", "1932-6203", "2050-084X"]),
+    ("clinical_epi", "randomized trial cohort epidemiology clinical patient", ["1549-1277", "1932-6203", "2041-1723"]),
+    ("ecology_climate", "ecology biodiversity climate change species", ["1932-6203", "1545-7885", "2041-1723", "2050-084X"]),
+    ("physics_chem_mat", "nanoparticle spectroscopy catalysis crystal materials", ["2041-1723", "1932-6203"]),
+    ("neuro_imaging", "neuroscience brain fMRI neuron cortex", ["2050-084X", "1545-7885", "2041-1723", "1932-6203"]),
+    ("ml_engineering", "machine learning neural network classification deep", ["1553-7358", "1932-6203", "2041-1723"]),
+    ("political_science", "political election voting government democracy", ["2662-9992", "1932-6203", "2397-3374"]),
+    ("economics", "economic income labor household market", ["2662-9992", "1932-6203", "2397-3374"]),
+    ("psychology", "psychology cognitive mental health anxiety", ["2397-3374", "2662-9992", "1932-6203"]),
+    ("sociology_demo", "sociology demographic migration social survey", ["2662-9992", "1932-6203", "2397-3374"]),
+]
+
+
+def _openalex_search(query: str, issns: list[str], page_size: int = 120) -> list[dict]:
+    issn_filter = "|".join(issns)
+    out: list[dict] = []
+    for page in (1, 2):
+        params = urllib.parse.urlencode(
+            {
+                "filter": (
+                    f"open_access.is_oa:true,primary_location.license:cc-by,"
+                    f"publication_year:2022-2026,has_pmcid:true,primary_location.source.issn:{issn_filter}"
+                ),
+                "search": query,
+                "per-page": str(min(page_size, 100)),
+                "page": str(page),
+            }
+        )
+        url = f"https://api.openalex.org/works?{params}"
+        _, _, data = _http_get(url, timeout=25)
+        payload = json.loads(data.decode("utf-8"))
+        for w in payload.get("results", []):
+            ids = w.get("ids") or {}
+            pmcid_url = ids.get("pmcid") or ""
+            doi_url = ids.get("doi") or ""
+            if not pmcid_url or not doi_url:
+                continue
+            pmcid = pmcid_url.rstrip("/").split("/")[-1]
+            if not pmcid.upper().startswith("PMC"):
+                pmcid = f"PMC{pmcid}"
+            doi = doi_url.replace("https://doi.org/", "").replace("http://doi.org/", "")
+            journal = ((w.get("primary_location") or {}).get("source") or {}).get("display_name") or ""
+            authors = ", ".join(
+                (a.get("author") or {}).get("display_name", "")
+                for a in (w.get("authorships") or [])[:3]
+            )
+            out.append(
+                {
+                    "pmcid": pmcid,
+                    "doi": doi,
+                    "journal": journal,
+                    "year": int(w.get("publication_year") or 0),
+                    "title": (w.get("title") or "").strip(),
+                    "authors": authors,
+                }
+            )
+        if len(payload.get("results", [])) < 100:
+            break
+    return out
+
+
+def _candidate_image_urls(doi: str, journal: str, href: str, pmcid: str = "") -> list[str]:
+    href = href.strip()
+    if not href:
+        return []
+    if href.startswith("http://") or href.startswith("https://"):
+        return [href]
+    jlow = journal.lower()
+    if "plos" in jlow:
+        stem = href[:-4] if href.lower().endswith((".jpg", ".png", ".tif")) else href
+        return [
+            f"https://journals.plos.org/plosone/article/figure/image?size=medium&id=10.1371/{stem.lstrip('/')}",
+            f"https://pmc.ncbi.nlm.nih.gov/articles/instance/{pmcid.upper().replace('PMC','')}/bin/{Path(href).name}",
+        ]
+    if "elife" in jlow:
+        stem = Path(href).stem
+        art_id = doi.split(".")[-1]
+        if art_id.isdigit():
+            return [
+                f"https://iiif.elifesciences.org/lax:{art_id}%2F{stem}-v{v}.tif/full/685,/0/default.jpg"
+                for v in (2, 1, 3)
+            ] + [f"https://iiif.elifesciences.org/lax:{art_id}%2F{stem}.tif/full/685,/0/default.jpg"]
+    if any(k in jlow for k in ("nature", "humanities", "scientific reports")):
+        enc_doi = urllib.parse.quote(doi, safe="")
+        stem = Path(href).stem
+        return [
+            f"https://media.springernature.com/lw685/springer-static/image/art%3A{enc_doi}/MediaObjects/{stem}.png",
+            f"https://media.springernature.com/lw685/springer-static/image/art%3A{enc_doi}/MediaObjects/{Path(href).name}",
+        ]
+    return []
+
+
+def _parse_jats_article_node(article_el: ET.Element, rec: dict) -> list[dict]:
+    lic_url = ""
+    lic_text = ""
+    for lic in article_el.iter():
+        if lic.tag.endswith("license"):
+            lic_text = " ".join("".join(lic.itertext()).split())
+            for k, v in lic.attrib.items():
+                if "href" in k:
+                    lic_url = v
+            if not lic_url:
+                for sub in lic.iter():
+                    if sub.tag.endswith("ext-link"):
+                        for k, v in sub.attrib.items():
+                            if "href" in k:
+                                lic_url = v
+            break
+    if not (
+        "creativecommons.org/licenses/by" in lic_url.lower()
+        or "creativecommons.org/publicdomain/zero" in lic_url.lower()
+        or "cc by" in lic_text.lower()
+        or "cc-by" in lic_text.lower()
+        or "cc0" in lic_text.lower()
+    ):
+        return []
+    figs: list[dict] = []
+    for fig in article_el.iter():
+        if not fig.tag.endswith("fig"):
+            continue
+        label = ""
+        cap_parts: list[str] = []
+        href = ""
+        for ch in fig.iter():
+            if ch.tag.endswith("label") and not label:
+                label = "".join(ch.itertext()).strip()
+            elif ch.tag.endswith("caption"):
+                cap_parts.append(" ".join("".join(ch.itertext()).split()))
+            elif ch.tag.endswith("graphic") and not href:
+                for ak, av in ch.attrib.items():
+                    if "href" in ak:
+                        href = av
+                        break
+        img_urls = _candidate_image_urls(rec["doi"], rec["journal"], href, rec["pmcid"])
+        if not img_urls:
+            continue
+        figs.append(
+            {
+                "pmcid": rec["pmcid"],
+                "doi": rec["doi"],
+                "journal": rec["journal"],
+                "year": rec["year"],
+                "title": rec["title"],
+                "authors": rec["authors"],
+                "figure_no": label or f"Fig {len(figs) + 1}",
+                "caption": " ".join(cap_parts)[:1500],
+                "img_urls": img_urls,
+                "licence": "CC0" if "cc0" in lic_text.lower() else "CC BY 4.0",
+                "licence_url": lic_url or "https://creativecommons.org/licenses/by/4.0/",
+            }
+        )
+    return figs[:2]
+
+
+def _fetch_batch_candidates(batch: list[dict]) -> list[list[dict]]:
+    by_num = {}
+    ids = []
+    for r in batch:
+        num = r["pmcid"].upper().replace("PMC", "")
+        if num.isdigit():
+            by_num[num] = r
+            ids.append(num)
+    if not ids:
+        return []
+    xml_url = f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id={','.join(ids)}&retmode=xml"
+    _, _, xml_bytes = _http_get(xml_url, timeout=45, retries=3)
+    root = ET.fromstring(xml_bytes)
+    results: list[list[dict]] = []
+    articles = [el for el in root if el.tag.endswith("article")] or ([root] if root.tag.endswith("article") else [])
+    for art in articles:
+        art_pmc = ""
+        art_doi = ""
+        for aid in art.iter():
+            if aid.tag.endswith("article-id"):
+                id_type = aid.attrib.get("pub-id-type", "")
+                val = (aid.text or "").strip()
+                if id_type in ("pmc", "pmcid"):
+                    art_pmc = val.upper().replace("PMC", "")
+                elif id_type == "doi":
+                    art_doi = val
+        rec = by_num.get(art_pmc)
+        if rec is None and art_doi:
+            rec = next((r for r in batch if r["doi"].lower() == art_doi.lower()), None)
+        if rec is not None:
+            parsed = _parse_jats_article_node(art, rec)
+            if parsed:
+                results.append(parsed)
+    return results
+
+
+def _download_valid_image(cand: dict) -> tuple[dict, bytes, str, int, int] | None:
+    for img_url in cand["img_urls"]:
+        try:
+            _, _, img_bytes = _http_get(img_url, timeout=15, retries=2)
+            with Image.open(io.BytesIO(img_bytes)) as im:
+                im.load()
+                w, h = im.size
+                fmt = (im.format or "PNG").lower()
+            if w < 100 or h < 100:
+                continue
+            ext = ".jpg" if fmt in ("jpeg", "jpg") else ".png"
+            return cand, img_bytes, ext, w, h
+        except Exception:
+            continue
+    return None
+
+
+def fetch_corpus(seed: int = 20261216) -> None:
+    """Fetch 240 real CC BY figures (24 x 10 fields) via OpenAlex + batched NCBI E-utilities + OA CDNs."""
+    import shutil
+    rng = random.Random(seed)
+    cdir = INPUTS / "corpus-figures"
+    if cdir.exists():
+        shutil.rmtree(cdir)
+    cdir.mkdir(parents=True, exist_ok=True)
+    corpus_meta_dir = ROOT / "corpus"
+    corpus_meta_dir.mkdir(parents=True, exist_ok=True)
+
+    used_dois: set[str] = set()
+    rows: list[dict] = []
+
+    for field_name, query, issns in CORPUS_FIELDS:
+        fdir = cdir / field_name
+        fdir.mkdir(parents=True, exist_ok=True)
+        recs = _openalex_search(query, issns, page_size=100)
+        rng.shuffle(recs)
+
+        field_count = 0
+        candidates = [r for r in recs if r["doi"] not in used_dois and 2022 <= r["year"] <= 2026]
+        for start in range(0, min(len(candidates), 120), 15):
+            if field_count >= 24:
+                break
+            batch = [r for r in candidates[start : start + 15] if r["doi"] not in used_dois]
+            if not batch:
+                continue
+            try:
+                article_lists = _fetch_batch_candidates(batch)
+            except Exception:
+                continue
+            flat_cands = [c for lst in article_lists for c in lst]
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                downloaded = list(ex.map(_download_valid_image, flat_cands))
+
+            # Group successful downloads by DOI so max 2/DOI and deterministic order
+            by_doi: dict[str, list[tuple[dict, bytes, str, int, int]]] = {}
+            for item in downloaded:
+                if item is None:
+                    continue
+                by_doi.setdefault(item[0]["doi"], []).append(item)
+
+            for doi, items in by_doi.items():
+                if field_count >= 24:
+                    break
+                if doi in used_dois:
+                    continue
+                used_dois.add(doi)
+                for cand, img_bytes, ext, w, h in items[:2]:
+                    if field_count >= 24:
+                        break
+                    field_count += 1
+                    fig_id = f"{field_name}_{field_count:02d}"
+                    img_path = fdir / f"{fig_id}{ext}"
+                    img_path.write_bytes(img_bytes)
+                    rows.append(
+                        {
+                            **cand,
+                            "img_url": cand["img_urls"][0],
+                            "figure_id": fig_id,
+                            "field": field_name,
+                            "local_path": str(img_path.relative_to(ROOT)).replace("\\", "/"),
+                            "width_px": w,
+                            "height_px": h,
+                        }
+                    )
+        print(f"Field {field_name}: {field_count}/24 figures fetched", flush=True)
+        if field_count < 24:
+            raise RuntimeError(f"Only fetched {field_count}/24 figures for {field_name}")
+
+    # Group by DOI and assign exact splits: 144 build, 48 tune, 48 heldout
+    doi_groups: dict[str, list[dict]] = {}
+    for r in rows:
+        doi_groups.setdefault(r["doi"], []).append(r)
+
+    group_list = list(doi_groups.values())
+    rng.shuffle(group_list)
+
+    split_targets = {"heldout": 48, "tune": 48, "build": 144}
+    split_counts = {"heldout": 0, "tune": 0, "build": 0}
+    # Fill 2-figure groups first into heldout/tune cleanly, then 1-figure groups for exact totals
+    two_groups = [g for g in group_list if len(g) == 2]
+    one_groups = [g for g in group_list if len(g) == 1]
+    for grp in two_groups + one_groups:
+        sz = len(grp)
+        assigned = None
+        for sp in ("heldout", "tune", "build"):
+            if split_counts[sp] + sz <= split_targets[sp]:
+                assigned = sp
+                break
+        if assigned is None:
+            raise RuntimeError(f"Split packing overflow: counts={split_counts}, sz={sz}")
+        split_counts[assigned] += sz
+        for item in grp:
+            item["split"] = assigned
+
+    assert split_counts == split_targets, split_counts
+
+    sources_path = corpus_meta_dir / "sources.csv"
+    with sources_path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(
+            fh,
+            fieldnames=["figure_id", "doi", "figure_no", "journal", "year", "field", "licence", "licence_url", "split"],
+        )
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r[k] for k in w.fieldnames})
+
+    attrib_path = cdir / "ATTRIBUTION.csv"
+    with attrib_path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(
+            fh,
+            fieldnames=[
+                "figure_id", "field", "split", "local_path", "pmcid", "doi", "journal", "year",
+                "figure_no", "title", "authors", "licence", "licence_url", "img_url", "width_px", "height_px",
+            ],
+        )
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r[k] for k in w.fieldnames})
+
+    # Save raw captions sidecar (gitignored if large or tracked cleanly in corpus/captions.json)
+    captions_path = corpus_meta_dir / "captions.json"
+    captions_path.write_text(
+        json.dumps({r["figure_id"]: {"caption": r["caption"], "local_path": r["local_path"], "split": r["split"]} for r in rows}, indent=2),
+        encoding="utf-8",
+    )
+    print(f"Corpus ready: {len(rows)} figures saved, splits={split_counts}")
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--journals", action="store_true")
+    p.add_argument("--corpus", action="store_true")
     args = p.parse_args()
     if args.journals:
         fetch_journals()
+    if args.corpus:
+        fetch_corpus()
