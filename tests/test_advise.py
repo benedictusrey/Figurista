@@ -95,3 +95,42 @@ def test_advise_handles_bom_multiline_csv_secondary_cat_and_yaml_quotes(tmp_path
     assert "k = 6 > 5" in joined
     parsed_yaml = yaml.safe_load(adv.brief_yaml)
     assert parsed_yaml["claim"] == 'Adelie "control" > \'baseline\' by +10%'
+
+
+def test_advise_handles_ragged_csv_binaries_nathumbehav_science_matrices_and_labels(tmp_path):
+    import pytest
+    from figurista.advise import advise_dataset
+    from figurista.profiles import load_profile
+    from figurista.style import figure
+
+    npy = tmp_path / "img.npy"
+    npy.write_bytes(b"\x93NUMPYdummy")
+    with pytest.raises(ValueError, match="Unsupported binary"):
+        advise_dataset(npy, journal="nature")
+
+    ragged = tmp_path / "ragged.csv"
+    ragged.write_text("group,val\nAlpha Group (very long label),10,extra\nBeta Group,20\nGamma Group,30\n", encoding="utf-8")
+    adv_rag = advise_dataset(ragged, journal="nathumbehav")
+    assert adv_rag.width_slot in load_profile("nathumbehav").widths_mm
+    with figure(load_profile("nathumbehav"), adv_rag.width_slot, adv_rag.height_mm):
+        pass
+    h_join = " | ".join(adv_rag.hazards).lower()
+    assert "malformed csv" in h_join
+    assert "long category" in h_join
+    assert "dot" in adv_rag.primary_form.lower() or "lollipop" in adv_rag.primary_form.lower()
+
+    # Science forbids embedded interior title -> must NOT recommend editorial_header
+    adv_sci = advise_dataset(SHOWCASE / "08-event-study" / "data" / "event_study_simulated.csv", journal="science")
+    assert "editorial_header" not in adv_sci.primitives
+
+    # Cross-sectional unique country IDs should not pollute cat_cols with k=142
+    adv_gap = advise_dataset(SHOWCASE / "07-coefficients" / "data" / "gapminder_indicators.csv", journal="apsr")
+    assert "k = 142" not in " | ".join(adv_gap.hazards)
+
+    # Wide expression matrix should route to heatmap/matrix
+    adv_hm = advise_dataset(SHOWCASE / "04-rnaseq" / "data" / "nci60_top_heatmap.csv", journal="pnas")
+    assert "heatmap" in adv_hm.primary_form.lower()
+
+    # 1-row summary table should NOT route to raincloud
+    adv_pr = advise_dataset(SHOWCASE / "11-prisma" / "data" / "prisma_counts.csv", journal="plos")
+    assert "raincloud" not in adv_pr.primary_form.lower()

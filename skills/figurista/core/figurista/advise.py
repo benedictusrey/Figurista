@@ -14,6 +14,10 @@ import numpy as np
 
 from figurista.profiles import Profile, load_profile
 
+_BINARY_EXTS = {
+    ".npy", ".npz", ".png", ".jpg", ".jpeg", ".tiff", ".tif",
+    ".pdf", ".svg", ".eps", ".xlsx", ".xls", ".parquet", ".zip",
+}
 _MISSING_TOKENS = {"", "na", "n/a", "nan", "null", "none", "."}
 _PII_RE = re.compile(r"(?:^|_)(?:email|mail|phone|tel|ssn|address|street|name|dob|birth|patient_name|ip)(?:$|_)", re.I)
 _ID_RE = re.compile(r"(?:^|_)(?:id|subject|patient|participant|respondent|country|unit|cell_id)(?:$|_)", re.I)
@@ -47,12 +51,12 @@ class FigureAdvice:
         return asdict(self)
 
 
-def _is_float(s: str) -> bool:
+def _parse_float(s: str) -> float | None:
     try:
         v = float(s)
-        return math.isfinite(v)
+        return v if math.isfinite(v) else None
     except ValueError:
-        return False
+        return None
 
 
 def _skewness(arr: np.ndarray) -> float:
@@ -86,33 +90,48 @@ def _journal_overrides(prof: Profile) -> list[str]:
     return notes
 
 
-def _read_table(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+def _read_table(path: Path, max_rows: int = 50_000) -> tuple[list[str], list[dict[str, str]], int, int]:
     if not path.is_file():
         raise FileNotFoundError(f"Dataset file not found: {path}")
+    if path.suffix.lower() in _BINARY_EXTS:
+        raise ValueError(f"Unsupported binary file '{path.name}'; advise requires a CSV/TSV/TXT table.")
     delim = "\t" if path.suffix.lower() in {".tsv", ".txt"} else ","
     raw_text = path.read_text(encoding="utf-8-sig", errors="replace")
-    # Skip GISTEMP-style banner lines where line 0 has fewer delimiters than line 1
-    head_lines = raw_text.splitlines()
-    if len(head_lines) >= 2 and head_lines[0].count(delim) == 0 and head_lines[1].count(delim) >= 1:
-        raw_text = raw_text.split("\n", 1)[1] if "\n" in raw_text else ""
+    # Skip GISTEMP-style unquoted banner lines where line 0 has zero delimiters and line 1 has delimiters
+    head_lines = raw_text.splitlines(keepends=True)
+    if len(head_lines) >= 2 and head_lines[0].count(delim) == 0 and '"' not in head_lines[0] and head_lines[1].count(delim) >= 1:
+        raw_text = "".join(head_lines[1:])
     reader = csv.DictReader(io.StringIO(raw_text, newline=""), delimiter=delim)
     cols = [c.strip() for c in (reader.fieldnames or []) if c is not None]
     rows: list[dict[str, str]] = []
+    total_rows = 0
+    ragged_rows = 0
     for row in reader:
-        rows.append({(k.strip() if k else ""): (v.strip() if v is not None else "") for k, v in row.items()})
-    return cols, rows
+        total_rows += 1
+        if None in row:
+            ragged_rows += 1
+        if len(rows) < max_rows:
+            rows.append(
+                {
+                    k.strip(): (v.strip() if isinstance(v, str) else "")
+                    for k, v in row.items()
+                    if k is not None
+                }
+            )
+    return cols, rows, total_rows, ragged_rows
 
 
 def advise_dataset(path: Path, journal: str = "neutral", claim: str = "") -> FigureAdvice:
     """Inspect a tabular dataset read-only and return a concrete Figurista blueprint."""
     path = Path(path)
     prof = load_profile(journal)
-    cols, rows = _read_table(path)
-    n_rows = len(rows)
+    cols, rows, n_rows, ragged_rows = _read_table(path)
     n_cols = len(cols)
     cols_low = {c.lower(): c for c in cols}
 
     hazards: list[str] = []
+    if ragged_rows > 0:
+        hazards.append(f"Malformed CSV rows ({ragged_rows} row(s) had extra delimiter columns) -> verify column alignment")
     pii_cols = [c for c in cols if _PII_RE.search(c)]
     if pii_cols:
         hazards.append(f"PII-risk columns present (strip before plotting): {pii_cols}")
@@ -131,12 +150,15 @@ def advise_dataset(path: Path, journal: str = "neutral", claim: str = "") -> Fig
             missing_by_col[c] = miss
         if not non_miss or c in pii_cols:
             continue
-        num_frac = sum(1 for v in non_miss if _is_float(v)) / len(non_miss)
-        if num_frac >= 0.9:
-            arr = np.array([float(v) for v in non_miss if _is_float(v)], dtype=float)
-            uniq = len(set(arr.tolist()))
+        parsed = [_parse_float(v) for v in non_miss]
+        nums = [v for v in parsed if v is not None]
+        if len(nums) / len(non_miss) >= 0.9:
+            arr = np.array(nums, dtype=float)
+            uniq = len(set(nums))
             if _ID_RE.search(c) and uniq >= 2 and uniq < len(arr):
                 hazards.append(f"Repeated observations detected in '{c}' ({len(arr)} rows across {uniq} units)")
+            elif _ID_RE.search(c) and len(arr) >= 5 and uniq >= len(arr) * 0.95:
+                continue
             elif uniq <= 6 and not _TIME_RE.search(c) and c.lower() not in {"rel_time", "status", "event"} and np.all((arr == np.floor(arr)) & (arr >= 0) & (arr <= 10)):
                 cat_cols.append(c)
             else:
@@ -150,6 +172,8 @@ def advise_dataset(path: Path, journal: str = "neutral", claim: str = "") -> Fig
                 likert_cols.append(c)
             elif _ID_RE.search(c) and uniq >= 2 and uniq < len(non_miss) * 0.95:
                 hazards.append(f"Repeated unit ID '{c}' ({len(non_miss)} rows across {uniq} unique IDs)")
+            elif _ID_RE.search(c) and len(non_miss) >= 5 and uniq >= len(non_miss) * 0.95:
+                continue
             else:
                 cat_cols.append(c)
 
@@ -180,6 +204,14 @@ def advise_dataset(path: Path, journal: str = "neutral", claim: str = "") -> Fig
             hazards.append(f"Small per-group sample size (min n = {min_group_n} <= 30) in '{min_col}'")
         if card > 5:
             hazards.append(f"High category count (k = {card} > 5) in '{max_card_col}' -> split to small multiples or highlight focal subset (spotlight)")
+        long_cats = [
+            str(k)
+            for cc in cat_cols
+            for k in {r.get(cc, "") for r in rows if r.get(cc, "").lower() not in _MISSING_TOKENS}
+            if len(str(k)) > 20 or ("(" in str(k) and ")" in str(k) and len(str(k)) > 16)
+        ]
+        if long_cats:
+            hazards.append("Long category labels (>20 chars) -> apply wrap_axis_labels() / set_wrapped_yticks() to preserve plot width")
 
     # Route using From Data to Viz + Wilke + Datawrapper + Rougier matrix
     looks_default = "monochrome" if prof.grayscale_required else ("editorial" if prof.name == "neutral" else "journal")
@@ -241,6 +273,24 @@ def advise_dataset(path: Path, journal: str = "neutral", claim: str = "") -> Fig
         width_slot, height_mm = "double", 86.0 if companion else 74.0
         prims = ["regime_band", "ref_line", "direct_labels", "place_callouts", "range_frame", "align_panel_labels"]
         banned = ["spaghetti >5 colored lines", "detached legend box", "ref_line overhanging labels"]
+    elif len(numeric_cols) >= 8 and len(cat_cols) <= 2:
+        primary_form = "Cohort-grouped Z-score heatmap / clustered matrix"
+        companion = None
+        playbook = "recipes/scientific-omics-imaging.md"
+        look = looks_default
+        mode = "journal"
+        width_slot, height_mm = "double", 88.0
+        prims = ["attach_colorbar", "align_panel_labels", "typo"]
+        banned = ["detached colorbar", "unaligned heatmap/scatter baselines", "rainbow cmap"]
+    elif len(cat_cols) >= 1 and len(numeric_cols) >= 1 and min_group_n <= 2:
+        primary_form = "Sorted horizontal Cleveland dot / lollipop ranking"
+        companion = None
+        playbook = "recipes/social-inference-surveys.md"
+        look = looks_default
+        mode = mode_default
+        width_slot, height_mm = "single", 68.0
+        prims = ["set_wrapped_yticks", "halo_text", "ref_line", "range_frame"]
+        banned = ["raincloud/KDE on n <= 2 summary rows", "pie/donut chart", "alphabetical bar chart"]
     elif len(cat_cols) >= 1 and len(numeric_cols) >= 1:
         if card > 8:
             primary_form = "Sorted horizontal dot/Cleveland or ridgeline distribution"
@@ -273,6 +323,11 @@ def advise_dataset(path: Path, journal: str = "neutral", claim: str = "") -> Fig
         width_slot, height_mm = "single", 68.0
         prims = ["halo_text", "range_frame"]
         banned = ["pie/donut chart", "alphabetical bar chart", "opaque white label boxes"]
+
+    if prof.widths_mm and width_slot not in prof.widths_mm:
+        width_slot = next(iter(prof.widths_mm))
+    if any("title inside" in f.lower() for f in prof.forbids):
+        prims = [p for p in prims if p != "editorial_header"]
 
     claim_txt = claim.strip() or f"<State concrete direction/magnitude supported by {path.name}>"
     brief_lines = [
