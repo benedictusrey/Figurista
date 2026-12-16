@@ -77,3 +77,21 @@ def test_cli_advise_json_and_unverified_journal(tmp_path):
         check=False,
     )
     assert bad.returncode == 2 and "no verified profile" in bad.stderr
+
+
+def test_advise_handles_bom_multiline_csv_secondary_cat_and_yaml_quotes(tmp_path):
+    import yaml
+    from figurista.advise import advise_dataset
+
+    csv_p = tmp_path / "bom_multi.csv"
+    lines = ["\ufeffregion,cohort,val"]
+    for i in range(6):
+        lines.append(f'"North\nBelt",C{i},{10 + i}')
+    csv_p.write_text("\n".join(lines), encoding="utf-8")
+
+    adv = advise_dataset(csv_p, journal="nature", claim='Adelie "control" > \'baseline\' by +10%')
+    assert adv.n_rows == 6
+    joined = " | ".join(adv.hazards).lower()
+    assert "k = 6 > 5" in joined
+    parsed_yaml = yaml.safe_load(adv.brief_yaml)
+    assert parsed_yaml["claim"] == 'Adelie "control" > \'baseline\' by +10%'

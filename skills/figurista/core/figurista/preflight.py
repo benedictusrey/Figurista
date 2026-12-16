@@ -357,10 +357,8 @@ def _inspect_svg_raw(path: Path) -> dict:
     text_runs: list[tuple[str, float, bool]] = []
     line_widths: list[float] = []
     font_families: list[str] = []
-    text_count = 0
 
     def walk(elem, cum_scale: float, local_scale: float, inherited: dict[str, str | None]):
-        nonlocal text_count
         tag = lxml.etree.QName(elem).localname
         if tag == "defs":
             return
@@ -398,15 +396,13 @@ def _inspect_svg_raw(path: Path) -> dict:
                 op_zero = float(stroke_op) <= 0.0
             except ValueError:
                 pass
-        sw = style.get("stroke-width") or elem.get("stroke-width")
-        if tag != "g" and sw and stroke and stroke.lower() != "none" and not op_zero:
-            lw = _parse_len_pt(sw, s_here, has_viewbox=has_viewbox, local_scale=l_here)
+        eff_sw = style.get("stroke-width") or elem.get("stroke-width") or inherited.get("stroke-width")
+        if tag != "g" and eff_sw and stroke and stroke.lower() != "none" and not op_zero:
+            lw = _parse_len_pt(eff_sw, s_here, has_viewbox=has_viewbox, local_scale=l_here)
             if lw is not None and lw >= 0:
                 line_widths.append(lw)
 
         if tag in {"text", "tspan"}:
-            if tag == "text":
-                text_count += 1
             txt_here = "".join(elem.itertext()).strip() if tag == "tspan" or not len(elem) else (elem.text or "").strip()
             if eff_ffam and txt_here:
                 first_fam = eff_ffam.split(",")[0].strip().strip("'\"")
@@ -423,18 +419,19 @@ def _inspect_svg_raw(path: Path) -> dict:
             "font-weight": eff_fweight,
             "stroke": stroke,
             "stroke-opacity": stroke_op,
+            "stroke-width": eff_sw,
         }
         for child in elem:
             walk(child, s_here, l_here, next_inherited)
 
-    walk(root, root_scale, 1.0, {"font-size": None, "font-family": None, "font-weight": None, "stroke": None, "stroke-opacity": None})
+    walk(root, root_scale, 1.0, {"font-size": None, "font-family": None, "font-weight": None, "stroke": None, "stroke-opacity": None, "stroke-width": None})
     return {
         "kind": "vector",
         "width_mm": width_mm,
         "height_mm": height_mm,
         "has_type3": False,
         "font_families": font_families,
-        "editable_text": text_count > 0,
+        "editable_text": bool(text_runs),
         "text_runs": text_runs,
         "min_line_pt": min(line_widths) if line_widths else None,
         "dpi": None,
@@ -614,7 +611,7 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
                 # Orphan tick marks on hidden-label left axis (skip shared colorbars & plain spine)
                 lbl_vis = [tk.label1.get_visible() and bool(tk.label1.get_text().strip()) for tk in ax.yaxis.get_major_ticks()]
                 mark_vis = [tk.tick1line.get_visible() and float(tk.tick1line.get_markersize() or 0.0) > 0.0 for tk in ax.yaxis.get_major_ticks()]
-                if any(mark_vis) and not any(lbl_vis) and ax.spines["left"].get_visible():
+                if any(mark_vis) and not any(lbl_vis) and "left" in ax.spines and ax.spines["left"].get_visible():
                     alignment_notes.append("orphan y-tick marks on unlabeled axis")
             if not (ax.lines or ax.collections or ax.patches or ax.images or ax.texts):
                 dead_axes.append(ax.get_title() or "unnamed panel")

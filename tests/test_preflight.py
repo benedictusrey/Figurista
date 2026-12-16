@@ -360,3 +360,25 @@ def test_pdf_cropbox_svg_defs_tspan_tiff_cm_and_match_ga(tmp_path):
     Image.new("RGB", (1328, 531), (255, 255, 255)).save(els_ga, format="JPEG", dpi=(500, 500))
     matches = match(els_ga)
     assert matches["elsevier"].passed is True
+
+
+def test_svg_inherited_stroke_width_empty_text_and_polar_axes(tmp_path):
+    nat = load_profile("nature")
+    svg = tmp_path / "inherited_empty.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="89mm" height="50mm" viewBox="0 0 252.28 141.73">'
+        '<g style="stroke-width:0.1pt"><path d="M0 10 L50 10" stroke="#000"/></g>'
+        "<text></text>"
+        "</svg>",
+        encoding="utf-8",
+    )
+    rep = {f.id: f for f in check(svg, nat, "single").findings}
+    assert rep["line.min"].level == "fail"
+    assert rep["text.editable"].level == "fail"
+
+    with figure(nat, "single", 60) as fig:
+        ax = fig.add_subplot(projection="polar")
+        ax.plot([0, 1], [0.2, 0.8])
+        ax.set_yticklabels([])
+        fmap = {f.id: f for f in check_figure(fig, nat)}
+        assert "layout.collision" in fmap

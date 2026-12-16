@@ -161,6 +161,7 @@ def test_short_editorial_header_range_frame_inline_unit_zero_and_ref_line():
         inline_top_unit(ax, "pp")
         lbl_texts = [t.get_text() for t in ax.get_yticklabels()]
         assert "−0" not in lbl_texts and "−0.0" not in lbl_texts
+        assert lbl_texts[0].endswith(" pp") and not lbl_texts[-1].endswith(" pp")
         ax.set_xticks([-5, 0, 5, 7])
         range_frame(ax, (-5.0, 5.0), (-0.2, 0.8), clip_ticks=True)
         assert max(ax.get_xticks()) <= 5.0
@@ -187,19 +188,24 @@ def test_halo_text_place_callouts_align_panels_and_aligned_table():
         x = rng.uniform(1, 8, size=25)
         y = rng.uniform(1, 8, size=25)
         ax1.scatter(x, y, color=inks[0].fill, s=16)
+        ax1.fill_between([1.0, 2.0], [1.0, 1.0], [1.5, 1.5], color=inks[0].fill, alpha=0.1)
+        ax1.axvline(4.0, color="#94a3b8", lw=0.6)
         placed = place_callouts(
             ax1,
             [
-                (float(x[0]), float(y[0]), "Hit Alpha", inks[0].stroke, "o"),
-                (float(x[1]), float(y[1]), "Hit Beta", inks[1].stroke, "s"),
+                (float(x[0]), float(y[0]), "Hit Alpha", inks[0].stroke),
+                (float(x[1]), float(y[1]), "Hit Beta", inks[1].stroke),
             ],
         )
         assert len(placed) == 2
 
-        t = halo_text(ax2, 0.5, 0.5, "Annotated focus", bg="#faf7f2")
+        t = halo_text(ax2, 0.35, 18.0, "Annotated focus", bg="#faf7f2")
         assert len(t.get_path_effects()) >= 1
-        ax2.plot([0, 1], [0.2, 0.8], color=inks[2].stroke)
-        direct_labels(ax2, 1.0, [(0.8, "Series Long Label", inks[2].stroke)], auto_xlim=True, markers=["^"])
+        ax2.plot([0, 1], [1.0, 100.0], color=inks[2].stroke)
+        ax2.set_yscale("log")
+        ax2.set_xticks([0.0, 0.5, 1.0])
+        placed_dl = direct_labels(ax2, 1.0, [(10.0, "Log A", inks[2].stroke), (12.0, "Log B", inks[1].stroke)], min_sep=0.35, auto_xlim=True, markers=["^", "o"])
+        assert abs(np.log10(placed_dl[1][0]) - np.log10(placed_dl[0][0])) >= 0.34
         assert ax2.get_xlim()[1] > 1.05
 
         align_panel_labels(fig, [ax1, ax2], prof)
@@ -210,6 +216,10 @@ def test_halo_text_place_callouts_align_panels_and_aligned_table():
             col_x=[0.02, 0.58, 0.98],
             col_ha=["left", "right", "right"],
         )
+        panel_lbls = [tx.get_text() for tx in fig.texts if getattr(tx, "_figurista_panel_label", False)]
+        assert panel_lbls == ["A", "B"]
+        tbl_texts = [tx.get_text() for tx in ax_tbl.texts]
+        assert {"Arm", "Control", "+6.28", "(4.9, 7.7)"} <= set(tbl_texts)
         fmap = {f.id: f for f in check_figure(fig, prof)}
         assert fmap["layout.collision"].level == "ok", fmap["layout.collision"]
         assert fmap["layout.alignment"].level == "ok", fmap["layout.alignment"]

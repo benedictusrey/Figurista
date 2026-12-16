@@ -32,4 +32,5 @@ def test_tiff_survives_a_crashing_compressor(tmp_path, monkeypatch, sample_png):
 
 def test_raster_has_no_transparency(tmp_path, sample_png):
     r = write_tiff(sample_png, tmp_path / "f.tiff", 300)
+    assert r.compression == "lzw"
     assert Image.open(r.path).mode == "RGB"

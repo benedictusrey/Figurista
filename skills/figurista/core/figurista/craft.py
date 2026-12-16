@@ -8,6 +8,7 @@ from typing import Callable
 
 import numpy as np
 from matplotlib import font_manager, patheffects
+from matplotlib.collections import PathCollection
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 from PIL import Image, ImageDraw, ImageFont
@@ -96,7 +97,7 @@ def inline_top_unit(ax, unit: str, fmt: str = "{:g}") -> None:
         return
     ax.set_yticks(ticks)
     labels = [fmt.format(0.0 if abs(t) < 1e-12 else t).replace("-", "\u2212") for t in ticks]
-    top_idx = int(np.argmax(ticks))
+    top_idx = int(np.argmin(ticks) if ax.yaxis_inverted() else np.argmax(ticks))
     labels[top_idx] = f"{labels[top_idx]} {unit}"
     ax.set_yticklabels(labels)
 
@@ -266,7 +267,7 @@ def direct_labels(
     yspan = max(y_hi - y_lo, 1e-6)
 
     if min_sep is not None:
-        sep = float(min_sep) if not is_log else max(yspan * 0.08, 0.05)
+        sep = float(min_sep)
     else:
         fig_h_pt = max(float(ax.figure.get_figheight()) * 72.0 * max(ax.get_position().height, 0.2), 36.0)
         sep = max(yspan * ((fontsize * 1.45) / fig_h_pt), yspan * 0.07)
@@ -386,13 +387,15 @@ def place_callouts(
     # Collect obstacle points (scatter + sampled lines) in display coordinates
     obs_pts: list[np.ndarray] = []
     for col in ax.collections:
-        offs = col.get_offsets() if hasattr(col, "get_offsets") else []
-        if len(offs):
-            obs_pts.append(ax.transData.transform(offs))
+        if isinstance(col, PathCollection) and col.get_visible():
+            offs = col.get_offsets()
+            if len(offs):
+                obs_pts.append(ax.transData.transform(offs))
     for ln in ax.lines:
-        xd, yd = ln.get_xdata(), ln.get_ydata()
-        if len(xd) >= 2:
-            obs_pts.append(ax.transData.transform(np.column_stack([xd, yd])))
+        if ln.get_visible() and ln.get_transform() == ax.transData:
+            xd, yd = ln.get_xdata(), ln.get_ydata()
+            if len(xd) >= 2:
+                obs_pts.append(ax.transData.transform(np.column_stack([xd, yd])))
     all_obs = np.vstack(obs_pts) if obs_pts else np.empty((0, 2))
 
     # Pre-existing text boxes to dodge

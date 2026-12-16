@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import csv
+import io
+import json
 import math
 import re
 from collections import Counter
@@ -88,11 +90,12 @@ def _read_table(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     if not path.is_file():
         raise FileNotFoundError(f"Dataset file not found: {path}")
     delim = "\t" if path.suffix.lower() in {".tsv", ".txt"} else ","
-    raw_lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    raw_text = path.read_text(encoding="utf-8-sig", errors="replace")
     # Skip GISTEMP-style banner lines where line 0 has fewer delimiters than line 1
-    if len(raw_lines) >= 2 and raw_lines[0].count(delim) == 0 and raw_lines[1].count(delim) >= 1:
-        raw_lines = raw_lines[1:]
-    reader = csv.DictReader(raw_lines, delimiter=delim)
+    head_lines = raw_text.splitlines()
+    if len(head_lines) >= 2 and head_lines[0].count(delim) == 0 and head_lines[1].count(delim) >= 1:
+        raw_text = raw_text.split("\n", 1)[1] if "\n" in raw_text else ""
+    reader = csv.DictReader(io.StringIO(raw_text, newline=""), delimiter=delim)
     cols = [c.strip() for c in (reader.fieldnames or []) if c is not None]
     rows: list[dict[str, str]] = []
     for row in reader:
@@ -159,14 +162,24 @@ def advise_dataset(path: Path, journal: str = "neutral", claim: str = "") -> Fig
     min_group_n = n_rows
     card = 0
     if cat_cols:
-        counts = Counter(r.get(cat_cols[0], "") for r in rows if r.get(cat_cols[0], "").lower() not in _MISSING_TOKENS)
-        card = len(counts)
-        if counts:
-            min_group_n = min(counts.values())
-        if min_group_n <= 30:
-            hazards.append(f"Small per-group sample size (min n = {min_group_n} <= 30) in '{cat_cols[0]}'")
+        min_col = cat_cols[0]
+        max_card_col = cat_cols[0]
+        for cc in cat_cols:
+            counts = Counter(r.get(cc, "") for r in rows if r.get(cc, "").lower() not in _MISSING_TOKENS)
+            if not counts:
+                continue
+            c_len = len(counts)
+            c_min = min(counts.values())
+            if c_len > card:
+                card = c_len
+                max_card_col = cc
+            if c_min < min_group_n:
+                min_group_n = c_min
+                min_col = cc
+        if card > 0 and min_group_n <= 30:
+            hazards.append(f"Small per-group sample size (min n = {min_group_n} <= 30) in '{min_col}'")
         if card > 5:
-            hazards.append(f"High category count (k = {card} > 5) -> split to small multiples or highlight focal subset (spotlight)")
+            hazards.append(f"High category count (k = {card} > 5) in '{max_card_col}' -> split to small multiples or highlight focal subset (spotlight)")
 
     # Route using From Data to Viz + Wilke + Datawrapper + Rougier matrix
     looks_default = "monochrome" if prof.grayscale_required else ("editorial" if prof.name == "neutral" else "journal")
@@ -263,14 +276,14 @@ def advise_dataset(path: Path, journal: str = "neutral", claim: str = "") -> Fig
 
     claim_txt = claim.strip() or f"<State concrete direction/magnitude supported by {path.name}>"
     brief_lines = [
-        f"claim: {claim_txt!r}",
-        f"dataset: {path.name!r}",
+        f"claim: {json.dumps(claim_txt)}",
+        f"dataset: {json.dumps(path.name)}",
         f"n_rows: {n_rows}",
-        f"primary_form: {primary_form!r}",
-        f"journal: {prof.name!r}",
-        f"look: {look!r}",
-        f"mode: {mode!r}",
-        f"width_slot: {width_slot!r}",
+        f"primary_form: {json.dumps(primary_form)}",
+        f"journal: {json.dumps(prof.name)}",
+        f"look: {json.dumps(look)}",
+        f"mode: {json.dumps(mode)}",
+        f"width_slot: {json.dumps(width_slot)}",
         f"height_mm: {height_mm}",
     ]
     return FigureAdvice(

@@ -41,7 +41,7 @@ def _to_rgb(im: Image.Image) -> Image.Image:
 
 def _lzw_command(src: Path, out: Path, dpi: int) -> list[str]:
     code = (
-        "import os; from PIL import Image; "
+        "import sys; from PIL import Image; "
         "im = Image.open(sys.argv[1]).convert('RGB'); "
         "d = int(sys.argv[3]); "
         "im.save(sys.argv[2], format='TIFF', compression='tiff_lzw', dpi=(d, d))"
