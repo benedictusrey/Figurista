@@ -109,10 +109,8 @@ def promote(annotations: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(records)
 
 
-def _tune_covered(form: str, raw_data_visible: str) -> bool:
-    if form == "bar":
-        return True
-    return form in {"points_interval", "line", "heatmap_matrix", "flow_diagram", "map", "image_panel", "multi_form"}
+def _tune_covered(form: str) -> bool:
+    return form in {"bar", "points_interval", "line", "heatmap_matrix", "flow_diagram", "map", "image_panel", "multi_form"}
 
 
 def run_findings() -> None:
@@ -129,7 +127,7 @@ def run_findings() -> None:
     for _, row in tune_df.iterrows():
         form = row["chart_form"]
         raw = str(row["raw_data_visible"])
-        is_cov = _tune_covered(form, raw)
+        is_cov = _tune_covered(form)
         if is_cov:
             covered += 1
         if form == "bar" and raw == "no":

@@ -64,3 +64,16 @@ def test_editorial_palette_cvd_safe_and_stroke_contrast_ge_3():
     assert [i.fill for i in pick(3, "spotlight")] != [i.fill for i in pick(3, "colorful")]
     with pytest.raises(ValueError, match="hex"):
         _hex_to_rgb("red")
+
+
+def test_public_simulate_helpers_and_per_cvd_delta_e():
+    from figurista.palette import simulate_hex, simulate_rgb
+
+    pa = audit(FIVE)
+    assert pa.per_cvd_delta_e is not None
+    assert set(pa.per_cvd_delta_e) == {"protan", "deutan", "tritan"}
+    assert min(pa.per_cvd_delta_e.values()) >= pa.min_delta_e
+    gray_hex = simulate_hex("#5c0d43", "gray")
+    assert gray_hex[1:3] == gray_hex[3:5] == gray_hex[5:7]
+    sim = simulate_rgb(np.array([0.8, 0.2, 0.2]), "deutan")
+    assert sim.shape == (3,) and np.all((sim >= 0.0) & (sim <= 1.0))

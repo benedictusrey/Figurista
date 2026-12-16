@@ -23,6 +23,16 @@ INK_SPINE = "#3a414d"
 INK_GRID = "#eceff3"
 PAPER_EDITORIAL = "#faf7f2"
 
+# Standard vertical drawing layers (Rougier + Datawrapper stack)
+Z_BAND = 0.0
+Z_GRID = 0.5
+Z_REF = 1.5
+Z_CI = 2.0
+Z_DATA = 3.0
+Z_SUMMARY = 4.5
+Z_LABEL = 6.0
+Z_INSET = 7.0
+
 
 class FontMissing(Exception):
     """Raised when none of the requested fonts (or portable fallbacks) are installed."""
@@ -108,11 +118,7 @@ def figure(
     use_grid = resolved_mode == "editorial" and not forbids_grid
     paper = PAPER_EDITORIAL if (resolved_mode == "editorial" and profile.name == "neutral") else "white"
 
-    prop_cyc = (
-        cycler(color=[i.stroke for i in inks], linestyle=[i.linestyle for i in inks])
-        if look.lower() in {"monochrome", "spotlight"}
-        else cycler(color=[i.stroke for i in inks])
-    )
+    prop_cyc = cycler(color=[i.stroke for i in inks])
 
     rc = {
         "pdf.fonttype": 42,
@@ -193,7 +199,7 @@ def panel_label(
         pt = max(8.0, profile.text_pt[0])
         weight = "bold"
     transform = ax.transAxes + ScaledTranslation(x_pt / 72.0, y_pt / 72.0, ax.figure.dpi_scale_trans)
-    ax.text(
+    txt = ax.text(
         0.0,
         1.0,
         text,
@@ -204,3 +210,5 @@ def panel_label(
         va="bottom",
         ha="left",
     )
+    txt._figurista_panel_label = True
+    return txt

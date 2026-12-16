@@ -34,7 +34,7 @@ def build_hero(
 
         # Editorial header strip
         ax_bg.plot([2.0, 7.5], [38.2, 38.2], color="#5c0d43", linewidth=2.6, solid_capstyle="butt")
-        ax_bg.text(2.0, 36.4, "Figurista v2: default Matplotlib to Nature-checked craft", fontsize=11.0, fontweight="bold", color=INK_PRIMARY, va="top", ha="left")
+        ax_bg.text(2.0, 36.4, "Figurista: default Matplotlib to Nature-checked craft", fontsize=11.0, fontweight="bold", color=INK_PRIMARY, va="top", ha="left")
         ax_bg.text(2.0, 33.4, "Palmer Penguins (CC0, n = 342)  \u00b7  deterministic code, zero AI image generation, zero overlaps", fontsize=8.0, color=INK_MUTED, va="top", ha="left")
 
         # Two framed showcase cards side by side

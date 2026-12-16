@@ -59,3 +59,15 @@ def test_uninstall_refuses_path_traversal_in_manifest(tmp_path):
     with pytest.raises(ValueError, match="Unsafe"):
         uninstall(target)
     assert outside.exists()
+
+
+def test_install_skips_unmanaged_unless_force(tmp_path):
+    from install import install
+
+    unmanaged = tmp_path / "figurista"
+    unmanaged.mkdir()
+    (unmanaged / "custom.txt").write_text("user", encoding="utf-8")
+    res_skip = install(tmp_path, harness="claude")
+    assert res_skip.skipped == ["figurista"] and (unmanaged / "custom.txt").exists()
+    res_force = install(tmp_path, harness="claude", force=True)
+    assert res_force.installed == ["figurista"] and (tmp_path / "figurista" / "SKILL.md").is_file()

@@ -62,3 +62,16 @@ def test_portable_cli_script_runs_without_installed_package(tmp_path):
     )
     assert proc.returncode == 0
     assert "Figurista" in proc.stdout
+
+
+def test_prop_cycle_never_forces_dashed_helper_lines_and_panel_label_tagged():
+    from figurista.style import figure, panel_label
+
+    p = load_profile("apsr")
+    for look in ("monochrome", "spotlight"):
+        with figure(p, "single", 60, look=look) as fig:
+            ax = fig.add_subplot()
+            lines = [ax.plot([0, 1], [i, i])[0] for i in range(4)]
+            assert all(ln.get_linestyle() == "-" for ln in lines)
+            lbl = panel_label(ax, 0, p)
+            assert getattr(lbl, "_figurista_panel_label", False) is True

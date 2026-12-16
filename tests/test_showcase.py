@@ -81,7 +81,7 @@ def test_showcase_06_and_11_honest_data_attribution():
     assert "illustrative" in txt_11.lower()
 
 
-def test_v2_hero_real_benchmark_and_accurate_alt_text():
+def test_hero_real_benchmark_and_accurate_alt_text():
     import pandas as pd
     from figurista.palette import FIVE, audit
 

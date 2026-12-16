@@ -86,9 +86,9 @@ def test_analysis_tune_coverage_bar_logic_and_code_corpus_word_boundaries():
     from analysis import _tune_covered
     from code_corpus import _analyze_caption
 
-    assert _tune_covered("bar", "yes") is True
-    assert _tune_covered("bar", "no") is True
-    assert _tune_covered("pie", "no") is False
+    assert _tune_covered("bar") is True
+    assert _tune_covered("line") is True
+    assert _tune_covered("pie") is False
 
     # False-positive traps: "heatmap" != map, "colorbar" != bar, "usd" != sd, "(a) ... a)" == 1 panel
     cap = _analyze_caption("Heatmap (a) with colorbar showing USD spending a) trend.", "sociology_demo")

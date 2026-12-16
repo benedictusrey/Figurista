@@ -2,22 +2,12 @@
 
 All notable changes to Figurista are documented in this file.
 
-## [2.0.0] - 2026-12-16
+## [0.0.1] - 2026-12-16
 ### Added
-- Unified cross-platform Approach A skill architecture (`skills/figurista/SKILL.md`), 4 code-backed craft playbooks, `craft-floor.md`, `visual-modes.md`, `review-figure.md`, and `harnesses.md` (zero `${CLAUDE_SKILL_DIR}`, works natively on Claude Code, Codex, and Antigravity).
-- Antigravity native `plugin.json` + `assets/logo.svg`, `[project.scripts] figurista`, zero-install `scripts/figurista_cli.py`, and cross-platform `tools/install.py`.
-- `figurista.craft` visual-engineering module (`raincloud`, `direct_labels`, `callout_label`, `regime_band`, `sig_bracket`, `editorial_header`, `source_footer`, `flow_box`, `flow_arrow`, `range_frame`, `inline_top_unit`, `typo`, `contact_sheet`).
-- `figurista.preflight.check_figure(fig)` mechanical verification for rendered text collisions/clips (`layout.collision`) and ASCII typography leaks (`text.ascii_leak`).
-- Rebuilt all 12 showcase figures (`showcase/01..12/`) and `tools/build_hero.py` (`hero-before-after.png`) using `figurista.craft` and visual-journal standards (Distill, Nature, eLife, NEJM Visual Abstracts, The Pudding, OWID, FT Visual Vocabulary, IIB/Zoonotic Web).
-
-### Fixed
-- Wheel packaging of `profiles/*.json` via `importlib.resources`, lean runtime dependencies (`pandas`/`PyYAML` moved to `[dev]`).
-- SVG preflight `viewBox` user-unit scaling, `<g>` inherited fonts, unstroked paths, `TimesNewRomanPS` PDF font normalization, Linux `Liberation Sans`/`DejaVu Sans` fallbacks, `alt_text_required`, `mixed`/`line` DPI, `0 w` PDF hairlines, `.tif`/`.jpeg` aliases, cyclic Form XObjects, CLI `--width graphical_abstract`, strict passport file checks, single-parse `match()`, eval RGBA compositing, and corpus regex word boundaries.
-- Factual benchmark and alt-text fixes in `02-temperature`, `05-benchmark`, and `07-coefficients`.
-
-### Removed
-- 33 redundant slash-command wrapper folders, 42 stub recipes, `build_house_skills.py`, `install_short_names.py`, duplicated `inputs/datasets/`, unused `evals/scenarios/`, and scratch `outputs/behavior-checks/`; gitignored re-fetchable `inputs/corpus-figures/` binaries.
-
-## [0.9.0] - 2026-12-16
-### Added
-- Initial measuring core, 34 commands, 42 recipes, 240-figure CC BY Gold Corpus, eval harness, and 12 G1 showcase figures.
+- Unified cross-platform skill architecture (`skills/figurista/SKILL.md`), 4 code-backed craft playbooks, `craft-floor.md`, `visual-modes.md`, `review-figure.md`, and `harnesses.md` (portable across Claude Code, Codex, and Antigravity).
+- Antigravity native `plugin.json` + `assets/logo.svg`, `[project.scripts] figurista`, zero-install `scripts/figurista_cli.py`, and cross-platform `tools/install.py` (`--force`, junction/symlink/traversal guards).
+- `figurista.advise` read-only data profiler & chart-grammar router (`figurista advise <data> --journal <j>`) grounded in From Data to Viz, Claus Wilke, Datawrapper, and Rougier.
+- `figurista.craft` spatial & visual-engineering engine (`raincloud`, `direct_labels`, `place_callouts`, `align_panel_labels`, `aligned_table`, `ref_line`, `halo_text`, `callout_label`, `regime_band`, `sig_bracket`, `editorial_header`, `source_footer`, `flow_box`, `flow_arrow`, `range_frame`, `inline_top_unit`, `typo`, `contact_sheet`).
+- `figurista.preflight.check_figure(fig, profile)` live visual coherence gate enforcing profile typography/forbids, tick bounds, data/box occlusion, row alignment, dead-space axes, and ASCII leak detection.
+- `figurista.palette` CVD simulation (`simulate_rgb`, `simulate_hex`, `per_cvd_delta_e`) alongside `FIVE` and `EDITORIAL` palettes.
+- Verified journal profile suite (`nature`, `nature-extended`, `nathumbehav`, `science`, `pnas`, `elsevier`, `plos`, `apsr`, `neutral`), 240-figure CC BY Gold Corpus metadata, eval harness, and 12 art-directed showcase figures + `showcase/hero-before-after.png`.

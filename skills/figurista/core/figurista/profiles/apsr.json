@@ -3,17 +3,31 @@
   "status": "read",
   "widths_mm": {},
   "max_height_mm": null,
-  "fonts": ["Arial", "Helvetica", "Times New Roman"],
-  "text_pt": [9.0, null],
+  "fonts": [
+    "Arial",
+    "Helvetica",
+    "Times New Roman"
+  ],
+  "text_pt": [
+    9.0,
+    null
+  ],
   "panel_label": null,
   "min_line_pt": 0.3,
-  "formats": ["tiff", "eps", "pdf"],
+  "formats": [
+    "tiff",
+    "eps",
+    "pdf"
+  ],
   "rejected_formats": [],
-  "raster_dpi": { "photo": 300, "mixed": 600, "line": 1000 },
+  "raster_dpi": {
+    "photo": 300,
+    "mixed": 600,
+    "line": 1000
+  },
   "max_mb": null,
   "grayscale_required": true,
   "alt_text_required": true,
-  "command": true,
   "forbids": [
     "figures unreadable in grayscale",
     "tints outside 15% to 85% or steps under 15%",

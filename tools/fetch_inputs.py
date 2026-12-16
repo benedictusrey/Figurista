@@ -21,7 +21,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ROOT / "inputs"
-USER_AGENT = "Figurista-ResearchFetcher/0.9 (academic-open-science-tool; polite-single-get)"
+USER_AGENT = "Figurista-ResearchFetcher/0.0.1 (academic-open-science-tool; polite-single-get)"
 
 JOURNAL_URLS = [
     ("J1", "nature", "read", "https://research-figure-guide.nature.com/figures/preparing-figures-our-specifications/"),
@@ -381,9 +381,10 @@ def fetch_corpus(seed: int = 20261216) -> None:
     import shutil
     rng = random.Random(seed)
     cdir = INPUTS / "corpus-figures"
-    if cdir.exists():
-        shutil.rmtree(cdir)
-    cdir.mkdir(parents=True, exist_ok=True)
+    staging = ROOT / "outputs" / "tmp" / "corpus_staging"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True, exist_ok=True)
     corpus_meta_dir = ROOT / "corpus"
     corpus_meta_dir.mkdir(parents=True, exist_ok=True)
 
@@ -391,7 +392,7 @@ def fetch_corpus(seed: int = 20261216) -> None:
     rows: list[dict] = []
 
     for field_name, query, issns in CORPUS_FIELDS:
-        fdir = cdir / field_name
+        fdir = staging / field_name
         fdir.mkdir(parents=True, exist_ok=True)
         recs = _openalex_search(query, issns, page_size=100)
         rng.shuffle(recs)
@@ -438,7 +439,7 @@ def fetch_corpus(seed: int = 20261216) -> None:
                             "img_url": cand["img_urls"][0],
                             "figure_id": fig_id,
                             "field": field_name,
-                            "local_path": str(img_path.relative_to(ROOT)).replace("\\", "/"),
+                            "local_path": f"inputs/corpus-figures/{field_name}/{img_path.name}",
                             "width_px": w,
                             "height_px": h,
                         }
@@ -485,7 +486,7 @@ def fetch_corpus(seed: int = 20261216) -> None:
         for r in rows:
             w.writerow({k: r[k] for k in w.fieldnames})
 
-    attrib_path = cdir / "ATTRIBUTION.csv"
+    attrib_path = staging / "ATTRIBUTION.csv"
     with attrib_path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(
             fh,
@@ -497,6 +498,11 @@ def fetch_corpus(seed: int = 20261216) -> None:
         w.writeheader()
         for r in rows:
             w.writerow({k: r[k] for k in w.fieldnames})
+
+    if cdir.exists():
+        shutil.rmtree(cdir)
+    cdir.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(staging), str(cdir))
 
     # Save raw captions sidecar (gitignored if large or tracked cleanly in corpus/captions.json)
     captions_path = corpus_meta_dir / "captions.json"

@@ -1,19 +1,44 @@
 {
   "name": "science",
   "status": "read",
-  "widths_mm": { "single": 90.0, "onehalf": 144.0, "double": 184.0 },
+  "widths_mm": {
+    "single": 90.0,
+    "onehalf": 144.0,
+    "double": 184.0
+  },
   "max_height_mm": 199.0,
-  "fonts": ["Myriad Pro", "Myriad", "Arial", "Helvetica"],
-  "text_pt": [6.0, null],
-  "panel_label": { "case": "upper", "pt": 9.0, "weight": "bold" },
+  "fonts": [
+    "Myriad Pro",
+    "Myriad",
+    "Arial",
+    "Helvetica"
+  ],
+  "text_pt": [
+    6.0,
+    null
+  ],
+  "panel_label": {
+    "case": "upper",
+    "pt": 9.0,
+    "weight": "bold"
+  },
   "min_line_pt": 0.28,
-  "formats": ["pdf", "ai"],
-  "rejected_formats": ["jpg", "jpeg"],
-  "raster_dpi": { "photo": 300, "mixed": 300, "line": 1200 },
+  "formats": [
+    "pdf",
+    "ai"
+  ],
+  "rejected_formats": [
+    "jpg",
+    "jpeg"
+  ],
+  "raster_dpi": {
+    "photo": 300,
+    "mixed": 300,
+    "line": 1200
+  },
   "max_mb": null,
   "grayscale_required": false,
   "alt_text_required": false,
-  "command": true,
   "forbids": [
     "grayscale",
     "title inside the figure",

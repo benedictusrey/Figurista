@@ -94,6 +94,7 @@ class PaletteAudit:
     min_delta_e: float
     min_delta_l: float
     contrast: dict[str, float]
+    per_cvd_delta_e: dict[str, float] | None = None
 
 
 def _hex_to_rgb(hex_color: str) -> np.ndarray:
@@ -216,16 +217,39 @@ def _safe_stroke(fill: str) -> str:
     return "#{:02x}{:02x}{:02x}".format(*(int(round(c * 255)) for c in dark))
 
 
+def simulate_rgb(rgb: np.ndarray, mode: str) -> np.ndarray:
+    """Simulate color vision deficiency ('protan'/'deutan'/'tritan') or BT.709 grayscale ('gray') on sRGB [0..1]."""
+    arr = np.asarray(rgb, dtype=float)
+    lin = _srgb_to_linear(arr)
+    if mode == "gray":
+        lum = 0.2126 * lin[..., 0] + 0.7152 * lin[..., 1] + 0.0722 * lin[..., 2]
+        return _linear_to_srgb(np.stack([lum, lum, lum], axis=-1))
+    if mode not in _CVD_MATRICES:
+        raise ValueError(f"Unknown simulation mode '{mode}'; expected 'gray' or {sorted(_CVD_MATRICES)}.")
+    return _linear_to_srgb(lin @ _CVD_MATRICES[mode].T)
+
+
+def simulate_hex(hex_color: str, mode: str) -> str:
+    """Simulate a single hex colour under 'protan', 'deutan', 'tritan', or 'gray'."""
+    sim = simulate_rgb(_hex_to_rgb(hex_color), mode)
+    return "#{:02x}{:02x}{:02x}".format(*(int(round(float(v) * 255)) for v in np.clip(sim, 0.0, 1.0)))
+
+
 def audit(colors: list[str]) -> PaletteAudit:
     """Measure pairwise CIEDE2000 (normal + CVD), grayscale ΔL*, and white contrast."""
     if not colors:
-        return PaletteAudit(min_delta_e=0.0, min_delta_l=0.0, contrast={})
+        return PaletteAudit(min_delta_e=0.0, min_delta_l=0.0, contrast={}, per_cvd_delta_e={})
 
     rgb = np.array([_hex_to_rgb(c) for c in colors])
     contrast = {c: _contrast_on_white(rgb[i]) for i, c in enumerate(colors)}
 
     if len(colors) < 2:
-        return PaletteAudit(min_delta_e=float("inf"), min_delta_l=float("inf"), contrast=contrast)
+        return PaletteAudit(
+            min_delta_e=float("inf"),
+            min_delta_l=float("inf"),
+            contrast=contrast,
+            per_cvd_delta_e={k: float("inf") for k in _CVD_MATRICES},
+        )
 
     lab_normal = _rgb_to_lab(rgb)
     min_dl = min(
@@ -234,15 +258,22 @@ def audit(colors: list[str]) -> PaletteAudit:
         for j in range(i + 1, len(colors))
     )
 
-    lin = _srgb_to_linear(rgb)
-    labs = [lab_normal] + [_rgb_to_lab(_linear_to_srgb(lin @ mat.T)) for mat in _CVD_MATRICES.values()]
-    min_de = min(
-        _ciede2000(lab[i], lab[j])
-        for lab in labs
+    per_cvd: dict[str, float] = {}
+    for kind in _CVD_MATRICES:
+        lab_cvd = _rgb_to_lab(simulate_rgb(rgb, kind))
+        per_cvd[kind] = min(
+            _ciede2000(lab_cvd[i], lab_cvd[j])
+            for i in range(len(colors))
+            for j in range(i + 1, len(colors))
+        )
+
+    normal_min = min(
+        _ciede2000(lab_normal[i], lab_normal[j])
         for i in range(len(colors))
         for j in range(i + 1, len(colors))
     )
-    return PaletteAudit(min_delta_e=min_de, min_delta_l=min_dl, contrast=contrast)
+    min_de = min([normal_min, *per_cvd.values()])
+    return PaletteAudit(min_delta_e=min_de, min_delta_l=min_dl, contrast=contrast, per_cvd_delta_e=per_cvd)
 
 
 def pick(n: int, look: str = "journal", accent: str | None = None) -> list[Ink]:

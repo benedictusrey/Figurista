@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import importlib.resources
 import json
 import warnings
@@ -9,8 +10,6 @@ from pathlib import Path
 
 import jsonschema
 
-PROFILES_DIR = Path(str(importlib.resources.files("figurista") / "profiles"))
-SCHEMA_PATH = PROFILES_DIR / "schema.json"
 STALE_DAYS = 365
 
 
@@ -47,15 +46,21 @@ class Profile:
     max_mb: float | None
     grayscale_required: bool
     alt_text_required: bool
-    command: bool
     forbids: list[str]
     sources: list[Source]
     status: str = "read"
     graphical_abstract_px: tuple[int, int] | None = None
 
 
+def _profiles_root(profiles_dir: Path | None = None):
+    if profiles_dir is not None:
+        return Path(profiles_dir)
+    return importlib.resources.files("figurista").joinpath("profiles")
+
+
+@functools.lru_cache(maxsize=1)
 def _schema() -> dict:
-    return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    return json.loads(_profiles_root().joinpath("schema.json").read_text(encoding="utf-8"))
 
 
 def list_profiles(
@@ -63,34 +68,35 @@ def list_profiles(
     profiles_dir: Path | None = None,
 ) -> list[str]:
     """Return sorted profile names, optionally filtered by top-level status."""
-    root = profiles_dir or PROFILES_DIR
+    root = _profiles_root(profiles_dir)
+    items = sorted((p for p in root.iterdir() if p.is_file() and p.name.endswith(".json")), key=lambda p: p.name)
     names: list[str] = []
-    for path in sorted(root.glob("*.json")):
-        if path.name == "schema.json":
+    for item in items:
+        if item.name == "schema.json":
             continue
         if status is not None:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(item.read_text(encoding="utf-8"))
             if data.get("status") != status:
                 continue
-        names.append(path.stem)
+        names.append(item.name[:-5])
     return names
 
 
 def load_profile(name: str, profiles_dir: Path | None = None) -> Profile:
     """Load, schema-validate, and check freshness of a named journal profile."""
-    root = profiles_dir or PROFILES_DIR
-    path = root / f"{name}.json"
-    if not path.exists():
-        available = ", ".join(list_profiles(profiles_dir=root))
+    root = _profiles_root(profiles_dir)
+    item = root.joinpath(f"{name}.json")
+    if not item.is_file():
+        available = ", ".join(list_profiles(profiles_dir=profiles_dir))
         raise UnverifiedJournal(f"{name}: no verified profile (available: {available})")
 
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw = json.loads(item.read_text(encoding="utf-8"))
     jsonschema.validate(instance=raw, schema=_schema())
 
     today = date.today()
     sources: list[Source] = []
-    for item in raw["sources"]:
-        src = Source(url=item["url"], read_on=item["read_on"], status=item["status"])
+    for s in raw["sources"]:
+        src = Source(url=s["url"], read_on=s["read_on"], status=s["status"])
         if (today - date.fromisoformat(src.read_on)).days > STALE_DAYS:
             warnings.warn(
                 f"Profile '{name}' source {src.url} was read on {src.read_on} (> {STALE_DAYS} days old).",
@@ -122,7 +128,6 @@ def load_profile(name: str, profiles_dir: Path | None = None) -> Profile:
         max_mb=float(raw["max_mb"]) if raw["max_mb"] is not None else None,
         grayscale_required=bool(raw["grayscale_required"]),
         alt_text_required=bool(raw["alt_text_required"]),
-        command=bool(raw["command"]),
         forbids=list(raw["forbids"]),
         sources=sources,
         status=raw["status"],

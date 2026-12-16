@@ -51,7 +51,7 @@ def default_target(harness: str, scope: str = "user") -> Path:
     raise ValueError(f"Unknown harness '{harness}'; expected claude, codex, or antigravity.")
 
 
-def install(target: Path, *, harness: str = "claude", dry_run: bool = False) -> InstallResult:
+def install(target: Path, *, harness: str = "claude", dry_run: bool = False, force: bool = False) -> InstallResult:
     """Install Figurista skill (Claude/Codex) or plugin bundle (Antigravity) into target."""
     if harness not in {"claude", "codex", "antigravity"}:
         raise ValueError(f"Unknown harness '{harness}'; expected claude, codex, or antigravity.")
@@ -62,7 +62,7 @@ def install(target: Path, *, harness: str = "claude", dry_run: bool = False) -> 
         previously_installed = set(json.loads(manifest_path.read_text(encoding="utf-8")))
 
     dest = _safe_child(target, "figurista")
-    if dest.exists() and "figurista" not in previously_installed:
+    if dest.exists() and "figurista" not in previously_installed and not force:
         return InstallResult(installed=[], skipped=["figurista"])
 
     if not dry_run:
@@ -106,10 +106,11 @@ if __name__ == "__main__":
     parser.add_argument("--scope", choices=["user", "project"], default="user")
     parser.add_argument("--path", type=Path, default=None, help="Explicit directory override")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--force", action="store_true", help="Overwrite pre-existing unmanaged figurista folder")
     args = parser.parse_args()
     dest_dir = args.path if args.path is not None else default_target(args.target, args.scope)
     if args.action == "install":
-        res = install(dest_dir, harness=args.target, dry_run=args.dry_run)
+        res = install(dest_dir, harness=args.target, dry_run=args.dry_run, force=args.force)
         print(f"Target ({args.target}): {dest_dir}")
         print(f"Installed ({len(res.installed)}): {res.installed}")
         print(f"Skipped ({len(res.skipped)}): {res.skipped}")

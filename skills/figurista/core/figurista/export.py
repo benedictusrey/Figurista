@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -40,7 +41,7 @@ def _to_rgb(im: Image.Image) -> Image.Image:
 
 def _lzw_command(src: Path, out: Path, dpi: int) -> list[str]:
     code = (
-        "import sys; from PIL import Image; "
+        "import os; from PIL import Image; "
         "im = Image.open(sys.argv[1]).convert('RGB'); "
         "d = int(sys.argv[3]); "
         "im.save(sys.argv[2], format='TIFF', compression='tiff_lzw', dpi=(d, d))"
@@ -49,38 +50,51 @@ def _lzw_command(src: Path, out: Path, dpi: int) -> list[str]:
 
 
 def write_tiff(image: Path, out: Path, dpi: int) -> TiffResult:
-    """Write RGB TIFF trying LZW in a child process and falling back to uncompressed."""
+    """Write RGB TIFF trying LZW in a child process and falling back to uncompressed atomically."""
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    if out.exists():
-        out.unlink()
+    tmp_out = out.with_name(f".{out.stem}.{os.getpid()}.tmp.tiff")
+    if tmp_out.exists():
+        tmp_out.unlink()
 
-    with tempfile.TemporaryDirectory() as tmp:
-        with Image.open(image) as src_im:
-            if image.suffix.lower() == ".png" and src_im.mode == "RGB":
-                flat_png = image
-            else:
-                flat_png = Path(tmp) / "flat.png"
-                _to_rgb(src_im).save(flat_png, format="PNG", dpi=(dpi, dpi))
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            with Image.open(image) as src_im:
+                if image.suffix.lower() == ".png" and src_im.mode == "RGB":
+                    flat_png = image
+                else:
+                    flat_png = Path(tmp) / "flat.png"
+                    _to_rgb(src_im).save(flat_png, format="PNG", dpi=(dpi, dpi))
 
-        cmd = _lzw_command(flat_png, out, dpi)
-        proc = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=60)
-        if proc.returncode == 0 and out.exists() and out.stat().st_size > 0:
+            cmd = _lzw_command(flat_png, tmp_out, dpi)
+            exit_code: int | str = -1
             try:
-                with Image.open(out) as check_im:
-                    check_im.load()
-                return TiffResult(path=out, compression="lzw")
-            except Exception:
-                pass
+                proc = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=60)
+                exit_code = proc.returncode
+            except subprocess.TimeoutExpired:
+                exit_code = "timeout"
 
-        with Image.open(flat_png) as src:
-            _to_rgb(src).save(out, format="TIFF", compression="raw", dpi=(dpi, dpi))
-        warnings.warn(
-            f"LZW TIFF compression failed (exit {proc.returncode}); wrote uncompressed TIFF at {out}.",
-            UserWarning,
-            stacklevel=2,
-        )
-        return TiffResult(path=out, compression="none")
+            if exit_code == 0 and tmp_out.exists() and tmp_out.stat().st_size > 0:
+                try:
+                    with Image.open(tmp_out) as check_im:
+                        check_im.load()
+                    os.replace(tmp_out, out)
+                    return TiffResult(path=out, compression="lzw")
+                except Exception:
+                    pass
+
+            with Image.open(flat_png) as src:
+                _to_rgb(src).save(tmp_out, format="TIFF", compression="raw", dpi=(dpi, dpi))
+            os.replace(tmp_out, out)
+            warnings.warn(
+                f"LZW TIFF compression failed (exit {exit_code}); wrote uncompressed TIFF at {out}.",
+                UserWarning,
+                stacklevel=2,
+            )
+            return TiffResult(path=out, compression="none")
+    finally:
+        if tmp_out.exists():
+            tmp_out.unlink()
 
 
 def export(

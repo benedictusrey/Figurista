@@ -1,4 +1,4 @@
-"""Figurista open-licence datasets fetcher -> showcase/*/data/ (or custom dir)."""
+"""Figurista open-licence datasets fetcher -> outputs/tmp/datasets/."""
 from __future__ import annotations
 
 import io
@@ -13,7 +13,7 @@ from skimage import data as sk_data, filters, measure
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASETS_DIR = ROOT / "outputs" / "tmp" / "datasets"
-USER_AGENT = "Figurista-DatasetFetcher/2.0"
+USER_AGENT = "Figurista-DatasetFetcher/0.0.1"
 
 
 def _download_text(url: str) -> str:
@@ -137,16 +137,7 @@ def fetch_datasets() -> None:
     d5 = DATASETS_DIR / "05-benchmark"
     d5.mkdir(parents=True, exist_ok=True)
     import matplotlib as mpl
-    from figurista.palette import EDITORIAL, FIVE, OKABE_ITO, _CVD_MATRICES, _ciede2000, _hex_to_rgb, _linear_to_srgb, _rgb_to_lab, _srgb_to_linear, audit
-
-    def _per_cvd_de(cols: list[str]) -> dict[str, float]:
-        rgb = np.array([_hex_to_rgb(c) for c in cols])
-        lin = _srgb_to_linear(rgb)
-        out: dict[str, float] = {}
-        for kind, mat in _CVD_MATRICES.items():
-            lab = _rgb_to_lab(_linear_to_srgb(lin @ mat.T))
-            out[kind] = round(min(_ciede2000(lab[i], lab[j]) for i in range(len(cols)) for j in range(i + 1, len(cols))), 2)
-        return out
+    from figurista.palette import EDITORIAL, FIVE, OKABE_ITO, audit
 
     tab10_5 = [mpl.colors.to_hex(mpl.colormaps["tab10"](i)) for i in range(5)]
     viridis_5 = [mpl.colors.to_hex(mpl.colormaps["viridis"](v)) for v in np.linspace(0.1, 0.9, 5)]
@@ -160,15 +151,15 @@ def fetch_datasets() -> None:
     bench_rows = []
     for name, cols in palettes:
         pa = audit(cols)
-        per = _per_cvd_de(cols)
+        per = pa.per_cvd_delta_e or {}
         bench_rows.append(
             {
                 "palette": name,
                 "colors": "|".join(cols),
                 "min_delta_e_cvd": round(pa.min_delta_e, 2),
-                "protan_de": per["protan"],
-                "deutan_de": per["deutan"],
-                "tritan_de": per["tritan"],
+                "protan_de": round(per["protan"], 2),
+                "deutan_de": round(per["deutan"], 2),
+                "tritan_de": round(per["tritan"], 2),
                 "min_delta_l_gray": round(pa.min_delta_l, 2),
                 "min_contrast": round(min(pa.contrast.values()), 2),
             }

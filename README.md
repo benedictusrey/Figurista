@@ -1,6 +1,6 @@
 # Figurista
 
-![Before and after Figurista v2 on Palmer Penguins](showcase/hero-before-after.png)
+![Before and after Figurista on Palmer Penguins](showcase/hero-before-after.png)
 
 **Publication-grade scientific and social figures, engineered to pass journal preflight and earn reviewer attention.**
 
@@ -57,7 +57,7 @@ python skills/figurista/scripts/figurista_cli.py check showcase/01-penguins/afte
 
 ---
 
-## Gallery: 12 Showcase Figures (v2 Rebuild)
+## Gallery: 12 Showcase Figures
 
 | # | Figure | Command | Journal Checked | Output |
 |---|---|---|---|---|

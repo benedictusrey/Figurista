@@ -1,21 +1,46 @@
 {
   "name": "elsevier",
   "status": "read",
-  "widths_mm": { "single": 90.0, "onehalf": 140.0, "double": 190.0 },
+  "widths_mm": {
+    "single": 90.0,
+    "onehalf": 140.0,
+    "double": 190.0
+  },
   "max_height_mm": null,
-  "fonts": ["Arial", "Helvetica", "Times New Roman", "Symbol"],
-  "text_pt": [6.0, null],
+  "fonts": [
+    "Arial",
+    "Helvetica",
+    "Times New Roman",
+    "Symbol"
+  ],
+  "text_pt": [
+    6.0,
+    null
+  ],
   "panel_label": null,
   "min_line_pt": null,
-  "formats": ["eps", "pdf", "tiff", "jpg"],
+  "formats": [
+    "eps",
+    "pdf",
+    "tiff",
+    "jpg"
+  ],
   "rejected_formats": [],
-  "raster_dpi": { "photo": 300, "mixed": 500, "line": 1000 },
+  "raster_dpi": {
+    "photo": 300,
+    "mixed": 500,
+    "line": 1000
+  },
   "max_mb": null,
   "grayscale_required": false,
   "alt_text_required": false,
-  "command": true,
-  "graphical_abstract_px": [1328, 531],
-  "forbids": ["general-purpose AI image tools for graphical abstracts"],
+  "graphical_abstract_px": [
+    1328,
+    531
+  ],
+  "forbids": [
+    "general-purpose AI image tools for graphical abstracts"
+  ],
   "sources": [
     {
       "url": "https://www.elsevier.com/about/policies-and-standards/author/artwork-and-media-instructions/artwork-sizing",

@@ -16,7 +16,6 @@
     "max_mb",
     "grayscale_required",
     "alt_text_required",
-    "command",
     "forbids",
     "sources"
   ],
@@ -67,7 +66,6 @@
     "max_mb": { "type": ["number", "null"] },
     "grayscale_required": { "type": "boolean" },
     "alt_text_required": { "type": "boolean" },
-    "command": { "type": "boolean" },
     "forbids": { "type": "array", "items": { "type": "string" } },
     "graphical_abstract_px": {
       "type": ["array", "null"],
