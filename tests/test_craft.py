@@ -128,3 +128,88 @@ def test_contact_sheet_writes_3x_width_rgb_strip(tmp_path):
         assert sh.mode == "RGB"
         assert sh.width == orig.width * 3
         assert sh.height >= orig.height
+
+
+def test_raincloud_onesided_swarm_clipped_kde_and_constant_group():
+    prof = load_profile("nature")
+    inks = pick(2, "journal")
+    groups = [np.array([10.0, 10.01, 10.02, 10.03, 10.04, 10.05, 10.8, 11.4]), np.array([15.0, 15.0, 15.0, 15.0])]
+    with figure(prof, "single", 65, look="journal") as fig:
+        ax = fig.add_subplot()
+        lo, hi = raincloud(ax, groups, [0, 1], inks)
+        assert abs(lo - 10.0) < 1e-6 and abs(hi - 15.0) < 1e-6
+        # Group 0 swarm points sit left of pos=0 with >= 6 distinct x coordinates (no symmetric twin folding)
+        swarm_col = [c for c in ax.collections if len(c.get_offsets()) == 8][0]
+        xs = swarm_col.get_offsets()[:, 0]
+        assert np.all(xs < 0.0)
+        assert len(np.unique(np.round(xs, 6))) >= 6
+        # KDE tail clipped strictly inside [min_obs, max_obs]
+        kde_line = [ln for ln in ax.lines if len(ln.get_ydata()) > 20][0]
+        assert kde_line.get_ydata().min() >= 10.0 - 1e-6 and kde_line.get_ydata().max() <= 11.4 + 1e-6
+
+
+def test_short_editorial_header_range_frame_inline_unit_zero_and_ref_line():
+    from figurista.craft import ref_line
+
+    prof = load_profile("neutral")
+    with figure(prof, "single", 50, look="editorial", mode="editorial") as fig:
+        ax = fig.add_subplot()
+        ax.plot([-5, 0, 5], [-0.2, 0.0, 0.8])
+        ax.set_yticks([-0.2, -0.0, 0.4, 0.8])
+        ax.invert_yaxis()
+        fig.canvas.draw()
+        inline_top_unit(ax, "pp")
+        lbl_texts = [t.get_text() for t in ax.get_yticklabels()]
+        assert "−0" not in lbl_texts and "−0.0" not in lbl_texts
+        ax.set_xticks([-5, 0, 5, 7])
+        range_frame(ax, (-5.0, 5.0), (-0.2, 0.8), clip_ticks=True)
+        assert max(ax.get_xticks()) <= 5.0
+        ref_line(ax, 0.0, axis="y")
+        editorial_header(fig, "Line one of headline\nLine two continues", "Subtitle deck below", top_rect=None)
+        source_footer(fig, "Source: Simulated benchmark")
+        fmap = {f.id: f for f in check_figure(fig, prof)}
+        assert fmap["layout.collision"].level == "ok", fmap["layout.collision"]
+        assert fmap["layout.detached_ticks"].level == "ok", fmap["layout.detached_ticks"]
+
+
+def test_halo_text_place_callouts_align_panels_and_aligned_table():
+    from figurista.craft import align_panel_labels, aligned_table, halo_text, place_callouts
+
+    prof = load_profile("science")
+    inks = pick(3, "journal")
+    with figure(prof, "double", 88, look="journal") as fig:
+        gs = fig.add_gridspec(2, 2, height_ratios=[3.0, 1.0], hspace=0.25, wspace=0.22)
+        ax1 = fig.add_subplot(gs[0, 0])
+        ax2 = fig.add_subplot(gs[0, 1])
+        ax_tbl = fig.add_subplot(gs[1, :])
+
+        rng = np.random.default_rng(3)
+        x = rng.uniform(1, 8, size=25)
+        y = rng.uniform(1, 8, size=25)
+        ax1.scatter(x, y, color=inks[0].fill, s=16)
+        placed = place_callouts(
+            ax1,
+            [
+                (float(x[0]), float(y[0]), "Hit Alpha", inks[0].stroke, "o"),
+                (float(x[1]), float(y[1]), "Hit Beta", inks[1].stroke, "s"),
+            ],
+        )
+        assert len(placed) == 2
+
+        t = halo_text(ax2, 0.5, 0.5, "Annotated focus", bg="#faf7f2")
+        assert len(t.get_path_effects()) >= 1
+        ax2.plot([0, 1], [0.2, 0.8], color=inks[2].stroke)
+        direct_labels(ax2, 1.0, [(0.8, "Series Long Label", inks[2].stroke)], auto_xlim=True, markers=["^"])
+        assert ax2.get_xlim()[1] > 1.05
+
+        align_panel_labels(fig, [ax1, ax2], prof)
+        aligned_table(
+            ax_tbl,
+            headers=["Arm", "Beta", "CI"],
+            rows=[["Control", "0.00", "Ref."], ["Drug A", "+6.28", "(4.9, 7.7)"]],
+            col_x=[0.02, 0.58, 0.98],
+            col_ha=["left", "right", "right"],
+        )
+        fmap = {f.id: f for f in check_figure(fig, prof)}
+        assert fmap["layout.collision"].level == "ok", fmap["layout.collision"]
+        assert fmap["layout.alignment"].level == "ok", fmap["layout.alignment"]
