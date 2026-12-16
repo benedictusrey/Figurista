@@ -1,12 +1,12 @@
-# Cross-Platform Execution Guide (Claude Code, Codex, Antigravity)
+# Cross-Platform Execution Guide (Claude Code, Codex, Google Antigravity)
 
 Figurista follows the open Agent Skills specification (`SKILL.md` with relative paths and zero `${CLAUDE_SKILL_DIR}` variables) and ships a zero-install CLI runner (`scripts/figurista_cli.py`).
 
 ## Platform Matrix
 
-| Feature | Claude Code | Codex CLI / App | Antigravity |
+| Feature | Claude Code | Codex CLI / App | Google Antigravity |
 |---|---|---|---|
-| **Discovery Path** | `.claude-plugin/` marketplace or `~/.claude/skills/figurista` | `.agents/skills/figurista` or `~/.agents/skills/figurista` | `plugin.json` root plugin or `~/.gemini/config/plugins/figurista` |
+| **Discovery Path** | `.claude-plugin/` marketplace or `~/.claude/skills/figurista` | `.agents/skills/figurista` or `~/.agents/skills/figurista` | `plugin.json` (`assets/Figurista.png`) or `~/.gemini/config/plugins/figurista` |
 | **Installer Command** | `python tools/install.py install --target claude [--scope user\|project] [--path <dir>] [--force]` | `python tools/install.py install --target codex [--scope user\|project] [--path <dir>] [--force]` | `python tools/install.py install --target antigravity [--scope user\|project] [--path <dir>] [--force]` |
 | **CLI Runner Calls** | `python ./skills/figurista/scripts/figurista_cli.py advise\|check\|match ...` | `python .agents/skills/figurista/scripts/figurista_cli.py advise\|check\|match ...` | `python <plugin>/skills/figurista/scripts/figurista_cli.py advise\|check\|match ...` |
 | **Fresh Visual Critic** | Dispatch `research` / subagent with `references/review-figure.md` | Multi-agent `spawn_agent {fork_turns: "none"}` (or cold self-audit if single-agent) | Dispatch `research` subagent returning text-only critique (`Rule 3` image hygiene!) |

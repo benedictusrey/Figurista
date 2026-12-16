@@ -2,7 +2,7 @@
 
 ## G1 Showcase Technical + Visual Preflight (12/12 PASS)
 
-Every showcase figure passes journal format, dimensions, vector fonts, stroke weights, Machado (2009) CVD/grayscale checks, `figure.text_min`/`max`/`forbids`, `layout.collision`, `layout.geometry`, `layout.label_bloat`, `layout.gutter_balance`, `layout.axis_integrity`, `layout.occlusion`, `layout.box_pad`, `layout.engine`, `layout.detached_ticks`, `layout.alignment`, `layout.dead_space`, `text.ascii_leak`, and `glyph.missing` with **0 FAIL / 0 WARN** across all 12 `report.txt` logs (`106` passing `pytest` tests; `13/13 >= 9.0/10`, `9.40/10` mean blind pixel-level critic audit).
+Every showcase figure passes journal format, dimensions, vector fonts, stroke weights, Machado (2009) CVD/grayscale checks, `figure.text_min`/`max`/`forbids`, `layout.collision`, `layout.geometry`, `layout.label_bloat`, `layout.gutter_balance`, `layout.axis_integrity`, `layout.occlusion`, `layout.box_pad`, `layout.engine`, `layout.detached_ticks`, `layout.alignment`, `layout.dead_space`, `text.ascii_leak`, and `glyph.missing` with **0 FAIL / 0 WARN** across all 12 `report.txt` logs (`107` passing `pytest` tests; `13/13 >= 9.0/10`, `9.40/10` mean blind pixel-level critic audit).
 
 | # | Showcase | Command | Target Deliverable | Journal Profile | Width | Result |
 |---|---|---|---|---|---|---|
