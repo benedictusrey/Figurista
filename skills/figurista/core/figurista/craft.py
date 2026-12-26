@@ -785,8 +785,8 @@ def aligned_table(
     ax,
     headers: list[str],
     rows: list[list[str]],
-    col_x: list[float],
-    col_ha: list[str],
+    col_x: list[float] | None = None,
+    col_ha: list[str] | None = None,
     *,
     y_top: float = 0.94,
     row_h: float = 0.22,
@@ -797,9 +797,21 @@ def aligned_table(
     row_ys: list[float] | None = None,
     header_y: float | None = None,
     x_coords_in_data: bool = False,
+    auto_layout: bool = False,
 ) -> None:
     """Render an aligned table in axes or data coordinates without clobbering shared x/y limits."""
-    pt = float(fontsize) if fontsize is not None else _rc_font_pt()
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(fig=ax.figure)
+    auto_spec = None
+    if auto_layout or col_x is None or col_ha is None:
+        from figurista.typography import auto_table_layout
+
+        auto_spec = auto_table_layout(ax, headers, rows, fontsize=pt, span_x=span_x, y_top=y_top)
+        if col_x is None or auto_layout:
+            col_x = auto_spec["col_x"]
+        if col_ha is None or auto_layout:
+            col_ha = auto_spec["col_ha"]
+        if auto_layout and row_ys is None:
+            row_h = auto_spec["row_h"]
     shared_any = len(ax.get_shared_x_axes().get_siblings(ax)) > 1 or len(ax.get_shared_y_axes().get_siblings(ax)) > 1
     if row_ys is None and not x_coords_in_data and not shared_any:
         ax.set_xlim(0.0, 1.0)
@@ -823,8 +835,12 @@ def aligned_table(
     hdr_lines = max((str(h).count("\n") + 1 for h in headers if h), default=1) if row_ys is None else 1
     hdr_weight = 0.85 + 0.95 * max(hdr_lines - 1, 0)
     if row_ys is None:
-        row_h_eff = min(float(row_h), max((y_top - 0.04) / (n_rows + hdr_weight + 0.2), 0.06))
-        y_hdr = y_top
+        if auto_layout and auto_spec is not None:
+            row_h_eff = float(auto_spec["row_h"])
+            y_hdr = float(auto_spec["y_top"])
+        else:
+            row_h_eff = min(float(row_h), max((y_top - 0.04) / (n_rows + hdr_weight + 0.2), 0.06))
+            y_hdr = y_top
     else:
         if len(row_ys) != len(rows):
             raise ValueError(f"row_ys length ({len(row_ys)}) must match rows length ({len(rows)})")
@@ -836,8 +852,12 @@ def aligned_table(
         ax.text(hx, y_hdr, h_txt, transform=trans, ha=ha, va="top" if row_ys is None else "bottom", fontsize=pt, fontweight="bold", color=INK_PRIMARY, zorder=Z_LABEL)
 
     if row_ys is None:
-        y_cur = y_hdr - hdr_weight * row_h_eff
-        rule_y = y_cur + (0.24 if hdr_lines > 1 else 0.35) * row_h_eff
+        if auto_layout and auto_spec is not None:
+            y_cur = y_hdr - float(auto_spec["header_drop"])
+            rule_y = float(auto_spec["rule_y"])
+        else:
+            y_cur = y_hdr - hdr_weight * row_h_eff
+            rule_y = y_cur + (0.24 if hdr_lines > 1 else 0.35) * row_h_eff
         ax.plot([span_x[0], span_x[1]], [rule_y, rule_y], transform=trans, color="#cbd5e1", lw=0.65, zorder=Z_REF, clip_on=False)
 
     col0_x = col_x[0] if col_x else 0.0
