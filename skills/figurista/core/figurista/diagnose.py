@@ -9,7 +9,9 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
+from matplotlib.text import Annotation, Text
 from PIL import Image
 
 from figurista import export as _export_mod
@@ -128,18 +130,29 @@ def locate_artist_source(
 
     if tree is not None:
         if needle:
-            # First pass: exact literal match inside string constants / f-strings
+            # First pass: exact literal match inside string constants
             for node in ast.walk(tree):
                 if isinstance(node, ast.Constant) and isinstance(node.value, str) and needle in node.value:
                     if hasattr(node, "lineno"):
                         return _window(int(node.lineno))
-            # Second pass: token match on plain source lines
-            token = needle.split()[0] if needle.split() else needle
-            if len(token) >= 3:
+            # Second pass: exact line match, then longest non-trivial word/operator token (supports f-strings like f"A -> {b}")
+            for i, ln in enumerate(src_lines, 1):
+                if needle in ln:
+                    return _window(i)
+            tokens = sorted(
+                {tok for tok in re.findall(r"[^\s'\"()]+", needle) if len(tok) >= 2 and not tok.isdigit()},
+                key=len,
+                reverse=True,
+            )
+            for tok in tokens:
+                # Prefer symbol/operator or >=3-char alphabetic tokens present in a call line
+                if len(tok) < 3 and tok not in {"->", "<-", "<=", ">=", "!=", "+/-"}:
+                    continue
                 for i, ln in enumerate(src_lines, 1):
-                    if needle in ln:
+                    if tok in ln and "(" in ln:
                         return _window(i)
         if hints:
+            hint_lines: list[int] = []
             for node in ast.walk(tree):
                 if isinstance(node, ast.Call):
                     fn_name = ""
@@ -148,7 +161,12 @@ def locate_artist_source(
                     elif isinstance(node.func, ast.Name):
                         fn_name = node.func.id
                     if fn_name in hints and hasattr(node, "lineno"):
-                        return _window(int(node.lineno))
+                        hint_lines.append(int(node.lineno))
+            if hint_lines:
+                hint_lines.sort()
+                # Prefer lines not operating on diagnostic 'ax_b' before-plots when available
+                non_before = [ln for ln in hint_lines if "ax_b" not in src_lines[ln - 1]]
+                return _window(non_before[0] if non_before else hint_lines[0])
 
     # 3. Last-resort direct substring scan
     if needle:
@@ -165,10 +183,18 @@ def _compute_suggested_fix(fig: Figure, defect: dict) -> str:
         _, tx, parent_ax = _locate_text_bbox_frac(fig, snippet)
         if tx is not None and parent_ax is not None:
             try:
-                pos = tx.get_position()
+                if isinstance(tx, Annotation) and getattr(tx, "xycoords", None) == "data":
+                    anchor_d = (float(tx.xy[0]), float(tx.xy[1]))
+                else:
+                    fig.canvas.draw()
+                    rend = fig.canvas.get_renderer()
+                    bb = Text.get_window_extent(tx, rend) if isinstance(tx, Text) else tx.get_window_extent(rend)
+                    cx_px, cy_px = 0.5 * (float(bb.x0) + float(bb.x1)), 0.5 * (float(bb.y0) + float(bb.y1))
+                    xd, yd = parent_ax.transData.inverted().transform((cx_px, cy_px))
+                    anchor_d = (float(xd), float(yd))
                 pt = float(tx.get_fontsize() or 6.5)
                 w_px, h_px = measure_text_px(parent_ax, tx.get_text(), pt)
-                nx, ny = find_free_pocket(parent_ax, w_px, h_px, anchor_data=(float(pos[0]), float(pos[1])))
+                nx, ny = find_free_pocket(parent_ax, w_px, h_px, anchor_data=anchor_d)
                 return f"Move label cleanly to xytext=({nx:.2f}, {ny:.2f}) or replace with figurista.spatial.smart_annotate(...)."
             except Exception:
                 pass
@@ -188,6 +214,10 @@ def _compute_suggested_fix(fig: Figure, defect: dict) -> str:
         return "Increase flow_box width/height or reduce inner text size so padding stays >= 1.5 pt."
     if did == "colour.cvd":
         return "Switch palette to figurista.palette.pick(k, 'journal') (CVD ΔE2000 >= 20.6)."
+    if did == "colour.grayscale":
+        return "Switch palette to figurista.palette.pick(k, 'monochrome') (BT.709 ΔL* >= 15)."
+    if did in {"figure.width", "figure.height"}:
+        return "Pass the matching journal profile and width slot to figurista.style.figure(profile, width, height_mm)."
     if did == "figure.forbids":
         return "Remove journal-forbidden element (e.g., gridlines on nature, editorial_header on science)."
     return f"Resolve {did}: {defect.get('message', '')}"
@@ -296,18 +326,20 @@ def diagnose_script(
     captured: dict[str, object] = {}
     orig_export = _export_mod.export
     orig_argv = list(sys.argv)
+    figs_before = set(plt.get_fignums())
 
     with tempfile.TemporaryDirectory(prefix="figurista_diag_") as tmp_s:
         tmp_dir = Path(tmp_s)
 
         def _intercept_export(fig, stem, prof, formats, *args, **kwargs):
-            # Redirect output into tmp_dir ONLY if caller passed --out; otherwise still guarantee PNG for crops
-            out_paths = orig_export(fig, stem, prof, formats, *args, **kwargs)
+            # ALWAYS redirect export into tmp_dir so read-only score/diagnose NEVER mutates user workspace files
+            safe_stem = tmp_dir / Path(stem).name
+            out_paths = orig_export(fig, safe_stem, prof, formats, *args, **kwargs)
             png_hit = next((p for p in out_paths if p.suffix.lower() == ".png"), None)
             if png_hit is None:
                 png_hit = tmp_dir / "diag_render.png"
                 fig.savefig(png_hit, format="png", dpi=150, facecolor=fig.get_facecolor())
-            cs = score_figure(fig, profile, png_path=png_hit, colors=colors)
+            cs = score_figure(fig, profile, png_path=png_hit, colors=colors, width=width)
             pkt = diagnose_figure(
                 fig,
                 profile,
@@ -322,17 +354,22 @@ def diagnose_script(
             return out_paths
 
         _export_mod.export = _intercept_export
-        # Respect scripts supporting `--out <dir>` so real showcase outputs are never overwritten
+        # Only pass `--out` when the script explicitly registers `--out` with argparse
         src_txt = script_path.read_text(encoding="utf-8", errors="ignore")
-        if "--out" in src_txt:
+        if re.search(r"""add_argument\([^)]*['"]--out['"]""", src_txt):
             sys.argv = [str(script_path), "--out", str(tmp_dir)]
         else:
             sys.argv = [str(script_path)]
         try:
             runpy.run_path(str(script_path), run_name="__main__")
+        except SystemExit as exc:
+            if exc.code not in (None, 0):
+                raise RuntimeError(f"Script '{script_path.name}' exited with code {exc.code}") from exc
         finally:
             _export_mod.export = orig_export
             sys.argv = orig_argv
+            for fnum in set(plt.get_fignums()) - figs_before:
+                plt.close(fnum)
 
     if "packet" not in captured:
         raise RuntimeError(f"Script '{script_path.name}' did not call figurista.export.export().")

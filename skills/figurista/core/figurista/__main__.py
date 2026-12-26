@@ -115,42 +115,45 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{name:18s} | {'PASS' if rep.passed else 'FAIL':6s} | {fails}")
         return 0
 
-    if args.cmd == "score":
+    if args.cmd in {"score", "diagnose"}:
         try:
-            load_profile(args.journal)
-            pkt = diagnose_script(args.file, journal=args.journal, width=args.width, colors=colors)
-        except (UnverifiedJournal, FileNotFoundError, ValueError, RuntimeError, OSError) as exc:
+            profile = load_profile(args.journal)
+        except UnverifiedJournal as exc:
             print(str(exc), file=sys.stderr)
             return 2
-        except Exception as exc:
-            print(f"Could not score '{args.file}': {exc}", file=sys.stderr)
+        valid_widths = set(profile.widths_mm) or {"single", "double"}
+        if profile.graphical_abstract_px is not None:
+            valid_widths.add("graphical_abstract")
+        if args.width not in valid_widths:
+            print(
+                f"Unknown width '{args.width}' for {args.journal}; choose from {sorted(valid_widths)}",
+                file=sys.stderr,
+            )
             return 2
-        cs = pkt.critic_score
-        if cs is None:
-            print(f"Could not compute critic score for '{args.file}'.", file=sys.stderr)
-            return 2
-        if args.as_json:
-            print(json.dumps(cs.to_dict(), indent=2))
-        else:
-            print(format_critic_score(cs))
-        return 0 if cs.verdict in {"ship", "polish"} else 1
-
-    if args.cmd == "diagnose":
         try:
-            load_profile(args.journal)
             pkt = diagnose_script(
                 args.file,
                 journal=args.journal,
                 width=args.width,
-                crop_dir=args.crops,
+                crop_dir=getattr(args, "crops", None),
                 colors=colors,
             )
         except (UnverifiedJournal, FileNotFoundError, ValueError, RuntimeError, OSError) as exc:
             print(str(exc), file=sys.stderr)
             return 2
         except Exception as exc:
-            print(f"Could not diagnose '{args.file}': {exc}", file=sys.stderr)
+            print(f"Could not {args.cmd} '{args.file}': {exc}", file=sys.stderr)
             return 2
+        if args.cmd == "score":
+            cs = pkt.critic_score
+            if cs is None:
+                print(f"Could not compute critic score for '{args.file}'.", file=sys.stderr)
+                return 2
+            if args.as_json:
+                print(json.dumps(cs.to_dict(), indent=2))
+            else:
+                print(format_critic_score(cs))
+            return 0 if cs.verdict == "ship" else 1
         if args.as_json:
             print(json.dumps(pkt.to_dict(), indent=2))
         else:

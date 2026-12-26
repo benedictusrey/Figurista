@@ -61,11 +61,12 @@ class CriticScore:
         }
 
 
-def _extract_fig_hex_colors(fig: Figure) -> list[str]:
-    """Collect distinct saturated data-series colors (canonicalizing Ink stroke fallbacks and skipping off-axes cards)."""
+def _extract_fig_hex_colors(fig: Figure, *, include_grays: bool = False) -> list[str]:
+    """Collect distinct data-series colors (including default ax.bar patches and optional grayscale tones)."""
     stroke_to_fill = {v.lower(): k.lower() for k, v in _STROKE_FALLBACKS.items()}
     seen: list[str] = []
     seen_hues: list[float] = []
+    seen_gray_v: list[float] = []
 
     def _add(c) -> None:
         if c is None or isinstance(c, str) and c in {"none", "None", ""}:
@@ -83,8 +84,16 @@ def _extract_fig_hex_colors(fig: Figure) -> list[str]:
             r, g, b = mcolors.to_rgba(hx)[:3]
         h, s, v = colorsys.rgb_to_hsv(r, g, b)
         chroma = max(r, g, b) - min(r, g, b)
-        # Skip near-white ground, near-black ink (e.g. INK_PRIMARY #181c24), muted grays, and light decorative card tints
-        if chroma < 0.10 or s < 0.18 or v < 0.18 or (v > 0.88 and s < 0.35):
+        if chroma < 0.10 or s < 0.18:
+            if not include_grays or v < 0.12 or v > 0.92:
+                return
+            if any(abs(v - gv) < 0.015 for gv in seen_gray_v):
+                return
+            if hx not in seen:
+                seen.append(hx)
+                seen_gray_v.append(v)
+            return
+        if v < 0.18 or (v > 0.88 and s < 0.35):
             return
         # Collapse same-hue fill+stroke shades (within 14 deg) belonging to the same visual series
         for sh in seen_hues:
@@ -98,14 +107,14 @@ def _extract_fig_hex_colors(fig: Figure) -> list[str]:
     for ax in fig.get_axes():
         if not ax.axison:
             continue
-        # Primary data fills first (scatter points & bars/patches), then plotted curves
+        # Primary data fills first (scatter points & bars/patches including default zorder=1.0), then plotted curves
         for col in ax.collections:
             if isinstance(col, PathCollection) and col.get_visible():
                 fcs = col.get_facecolors()
                 if len(fcs) == 1:
                     _add(fcs[0])
         for patch in ax.patches:
-            if patch.get_visible() and patch.get_clip_on() and float(patch.get_zorder()) >= Z_DATA - 1.0:
+            if patch.get_visible() and patch.get_clip_on() and float(patch.get_zorder()) > 0.6:
                 _add(patch.get_facecolor())
         for ln in ax.lines:
             if ln.get_visible() and float(ln.get_zorder()) >= Z_DATA - 1.0:
@@ -145,13 +154,18 @@ def _locate_text_bbox_frac(fig: Figure, snippet: str) -> tuple[list[float] | Non
     if fig._suptitle is not None:
         candidates.append((fig._suptitle, None))
     for ax in fig.get_axes():
-        for tx in (
-            list(ax.texts)
-            + list(ax.get_xticklabels())
-            + list(ax.get_yticklabels())
-            + [ax.title, ax.xaxis.label, ax.yaxis.label]
-        ):
-            candidates.append((tx, ax))
+        all_axes = [ax] + list(getattr(ax, "child_axes", []))
+        for sub_ax in all_axes:
+            leg = sub_ax.get_legend()
+            leg_texts = list(leg.get_texts()) if leg is not None else []
+            for tx in (
+                list(sub_ax.texts)
+                + list(sub_ax.get_xticklabels())
+                + list(sub_ax.get_yticklabels())
+                + leg_texts
+                + [sub_ax.title, sub_ax.xaxis.label, sub_ax.yaxis.label]
+            ):
+                candidates.append((tx, sub_ax))
 
     for tx, parent_ax in candidates:
         if not tx.get_visible():
@@ -166,10 +180,10 @@ def _locate_text_bbox_frac(fig: Figure, snippet: str) -> tuple[list[float] | Non
                 continue
             return (
                 [
-                    round(max(0.0, bb.x0 / fig_w), 4),
-                    round(max(0.0, bb.y0 / fig_h), 4),
-                    round(min(1.0, bb.x1 / fig_w), 4),
-                    round(min(1.0, bb.y1 / fig_h), 4),
+                    round(float(max(0.0, bb.x0 / fig_w)), 4),
+                    round(float(max(0.0, bb.y0 / fig_h)), 4),
+                    round(float(min(1.0, bb.x1 / fig_w)), 4),
+                    round(float(min(1.0, bb.y1 / fig_h)), 4),
                 ],
                 tx,
                 parent_ax,
@@ -190,6 +204,7 @@ def score_figure(
     png_path: Path | None = None,
     colors: list[str] | None = None,
     findings: list[Finding] | None = None,
+    width: str | None = None,
 ) -> CriticScore:
     """Compute a calibrated 0.0-10.0 offline High-IF visual quality score across 8 axes."""
     f_list = list(findings) if findings is not None else check_figure(fig, profile)
@@ -250,25 +265,45 @@ def score_figure(
         _deduct("axis_integrity", 3.0 * _count_items(fai), fai.message)
 
     # 6. Color accessibility (Machado 2009 CVD + BT.709 grayscale)
-    pal = list(colors) if colors else _extract_fig_hex_colors(fig)
+    pal = list(colors) if colors else _extract_fig_hex_colors(fig, include_grays=profile.grayscale_required)
+    cvd_fail_msg: str | None = None
+    gray_fail_msg: str | None = None
     if len(pal) >= 2:
         pa = audit(pal)
-        if pa.min_delta_e < 5.0:
-            _deduct("color_accessibility", 7.0, f"Severe CVD clash (min ΔE2000 = {pa.min_delta_e:.1f} < 10)")
-        elif pa.min_delta_e < 10.0:
-            _deduct("color_accessibility", 4.0, f"Below CVD floor (min ΔE2000 = {pa.min_delta_e:.1f} < 10)")
-        elif pa.min_delta_e < 14.0:
-            _deduct("color_accessibility", 1.0, f"Moderate CVD separation (min ΔE2000 = {pa.min_delta_e:.1f})")
+        if not profile.grayscale_required:
+            if pa.min_delta_e < 5.0:
+                cvd_fail_msg = f"Severe CVD clash (min ΔE2000 = {pa.min_delta_e:.1f} < 10)"
+                _deduct("color_accessibility", 7.0, cvd_fail_msg)
+            elif pa.min_delta_e < 10.0:
+                cvd_fail_msg = f"Below CVD floor (min ΔE2000 = {pa.min_delta_e:.1f} < 10)"
+                _deduct("color_accessibility", 4.0, cvd_fail_msg)
+            elif pa.min_delta_e < 14.0:
+                _deduct("color_accessibility", 1.0, f"Moderate CVD separation (min ΔE2000 = {pa.min_delta_e:.1f})")
         if profile.grayscale_required and pa.min_delta_l < 15.0:
-            _deduct("color_accessibility", 4.0, f"Below grayscale floor (min ΔL* = {pa.min_delta_l:.1f} < 15)")
+            gray_fail_msg = f"Below grayscale floor (min ΔL* = {pa.min_delta_l:.1f} < 15)"
+            _deduct("color_accessibility", 5.0, gray_fail_msg)
 
-    # 7. Profile compliance
+    # 7. Profile compliance (forbids, layout engine, and physical slot width/height when requested)
     ff = fmap.get("figure.forbids")
     if ff and ff.level in {"fail", "warn"}:
         _deduct("profile_compliance", 5.0 * _count_items(ff), ff.message)
     fe = fmap.get("layout.engine")
     if fe and fe.level in {"fail", "warn"}:
         _deduct("profile_compliance", 5.0 if fe.level == "fail" else 2.0, fe.message)
+
+    dim_defects: list[dict] = []
+    fig_w_mm = float(fig.get_figwidth()) * 25.4
+    fig_h_mm = float(fig.get_figheight()) * 25.4
+    if width and width in profile.widths_mm:
+        target_w = float(profile.widths_mm[width])
+        if abs(fig_w_mm - target_w) > 3.0:
+            msg = f"Figure width {fig_w_mm:.1f} mm does not match {profile.name} '{width}' ({target_w:.1f} mm)"
+            _deduct("profile_compliance", 5.0, msg)
+            dim_defects.append({"id": "figure.width", "severity": "fail", "axis": "profile_compliance", "message": msg, "snippet": "", "bbox_frac": None, "tagged_src": None})
+    if profile.max_height_mm is not None and fig_h_mm > float(profile.max_height_mm) + 3.0:
+        msg = f"Figure height {fig_h_mm:.1f} mm exceeds {profile.name} max {profile.max_height_mm:.1f} mm"
+        _deduct("profile_compliance", 4.0, msg)
+        dim_defects.append({"id": "figure.height", "severity": "fail", "axis": "profile_compliance", "message": msg, "snippet": "", "bbox_frac": None, "tagged_src": None})
 
     # 8. Composition alignment
     fal = fmap.get("layout.alignment")
@@ -319,29 +354,43 @@ def score_figure(
             }
         )
 
-    if scores["color_accessibility"] < 7.0 and notes["color_accessibility"]:
+    if cvd_fail_msg is not None:
         defects.append(
             {
                 "id": "colour.cvd",
                 "severity": "fail",
                 "axis": "color_accessibility",
-                "message": notes["color_accessibility"][0],
+                "message": cvd_fail_msg,
                 "snippet": "",
                 "bbox_frac": None,
                 "tagged_src": None,
             }
         )
+    if gray_fail_msg is not None:
+        defects.append(
+            {
+                "id": "colour.grayscale",
+                "severity": "fail",
+                "axis": "color_accessibility",
+                "message": gray_fail_msg,
+                "snippet": "",
+                "bbox_frac": None,
+                "tagged_src": None,
+            }
+        )
+    defects.extend(dim_defects)
 
     n_fails = sum(1 for d in defects if d["severity"] == "fail")
     has_fail = n_fails > 0
-    total = min(raw_total, round(max(0.0, 7.35 - 0.55 * (n_fails - 1)), 2)) if has_fail else raw_total
-
-    if total >= 9.0 and not has_fail:
-        verdict = "ship"
-    elif total >= 7.5 and not has_fail:
+    if has_fail:
+        total = min(raw_total, round(max(0.0, 7.35 - 0.55 * (n_fails - 1)), 2))
+        verdict = "revise"
+    elif defects:
+        total = min(raw_total, 8.85)
         verdict = "polish"
     else:
-        verdict = "revise"
+        total = raw_total
+        verdict = "ship" if total >= 9.0 else "polish"
 
     return CriticScore(
         total=total,

@@ -784,9 +784,22 @@ def aligned_table(
     if auto_layout or col_x is None or col_ha is None:
         from figurista.typography import auto_table_layout
 
-        auto_spec = auto_table_layout(ax, headers, rows, fontsize=pt, span_x=span_x, y_top=y_top)
+        if x_coords_in_data:
+            x0_lim, x1_lim = ax.get_xlim()
+            x_rng = x1_lim - x0_lim if abs(x1_lim - x0_lim) > 1e-9 else 1.0
+            frac_span = (
+                max(0.0, min(1.0, (float(span_x[0]) - x0_lim) / x_rng)),
+                max(0.0, min(1.0, (float(span_x[1]) - x0_lim) / x_rng)),
+            )
+            if frac_span[1] <= frac_span[0] + 1e-4:
+                frac_span = (0.0, 1.0)
+            auto_spec = auto_table_layout(ax, headers, rows, fontsize=pt, span_x=frac_span, y_top=y_top)
+            mapped_col_x = [x0_lim + cx * x_rng for cx in auto_spec["col_x"]]
+        else:
+            auto_spec = auto_table_layout(ax, headers, rows, fontsize=pt, span_x=span_x, y_top=y_top)
+            mapped_col_x = auto_spec["col_x"]
         if col_x is None or auto_layout:
-            col_x = auto_spec["col_x"]
+            col_x = mapped_col_x
         if col_ha is None or auto_layout:
             col_ha = auto_spec["col_ha"]
         if auto_layout and row_ys is None:

@@ -29,6 +29,7 @@ _PROSE_SUBS: list[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]]] 
     (re.compile(r"!="), "\u2260"),
     (re.compile(r"-log10\b", re.IGNORECASE), lambda _m: r"$-\mathrm{log}_{10}$"),
     (re.compile(r"\blog10\b", re.IGNORECASE), lambda _m: r"$\mathrm{log}_{10}$"),
+    (re.compile(r"-log2\b", re.IGNORECASE), lambda _m: r"$-\mathrm{log}_2$"),
     (re.compile(r"\blog2\b", re.IGNORECASE), lambda _m: r"$\mathrm{log}_2$"),
     (re.compile(r"(\b\d+(?:\.\d+)?)\s+x\s+(?=\d+(?:\.\d+)?\b)"), "\\1 \u00d7 "),
 ]
@@ -67,7 +68,7 @@ def balance_headline(text: str, *, max_chars: int = 48, max_lines: int = 2) -> s
         return joined
 
     n = len(words)
-    needed_lines = min(max_lines, max(2, math.ceil(len(joined) / max(max_chars, 8))))
+    needed_lines = min(max_lines, n, max(2, math.ceil(len(joined) / max(max_chars, 8))))
     target = len(joined) / needed_lines
 
     def _line_len(i: int, j: int) -> int:
@@ -147,10 +148,13 @@ def measure_text_px(
 
 
 def ensure_mathtext_floor(fontsize: float, profile: Profile, text: str) -> float:
-    """Lift parent font size when text contains mathtext subscripts/superscripts so glyphs clear profile.text_pt[0]."""
+    """Lift parent font size when text contains mathtext subscripts/superscripts while respecting profile.text_pt[1]."""
     pt = float(fontsize)
     if re.search(r"\$[^$]*[_^][^$]*\$", str(text)):
-        return max(pt, float(profile.text_pt[0]) / 0.70)
+        floor_pt = float(profile.text_pt[0]) / 0.70
+        if profile.text_pt[1] is not None:
+            floor_pt = min(floor_pt, float(profile.text_pt[1]))
+        return max(pt, floor_pt)
     return pt
 
 
@@ -165,13 +169,20 @@ def auto_table_layout(
     y_top: float = 0.96,
 ) -> dict:
     """Compute glyph-verified col_x, col_ha, row_h, and header_drop in axes coordinates with zero column/rule overlap."""
-    raw_pt = matplotlib.rcParams.get("xtick.labelsize", matplotlib.rcParams.get("font.size", 7.0))
-    pt = float(fontsize) if fontsize is not None else float(raw_pt)
+    from figurista.craft import _rc_font_pt
+
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(fig=ax.figure)
     dpi = float(getattr(ax.figure, "dpi", 100.0) or 100.0)
     px_per_pt = dpi / 72.0
-    pos = ax.get_position()
-    ax_w_px = max(float(ax.figure.get_figwidth()) * dpi * max(float(pos.width), 0.05), 40.0)
-    ax_h_px = max(float(ax.figure.get_figheight()) * dpi * max(float(pos.height), 0.05), 30.0)
+    try:
+        ax.figure.canvas.draw()
+        ax_bb = ax.get_window_extent(ax.figure.canvas.get_renderer())
+        ax_w_px = max(float(ax_bb.width), 40.0)
+        ax_h_px = max(float(ax_bb.height), 30.0)
+    except Exception:
+        pos = ax.get_position()
+        ax_w_px = max(float(ax.figure.get_figwidth()) * dpi * max(float(pos.width), 0.05), 40.0)
+        ax_h_px = max(float(ax.figure.get_figheight()) * dpi * max(float(pos.height), 0.05), 30.0)
 
     n_cols = len(headers)
     if n_cols == 0:
@@ -199,9 +210,9 @@ def auto_table_layout(
             max_row_h_px = max(max_row_h_px, vh)
         col_w_px.append(max(cw, pt * px_per_pt * 2.0))
 
-    span_w = max(float(span_x[1]) - float(span_x[0]), 0.1)
+    span_w = max(float(span_x[1]) - float(span_x[0]), 0.05)
     pad_edge = min(0.02 * span_w, 4.0 * px_per_pt / ax_w_px)
-    usable_w_frac = max(span_w - 2.0 * pad_edge, 0.2)
+    usable_w_frac = max(span_w - 2.0 * pad_edge, 0.5 * span_w)
     usable_w_px = usable_w_frac * ax_w_px
     gap_px = min_col_gap_pt * px_per_pt
 
@@ -224,13 +235,16 @@ def auto_table_layout(
         cursor_px += w_c + eff_gap_px * scale
 
     hdr_pad_px = max(3.0 * px_per_pt, 0.35 * pt * px_per_pt)
-    rule_y = y_top - (max_hdr_h_px + 1.15 * hdr_pad_px) / ax_h_px
-    header_base_y = rule_y + (0.65 * hdr_pad_px) / ax_h_px
-    header_drop = min(0.45, (max_hdr_h_px + 2.0 * hdr_pad_px) / ax_h_px)
+    raw_rule_drop = (max_hdr_h_px + 1.15 * hdr_pad_px) / ax_h_px
+    max_rule_drop = max(0.22, min(0.55, float(y_top) - 0.22))
+    rule_drop = min(raw_rule_drop, max_rule_drop)
+    rule_y = float(y_top) - rule_drop
+    header_base_y = rule_y + min((0.65 * hdr_pad_px) / ax_h_px, 0.35 * rule_drop)
+    row_gap = min((0.85 * hdr_pad_px) / ax_h_px, max(0.01, (rule_y - 0.04) * 0.15))
+    header_drop = rule_drop + row_gap
     n_rows = max(len(rows), 1)
-    min_row_h = (max(max_row_h_px, pt * px_per_pt) + 4.0 * px_per_pt) / ax_h_px
-    avail_rows = max(y_top - header_drop - 0.03, 0.15)
-    row_h = min(max(min_row_h, avail_rows / n_rows), avail_rows / n_rows)
+    avail_rows = max(float(y_top) - header_drop - 0.03, 0.08)
+    row_h = avail_rows / n_rows
 
     return {
         "col_x": col_x,

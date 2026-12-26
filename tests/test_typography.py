@@ -14,6 +14,7 @@ def test_smart_typo_unicode_math_and_preserves_mathtext_and_sci_notation():
     assert smart_typo("10 x 20 x 30 um2 (+/- 0.5 degC)") == "10 \u00d7 20 \u00d7 30 \u00b5m\u00b2 (\u00b1 0.5 \u00b0C)"
     assert smart_typo("A -> B <-> C (p <= 0.05, n >= 10, x != 0)") == "A \u2192 B \u2194 C (p \u2264 0.05, n \u2265 10, x \u2260 0)"
     assert smart_typo("-log10(FDR) vs log2 FC, R^2 = 0.84") == r"$-\mathrm{log}_{10}$(FDR) vs $\mathrm{log}_2$ FC, R" + "\u00b2 = 0.84"
+    assert smart_typo("-log2(x)") == r"$-\mathrm{log}_2$(x)"
     # Unary minus on numeric values becomes true Unicode minus, without mangling scientific notation or $...$ math
     assert smart_typo("Delta = -1.5, ref: -12, range -5 to +5, P < 1e-4") == "Delta = \u22121.5, ref: \u221212, range \u22125 to +5, P < 1e-4"
     preserved = r"$-\mathrm{log}_{10}(\mathrm{FDR})$ with -3.2 shift"
@@ -35,6 +36,10 @@ def test_balance_headline_avoids_widows_and_balances_lines():
     long_txt = "Global mean surface temperature rose rapidly after 1980 across both hemispheres"
     out3 = balance_headline(long_txt, max_chars=30, max_lines=3)
     assert 2 <= len(out3.splitlines()) <= 3
+    # When needed_lines > word count, still wraps up to len(words) lines cleanly
+    three_long = "Electroencephalography Spectrophotometry Immunohistochemistry"
+    wrapped_three = balance_headline(three_long, max_chars=18, max_lines=4)
+    assert len(wrapped_three.splitlines()) == 3
 
 
 def test_measure_text_px_and_ensure_mathtext_floor():
@@ -44,7 +49,11 @@ def test_measure_text_px_and_ensure_mathtext_floor():
     assert ensure_mathtext_floor(6.0, pnas, r"$-\mathrm{log}_{10}(\mathrm{FDR})$") >= pnas.text_pt[0] / 0.70 - 1e-6
     assert ensure_mathtext_floor(6.0, pnas, "Plain label") == 6.0
 
+    # Must respect profile.text_pt[1] upper cap on nature (5-7 pt) and neutral (6-8 pt)
     nat = load_profile("nature")
+    neu = load_profile("neutral")
+    assert ensure_mathtext_floor(6.0, nat, r"$-\mathrm{log}_{10}(p)$") == pytest.approx(7.0)
+    assert ensure_mathtext_floor(6.0, neu, r"$-\mathrm{log}_{10}(p)$") == pytest.approx(8.0)
     with figure(nat, "double", 70, look="journal") as fig:
         ax = fig.add_subplot()
         w_short, h_one = measure_text_px(ax, "Short", fontsize=7.0)
@@ -81,3 +90,14 @@ def test_auto_table_layout_and_aligned_table_zero_collision():
 
         fmap = {f.id: f for f in check_figure(fig, els)}
         assert fmap["layout.collision"].level == "ok", fmap["layout.collision"]
+
+    # Short compact axis + default string rcParams ('medium') must keep y_cur strictly below rule_y
+    import matplotlib.pyplot as plt
+
+    with plt.rc_context({"xtick.labelsize": "medium"}):
+        fig_s = plt.figure(figsize=(3.0, 1.0))
+        ax_s = fig_s.add_axes([0.05, 0.1, 0.9, 0.4])
+        spec_s = auto_table_layout(ax_s, ["Col A", "Long\nHeader\nB"], [["x", "1.0"], ["y", "2.0"]])
+        assert (spec_s["y_top"] - spec_s["header_drop"]) < spec_s["rule_y"]
+        assert spec_s["row_h"] > 0
+        plt.close(fig_s)

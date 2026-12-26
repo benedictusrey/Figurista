@@ -40,10 +40,14 @@ def pack_labels_1d(targets: list[float], min_sep: float, lo: float, hi: float) -
         return [float(min(max(targets[0], lo), hi))]
     lo_f, hi_f = float(min(lo, hi)), float(max(lo, hi))
     sep = max(float(min_sep), 0.0)
-    if (n - 1) * sep >= (hi_f - lo_f):
-        return [float(v) for v in np.linspace(lo_f, hi_f, n)]
-
     order = sorted(range(n), key=lambda i: float(targets[i]))
+    if (n - 1) * sep >= (hi_f - lo_f):
+        even = np.linspace(lo_f, hi_f, n)
+        out = [0.0] * n
+        for rank, orig_i in enumerate(order):
+            out[orig_i] = float(even[rank])
+        return out
+
     z_hi = hi_f - (n - 1) * sep
     blocks: list[list[float]] = []  # [sum_z, count]
     for rank, orig_i in enumerate(order):
@@ -297,8 +301,14 @@ def find_free_pocket(
         r_max_b = min(r_hi_lim, int(math.floor((py_hi - g.y0) / g.cell_h)) - bh)
         if c_max_b >= c_min_b:
             c_lo_lim, c_hi_lim = c_min_b, c_max_b
+        else:
+            c_mid = int(np.clip(round(0.5 * (c_min_b + c_max_b)), 1, max(1, g.width - bw - 1)))
+            c_lo_lim = c_hi_lim = c_mid
         if r_max_b >= r_min_b:
             r_lo_lim, r_hi_lim = r_min_b, r_max_b
+        else:
+            r_mid = int(np.clip(round(0.5 * (r_min_b + r_max_b)), 1, max(1, g.height - bh - 1)))
+            r_lo_lim = r_hi_lim = r_mid
 
     rs = np.arange(r_lo_lim, r_hi_lim + 1)
     cs = np.arange(c_lo_lim, c_hi_lim + 1)
@@ -521,8 +531,27 @@ def auto_headroom(
     if not math.isfinite(y_min_data):
         y_min_data = min(cur_lo, cur_hi)
 
-    span = max(y_max_data - min(cur_lo, y_min_data), abs(cur_hi - cur_lo), 1e-6)
     head_frac = 0.13 * max(int(brackets), 0) + (0.11 if top_note else 0.0) + max(float(extra_frac), 0.0)
-    new_hi = max(float(cur_hi), y_max_data + span * head_frac)
+    is_log = ax.get_yscale() == "log"
+    inverted = float(cur_lo) > float(cur_hi)
+
+    if is_log:
+        if inverted:
+            lo_pos = max(min(float(cur_hi), y_min_data), 1e-12)
+            hi_pos = max(float(cur_lo), y_max_data, lo_pos * 1.1)
+            span_log = max(math.log10(hi_pos) - math.log10(lo_pos), 0.2)
+            new_hi = min(float(cur_hi), 10.0 ** (math.log10(max(y_min_data, 1e-12)) - span_log * head_frac))
+        else:
+            lo_pos = max(min(float(cur_lo), y_min_data), 1e-12)
+            hi_pos = max(y_max_data, float(cur_hi), lo_pos * 1.1)
+            span_log = max(math.log10(hi_pos) - math.log10(lo_pos), 0.2)
+            new_hi = max(float(cur_hi), 10.0 ** (math.log10(max(y_max_data, 1e-12)) + span_log * head_frac))
+    elif inverted:
+        span = max(max(float(cur_lo), y_max_data) - y_min_data, abs(cur_lo - cur_hi), 1e-6)
+        new_hi = min(float(cur_hi), y_min_data - span * head_frac)
+    else:
+        span = max(y_max_data - min(cur_lo, y_min_data), abs(cur_hi - cur_lo), 1e-6)
+        new_hi = max(float(cur_hi), y_max_data + span * head_frac)
+
     ax.set_ylim(float(cur_lo), float(new_hi))
     return (float(cur_lo), float(new_hi))

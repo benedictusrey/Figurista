@@ -26,10 +26,19 @@ def test_normalize_contrast_and_smart_crop_roi():
     assert cropped.shape[0] < 130  # trimmed dead background cleanly
     assert r0 <= 70 and r1 >= 120 and c0 <= 85 and c1 >= 135
 
-    # Constant image must never crash or divide by zero
+    # Constant image, NaN pixels, and 1D arrays must never crash or leave NaNs
     flat = np.full((40, 40), 5.0)
     norm_flat, lo_f, hi_f = normalize_contrast(flat)
     assert np.all(norm_flat == 0.0) and lo_f == hi_f == 5.0
+    img_nan = img.copy()
+    img_nan[0, 0] = np.nan
+    norm_nan, _, _ = normalize_contrast(img_nan)
+    assert np.all(np.isfinite(norm_nan))
+    c_nan, _ = smart_crop_roi(img_nan)
+    assert c_nan.shape[0] < 130
+    arr1d = np.zeros(10)
+    c1d, box1d = smart_crop_roi(arr1d)
+    assert c1d.shape == (10,) and box1d == (0, 10, 0, 0)
 
 
 def test_smart_scale_bar_auto_corner_and_contrast():
@@ -52,6 +61,21 @@ def test_smart_scale_bar_auto_corner_and_contrast():
         fmap = {f.id: f for f in check_figure(fig, plos)}
         assert fmap["figure.text_min"].level == "ok"
 
+    # Exact physical scale bar length (never clamped/falsified), rounding, validation, and origin='lower'
+    with figure(plos, "single", 70, look="journal") as fig2:
+        ax2 = fig2.add_subplot()
+        ax2.imshow(img, cmap="viridis", extent=[0.0, 25.0, 25.0, 0.0])
+        info_exact = smart_scale_bar(ax2, img, pixel_size_um=25.0 / 160.0, bar_um=1.0, corner="bottom-left")
+        drawn_len = abs(float(ax2.lines[-1].get_xdata()[1]) - float(ax2.lines[-1].get_xdata()[0]))
+        assert drawn_len == pytest.approx(1.0, rel=1e-4)
+        assert info_exact["label"] == "1 \u00b5m"
+        info_rnd = smart_scale_bar(ax2, img, pixel_size_um=25.0 / 160.0, bar_um=4.9999999, corner="top-left")
+        assert info_rnd["label"] == "5 \u00b5m"
+        with pytest.raises(ValueError):
+            smart_scale_bar(ax2, img, pixel_size_um=0.0)
+        with pytest.raises(ValueError):
+            smart_scale_bar(ax2, img, pixel_size_um=0.2, bar_um=500.0)
+
 
 def test_composite_fluorescence_cvd_safe_and_zoom_inset_passes_preflight():
     from figurista.imaging import add_zoom_inset, composite_fluorescence
@@ -69,8 +93,14 @@ def test_composite_fluorescence_cvd_safe_and_zoom_inset_passes_preflight():
     nat = load_profile("nature")
     with figure(nat, "single", 75, look="journal") as fig:
         ax = fig.add_subplot()
-        ax.imshow(ch1 + 0.5 * ch2, cmap="viridis", extent=[0, 20, 0, 20])
-        ax_in = add_zoom_inset(ax, ch1 + 0.5 * ch2, (5.0, 5.0, 6.0, 6.0), extent=(0.0, 20.0, 0.0, 20.0))
+        ax.imshow(ch1 + 0.5 * ch2, cmap="viridis")  # default origin='upper' -> inverted y (79.5, -0.5)
+        ax_in = add_zoom_inset(ax, ch1 + 0.5 * ch2, (20.0, 20.0, 30.0, 30.0))
         assert getattr(ax_in, "_figurista_inset", False) is True
+        in_y0, in_y1 = ax_in.get_ylim()
+        assert in_y0 > in_y1, f"Zoom inset flipped default origin='upper' micrograph: {(in_y0, in_y1)}"
         fmap = {f.id: f for f in check_figure(fig, nat)}
         assert fmap["layout.geometry"].level == "ok", fmap["layout.geometry"]
+    with pytest.raises(ValueError):
+        composite_fluorescence({"A": ch1}, palette="jet")
+    with pytest.raises(ValueError):
+        composite_fluorescence({"A": np.zeros((10, 10, 3))})

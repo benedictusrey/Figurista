@@ -22,9 +22,9 @@ def test_pack_labels_1d_pava_optimal_non_overlapping():
     # Uncrowded top point should remain near 12.0
     assert packed[3] == pytest.approx(12.0, abs=0.05)
 
-    # Tight container gracefully spreads evenly inside [lo, hi]
-    tight = pack_labels_1d([1.0, 1.1, 1.2, 1.3], min_sep=5.0, lo=0.0, hi=6.0)
-    assert tight[0] == pytest.approx(0.0) and tight[-1] == pytest.approx(6.0)
+    # Tight container gracefully preserves sorted order for unsorted targets
+    tight = pack_labels_1d([10.0, 2.0, 6.0], min_sep=5.0, lo=0.0, hi=6.0)
+    assert tight == pytest.approx([6.0, 0.0, 3.0])
 
 
 def test_obstacle_grid_find_free_pocket_and_smart_annotate_avoid_curves_and_scatter():
@@ -100,3 +100,22 @@ def test_smart_annotate_avoids_crossing_existing_leaders():
         p2a = tuple(float(v) for v in ax.transData.transform(a2.xy))
         p2b = tuple(float(v) for v in ax.transData.transform(a2.xyann))
         assert not _segments_intersect(p1a, p1b, p2a, p2b), "Neighboring annotation leaders must not cross"
+
+
+def test_auto_headroom_preserves_inverted_and_expands_log_axes():
+    from figurista.spatial import auto_headroom
+
+    nat = load_profile("nature")
+    with figure(nat, "single", 70, look="journal") as fig:
+        ax_inv = fig.add_subplot(1, 2, 1)
+        ax_inv.plot([0, 1, 2], [2.0, 5.0, 8.0])
+        ax_inv.set_ylim(10.0, 0.0)
+        lo_i, hi_i = auto_headroom(ax_inv, brackets=1, top_note=True)
+        assert lo_i == pytest.approx(10.0) and hi_i < 0.0, f"Inverted y corrupted: {(lo_i, hi_i)}"
+
+        ax_log = fig.add_subplot(1, 2, 2)
+        ax_log.plot([0, 1, 2], [1.0, 100.0, 1000.0])
+        ax_log.set_yscale("log")
+        ax_log.set_ylim(1.0, 1000.0)
+        lo_l, hi_l = auto_headroom(ax_log, brackets=1, top_note=True)
+        assert lo_l == pytest.approx(1.0) and hi_l >= 10.0 ** (3.0 + 3.0 * 0.20)

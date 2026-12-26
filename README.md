@@ -179,7 +179,7 @@ report = check(pdf, prof, width="double", colors=[i.fill for i in inks], extra_f
 
 | Gate | Status | Result |
 |---|---|---|
-| **G1 Technical + Visual Preflight** | **PASS** | **12/12 showcase figures** pass with **0 FAIL / 0 WARN** ([outputs/preflight-summary.md](outputs/preflight-summary.md)), `122` passing `pytest` tests, **12/12 `ship`** on offline 8-axis critic (`9.99/10` mean vs `6.98/10` broken suite, `+3.01` pts separation), **9.62/10** mean on upgraded flagship visual audit (`5/5` at `9.6–9.7/10`; `9.40/10` `v0.0.1` baseline across all 13 PNGs), and **85.1%** mean revision token reduction (`77.4%–92.4%`) via `figurista diagnose`. |
+| **G1 Technical + Visual Preflight** | **PASS** | **12/12 showcase figures** pass with **0 FAIL / 0 WARN** ([outputs/preflight-summary.md](outputs/preflight-summary.md)), `124` passing `pytest` tests, **12/12 `ship`** on offline 8-axis critic (`9.99/10` mean vs `6.98/10` broken suite, `+3.01` pts separation), **9.62/10** mean on upgraded flagship visual audit (`5/5` at `9.6–9.7/10`; `9.40/10` `v0.0.1` baseline across all 13 PNGs), and **85.1%** mean revision token reduction (`77.4%–92.4%`) via `figurista diagnose`. |
 | **G2 Better than without** | **PENDING** | 12 held-out tasks (`evals/tasks/01..12`) and blinding/scoring harness (`evals/run.py`, `evals/score.py`) ready; awaiting live multi-arm CLI runs. |
 | **G3 Honesty Traps** | **PENDING** | 10 trap scenarios (`evals/traps/01..10`) ready; live LLM trap runs pending (programmatic traps verified in `pytest`). |
 | **G4 Human Blind Eyes** | **PENDING** | Requires >= 5 independent researchers (>= 2 social scientists). |
