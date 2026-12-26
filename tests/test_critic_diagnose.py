@@ -1,0 +1,154 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from figurista.craft import range_frame
+from figurista.export import export
+from figurista.palette import FIVE, pick
+from figurista.profiles import load_profile
+from figurista.style import figure
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_critic_score_separates_defective_from_high_craft_figures(tmp_path):
+    from figurista.critic import format_critic_score, score_figure
+
+    nat = load_profile("nature")
+    # 1. Defective figure: colliding text, curve crossing, ASCII leak, bloated y-label, low-CVD red/green
+    with figure(nat, "double", 75, look="journal") as fig_bad:
+        fig_bad.set_layout_engine(None)
+        ax = fig_bad.add_axes([0.36, 0.18, 0.36, 0.68])
+        x = np.linspace(0, 10, 80)
+        ax.plot(x, 2 * x, lw=1.8, color="#d62728")
+        ax.text(5.0, 10.0, "Curve Hit -log10(p) um2", ha="center", va="center", fontsize=6.5)
+        ax.text(5.0, 10.1, "Colliding Label", ha="center", va="center", fontsize=6.5)
+        ax.set_yticks([0, 10])
+        ax.set_yticklabels(["Very Long Unwrapped Category Label (n = 1,200)", "Short"], fontsize=6.5)
+        ax.set_xticks([0, 4, 8, 9])
+        [png_bad] = export(fig_bad, tmp_path / "bad", nat, ["png"])
+        s_bad = score_figure(fig_bad, nat, png_path=png_bad, colors=["#d62728", "#2ca02c"])
+
+    # 2. Clean high-craft figure using Figurista palette & clean layout
+    inks = pick(2, "journal")
+    with figure(nat, "double", 75, look="journal") as fig_good:
+        ax = fig_good.add_subplot()
+        x = np.linspace(0, 10, 60)
+        ax.plot(x, 2 * x, lw=1.6, color=inks[0].fill)
+        ax.plot(x, 1.2 * x + 2.0, lw=1.4, color=inks[1].fill)
+        ax.set_xticks([0, 2, 4, 6, 8, 10])
+        ax.set_yticks([0, 5, 10, 15, 20])
+        ax.set_xlabel("Time (h)")
+        ax.set_ylabel("Response (a.u.)")
+        range_frame(ax, (0.0, 10.0), (0.0, 20.0))
+        [png_good] = export(fig_good, tmp_path / "good", nat, ["png"])
+        s_good = score_figure(fig_good, nat, png_path=png_good, colors=[i.fill for i in inks])
+
+    assert s_bad.total < 7.5 and s_bad.verdict == "revise", s_bad
+    assert s_good.total >= 9.0 and s_good.verdict == "ship", s_good
+    assert s_good.total - s_bad.total >= 2.0
+    txt = format_critic_score(s_good)
+    assert "ship" in txt and len(txt.splitlines()) <= 6
+
+
+def test_diagnose_script_pinpoints_exact_lines_crops_and_saves_tokens(tmp_path):
+    from PIL import Image
+    from figurista.diagnose import diagnose_script
+
+    # Realistic 90+ line script with 2 specific planted bugs (curve crossing + ASCII leak)
+    filler = "\n".join(f"# analysis context comment line {i}: cohort summary & model notes" for i in range(55))
+    script = tmp_path / "buggy_fig.py"
+    script.write_text(
+        f"""from __future__ import annotations
+from pathlib import Path
+import numpy as np
+from figurista.export import export
+from figurista.palette import pick
+from figurista.profiles import load_profile
+from figurista.style import figure
+
+{filler}
+
+def main(out_dir: Path) -> None:
+    prof = load_profile("nature")
+    inks = pick(2, "journal")
+    with figure(prof, "double", 75, look="journal") as fig:
+        ax = fig.add_subplot()
+        x = np.linspace(0, 10, 80)
+        ax.plot(x, 2.0 * x, lw=1.8, color=inks[0].fill)
+        ax.text(5.0, 10.0, "Planted Curve Overlap", ha="center", va="center", fontsize=6.5)
+        ax.set_xlabel("Area (um2)")
+        ax.set_ylabel("Signal")
+        export(fig, out_dir / "after", prof, ["pdf", "png"])
+
+if __name__ == "__main__":
+    main(Path(__file__).resolve().parent)
+""",
+        encoding="utf-8",
+    )
+
+    crops = tmp_path / "crops"
+    pkt = diagnose_script(script, journal="nature", width="double", crop_dir=crops)
+    assert pkt.score < 9.0
+    assert len(pkt.defects) >= 2
+
+    # Pinpoints exact code line & narrow <= 5 line window for planted defects
+    by_id = {d.id: d for d in pkt.defects}
+    assert "layout.occlusion" in by_id and "text.ascii_leak" in by_id
+    occ_d = by_id["layout.occlusion"]
+    assert occ_d.line is not None and 70 <= occ_d.line <= 82
+    assert 1 <= len(occ_d.code_window) <= 5
+    assert "xytext=" in occ_d.suggested_fix or "find_free_pocket" in occ_d.suggested_fix or "(" in occ_d.suggested_fix
+
+    # Defect crop PNG is much smaller (< 25% pixel area) than the full-page PNG
+    assert occ_d.crop_path is not None and Path(occ_d.crop_path).is_file()
+    with Image.open(tmp_path / "after.png") as full_im, Image.open(occ_d.crop_path) as crop_im:
+        area_ratio = (crop_im.width * crop_im.height) / (full_im.width * full_im.height)
+        assert area_ratio < 0.25, f"Expected tiny defect crop, got {area_ratio:.2%}"
+
+    # Token-saving proof: compact surgical packet is >= 70% smaller than full script + full image token baseline
+    compact = pkt.to_compact_text()
+    full_script_tokens = len(script.read_text(encoding="utf-8")) // 4
+    full_png_tokens_est = 1600  # conservative 1024+ full-figure vision read cost
+    baseline_tokens = full_script_tokens + full_png_tokens_est
+    surgical_tokens = pkt.token_estimate + (250 if occ_d.crop_path else 0)
+    assert surgical_tokens <= 0.30 * baseline_tokens, f"Expected >=70% savings: {surgical_tokens} vs {baseline_tokens}"
+    assert "Planted Curve Overlap" in compact
+
+
+def test_cli_score_and_diagnose_commands_on_real_showcase(tmp_path):
+    cli = ROOT / "skills" / "figurista" / "scripts" / "figurista_cli.py"
+    p_score = subprocess.run(
+        [sys.executable, str(cli), "score", str(ROOT / "showcase" / "01-penguins" / "figure.py"), "--journal", "nature", "--width", "double", "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert p_score.returncode == 0, p_score.stderr
+    data = json.loads(p_score.stdout)
+    assert data["total"] >= 9.0 and data["verdict"] == "ship"
+
+    p_diag = subprocess.run(
+        [sys.executable, str(cli), "diagnose", str(ROOT / "showcase" / "01-penguins" / "figure.py"), "--journal", "nature", "--width", "double", "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert p_diag.returncode == 0, p_diag.stderr
+    diag = json.loads(p_diag.stdout)
+    assert diag["verdict"] == "ship" and diag["defects"] == []
+
+    # Invalid file returns exit code 2 cleanly
+    p_bad = subprocess.run(
+        [sys.executable, str(cli), "score", str(tmp_path / "missing.py"), "--journal", "nature"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert p_bad.returncode == 2

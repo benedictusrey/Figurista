@@ -1,17 +1,20 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from figurista.advise import advise_dataset, format_advice
+from figurista.critic import format_critic_score
+from figurista.diagnose import diagnose_script
 from figurista.palette import _hex_to_rgb
 from figurista.preflight import check, format_report, match
 from figurista.profiles import UnverifiedJournal, load_profile
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="figurista", description="Figurista data advisor, preflight checker, and matcher")
+    parser = argparse.ArgumentParser(prog="figurista", description="Figurista data advisor, preflight checker, critic scorer, and surgical diagnostician")
     sub = parser.add_subparsers(dest="cmd")
 
     p_advise = sub.add_parser("advise", help="Inspect dataset read-only and emit optimal figure blueprint")
@@ -31,6 +34,21 @@ def main(argv: list[str] | None = None) -> int:
     p_match.add_argument("file", type=Path)
     p_match.add_argument("--colors", default="", help="Comma-separated hex colours")
 
+    p_score = sub.add_parser("score", help="Compute offline 8-axis visual critic score (0-10) for a figure script")
+    p_score.add_argument("file", type=Path)
+    p_score.add_argument("--journal", default="neutral")
+    p_score.add_argument("--width", default="double")
+    p_score.add_argument("--colors", default="", help="Comma-separated hex colours")
+    p_score.add_argument("--json", action="store_true", dest="as_json")
+
+    p_diag = sub.add_parser("diagnose", help="Emit compact surgical line-pinpointed defect packet and optional crops")
+    p_diag.add_argument("file", type=Path)
+    p_diag.add_argument("--journal", default="neutral")
+    p_diag.add_argument("--width", default="double")
+    p_diag.add_argument("--crops", type=Path, default=None, help="Directory to write tiny zoomed defect PNG crops")
+    p_diag.add_argument("--colors", default="", help="Comma-separated hex colours")
+    p_diag.add_argument("--json", action="store_true", dest="as_json")
+
     args = parser.parse_args(argv)
     if not args.cmd:
         parser.print_help()
@@ -41,15 +59,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.cmd == "advise":
-        import json as _json
-
         try:
             adv = advise_dataset(args.file, journal=args.journal, claim=args.claim)
         except (UnverifiedJournal, FileNotFoundError, ValueError, OSError) as exc:
             print(str(exc), file=sys.stderr)
             return 2
         if args.as_json:
-            print(_json.dumps(adv.to_dict(), indent=2))
+            print(json.dumps(adv.to_dict(), indent=2))
         else:
             print(format_advice(adv))
         return 0
@@ -97,6 +113,48 @@ def main(argv: list[str] | None = None) -> int:
         for name, rep in reports.items():
             fails = ", ".join(f.id for f in rep.findings if f.level == "fail") or "-"
             print(f"{name:18s} | {'PASS' if rep.passed else 'FAIL':6s} | {fails}")
+        return 0
+
+    if args.cmd == "score":
+        try:
+            load_profile(args.journal)
+            pkt = diagnose_script(args.file, journal=args.journal, width=args.width, colors=colors)
+        except (UnverifiedJournal, FileNotFoundError, ValueError, RuntimeError, OSError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        except Exception as exc:
+            print(f"Could not score '{args.file}': {exc}", file=sys.stderr)
+            return 2
+        cs = pkt.critic_score
+        if cs is None:
+            print(f"Could not compute critic score for '{args.file}'.", file=sys.stderr)
+            return 2
+        if args.as_json:
+            print(json.dumps(cs.to_dict(), indent=2))
+        else:
+            print(format_critic_score(cs))
+        return 0 if cs.verdict in {"ship", "polish"} else 1
+
+    if args.cmd == "diagnose":
+        try:
+            load_profile(args.journal)
+            pkt = diagnose_script(
+                args.file,
+                journal=args.journal,
+                width=args.width,
+                crop_dir=args.crops,
+                colors=colors,
+            )
+        except (UnverifiedJournal, FileNotFoundError, ValueError, RuntimeError, OSError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        except Exception as exc:
+            print(f"Could not diagnose '{args.file}': {exc}", file=sys.stderr)
+            return 2
+        if args.as_json:
+            print(json.dumps(pkt.to_dict(), indent=2))
+        else:
+            print(pkt.to_compact_text())
         return 0
 
     return 2
