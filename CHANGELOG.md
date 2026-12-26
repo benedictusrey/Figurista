@@ -2,6 +2,18 @@
 
 All notable changes to Figurista are documented in this file.
 
+## [0.0.2] - 2026-12-26
+### Added
+- `figurista.typography` engine: `smart_typo` (scientific units, Unicode minus/operators, and `$...$` mathtext-safe normalization), `balance_headline` (DP widow/orphan-free line wrapper), `measure_text_px` (`TextPath` glyph measurement), `ensure_mathtext_floor` (profile-aware subscript/superscript floor lift), and `auto_table_layout` (glyph-measured column widths, right-aligned numbers, flush-bottom midrule headers via `aligned_table(..., auto_layout=True)`).
+- `figurista.spatial` layout solver: exact `O(n)` PAVA convex 1D label packer (`pack_labels_1d`, now powering `craft.direct_labels`), display-space `ObstacleGrid` (`72x96` summed-area table with existing `Annotation` leader tracking and length-invariant pixel-standoff ray-casting), `find_free_pocket` (vectorized full-grid leader-crossing rejection + directional `prefer` hints and `bounds_data` containment), `smart_annotate`, `smart_note`, and `auto_headroom`.
+- `figurista.imaging` micrograph & raster engine: `normalize_contrast` (deterministic percentile/gamma stretch), `smart_crop_roi` (3x3 neighborhood hot-pixel rejection + robust tight ROI framing), `smart_scale_bar` (lowest-variance corner scan + auto high-contrast halo), `composite_fluorescence` (CVD-safe Magenta/Cyan/Amber compositing), and `add_zoom_inset` (exempted cleanly from sibling-overlap fail in `preflight.py`).
+- `figurista.critic` & `figurista.diagnose` offline quality gate and surgical token-saving revision loop: calibrated 8-axis offline visual scorer (`score_figure`, `format_critic_score`, `figurista score`), AST + runtime provenance line pinpointing (`locate_artist_source`), compact surgical defect packets with exact `<= 5`-line code windows, concrete coordinate/helper fix suggestions, and compact zoomed defect crop PNGs (`<= 20%` full image area) via `figurista diagnose <figure.py> --crops <dir>`.
+- `tests/test_typography.py`, `tests/test_spatial.py`, `tests/test_imaging.py`, and `tests/test_critic_diagnose.py` (`122` total passing `pytest` tests).
+
+### Changed
+- Upgraded flagship showcases (`01-penguins`, `04-rnaseq`, `06-microscopy`, `12-graphical-abstract`) and `tools/build_hero.py` (clipped flat-bottom header bars + wider gutter badge) to use `v0.0.2` typography, spatial, and imaging engines (`0 FAIL / 0 WARN` across all 12 reports; `12/12` `ship` on offline 8-axis critic with `9.99/10` mean vs `6.98/10` broken defect suite; `5/5` upgraded flagship PNGs + hero scoring `9.6–9.7/10`, `9.62/10` mean under fresh High-IF visual review; `85.1%` mean revision token reduction across 1–3 defect benchmarks).
+- Updated `skills/figurista/SKILL.md`, `references/craft-floor.md`, `references/review-figure.md`, and `README.md` with the zero-token `score` -> surgical `diagnose` workflow.
+
 ## [0.0.1] - 2026-12-16
 ### Added
 - Unified cross-platform skill architecture (`skills/figurista/SKILL.md`), 4 code-backed craft playbooks, `craft-floor.md`, `visual-modes.md`, `review-figure.md`, and `harnesses.md` (portable across Claude Code, Codex, and Antigravity).

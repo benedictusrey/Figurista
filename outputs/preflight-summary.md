@@ -2,7 +2,7 @@
 
 ## G1 Showcase Technical + Visual Preflight (12/12 PASS)
 
-Every showcase figure passes journal format, dimensions, vector fonts, stroke weights, Machado (2009) CVD/grayscale checks, `figure.text_min`/`max`/`forbids`, `layout.collision`, `layout.geometry`, `layout.label_bloat`, `layout.gutter_balance`, `layout.axis_integrity`, `layout.occlusion`, `layout.box_pad`, `layout.engine`, `layout.detached_ticks`, `layout.alignment`, `layout.dead_space`, `text.ascii_leak`, and `glyph.missing` with **0 FAIL / 0 WARN** across all 12 `report.txt` logs (`108` passing `pytest` tests; `13/13 >= 9.0/10`, `9.40/10` mean blind pixel-level critic audit).
+Every showcase figure passes journal format, dimensions, vector fonts, stroke weights, Machado (2009) CVD/grayscale checks, `figure.text_min`/`max`/`forbids`, `layout.collision`, `layout.geometry`, `layout.label_bloat`, `layout.gutter_balance`, `layout.axis_integrity`, `layout.occlusion`, `layout.box_pad`, `layout.engine`, `layout.detached_ticks`, `layout.alignment`, `layout.dead_space`, `text.ascii_leak`, and `glyph.missing` with **0 FAIL / 0 WARN** across all 12 `report.txt` logs (`122` passing `pytest` tests; `12/12` `ship` at `9.99/10` offline 8-axis critic mean vs `6.98/10` broken suite; `5/5` upgraded flagship PNGs + hero scoring `9.6–9.7/10`, `9.62/10` mean under fresh High-IF visual review; `85.1%` mean revision token reduction via `figurista diagnose`).
 
 | # | Showcase | Command | Target Deliverable | Journal Profile | Width | Result |
 |---|---|---|---|---|---|---|

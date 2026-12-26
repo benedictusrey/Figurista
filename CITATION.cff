@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use Figurista in your research, please cite it as below."
 title: "Figurista: publication-grade figures for scientific and social researchers"
-version: "0.0.1"
-date-released: "2026-12-16"
+version: "0.0.2"
+date-released: "2026-12-26"
 license: "MIT"
 repository-code: "https://github.com/benedictusrey/Figurista"
 authors:

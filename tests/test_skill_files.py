@@ -59,17 +59,17 @@ def test_claude_and_antigravity_manifests_valid():
     unknown = set(ag.keys()) - allowed_keys
     assert not unknown, f"Invalid Antigravity plugin.json fields: {unknown}"
     assert ag.get("name") == "figurista"
-    assert ag.get("version") == "0.0.1"
+    assert ag.get("version") == "0.0.2"
     assert isinstance(ag.get("suggestedPrompts"), list) and 1 <= len(ag["suggestedPrompts"]) <= 3
     logo_rel = ag.get("logo", "")
     assert logo_rel and (ROOT / logo_rel).is_file(), f"Missing logo file: {logo_rel}"
 
     cc = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    assert cc.get("version") == "0.0.1"
+    assert cc.get("version") == "0.0.2"
     mp = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-    assert mp["plugins"][0]["version"] == "0.0.1"
-    assert 'version = "0.0.1"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'version: "0.0.1"' in (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    assert mp["plugins"][0]["version"] == "0.0.2"
+    assert 'version = "0.0.2"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'version: "0.0.2"' in (ROOT / "CITATION.cff").read_text(encoding="utf-8")
 
 
 def test_brand_icon_and_sorted_banners_referenced_in_readme():

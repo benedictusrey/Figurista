@@ -1,7 +1,7 @@
 {
   "name": "figurista",
   "displayName": "Figurista",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Craft publication-grade scientific and social-science figures, graphical abstracts, and journal-verified outputs with deterministic code.",
   "logo": "assets/Figurista.png",
   "suggestedPrompts": [

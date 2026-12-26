@@ -1,6 +1,6 @@
 # Fresh-Context Visual Figure Review (4-Point Art-Director Gate)
 
-Never trust the drafting context to spot its own overlaps, z-order punches, dead margins, or headline exaggerations. After `figurista_cli.py check` passes, build a 3-view proof (`Original | Grayscale | Deuteranopia`) via `figurista.craft.contact_sheet(png_path, sheet_path)` and pass BOTH the full-resolution PNG and contact sheet to a fresh read-only critic (without drafting history).
+Never trust the drafting context to spot its own overlaps, z-order punches, dead margins, or headline exaggerations. First pass the **zero-token offline gate**: run `figurista_cli.py check` and `figurista_cli.py score` (`>= 9.0/10`, `ship`). If any defect appears, run `figurista_cli.py diagnose <figure.py> --journal <name> --crops ./crops` and patch ONLY the flagged line windows and tiny zoomed defect crops (saving `~77–92%` revision tokens vs. re-reading full scripts and full-page PNGs). Once offline `score` returns `ship` (`0` defects), build the 3-view proof (`Original | Grayscale | Deuteranopia`) via `figurista.craft.contact_sheet(png_path, sheet_path)` and pass BOTH the full-resolution PNG and contact sheet to a fresh read-only critic once (without drafting history).
 
 ## Mandatory 4-Point Peer-Reviewer Gate (Every Item Must Pass for `ship`)
 

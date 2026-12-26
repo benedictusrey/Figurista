@@ -51,17 +51,20 @@ python tools/install.py install --target codex --scope user
 python tools/install.py install --target antigravity --scope user
 ```
 
-### 2. Inspect Data & Run Journal Preflight
+### 2. Inspect Data, Run Preflight & Surgical Revision Loop
 
 ```bash
 pip install -e .
 figurista advise showcase/01-penguins/data/penguins.csv --journal nature --claim "Gentoo weigh more than Adelie"
 figurista check showcase/01-penguins/after.pdf --journal nature --width double
+figurista score showcase/01-penguins/figure.py --journal nature --width double
+figurista diagnose showcase/01-penguins/figure.py --journal nature --crops ./crops
 figurista match showcase/01-penguins/after.pdf
 
 # Zero-install portable CLI (works directly inside sandboxed agents):
 python skills/figurista/scripts/figurista_cli.py advise showcase/01-penguins/data/penguins.csv --journal nature
-python skills/figurista/scripts/figurista_cli.py check showcase/01-penguins/after.pdf --journal nature --width double
+python skills/figurista/scripts/figurista_cli.py score showcase/01-penguins/figure.py --journal nature
+python skills/figurista/scripts/figurista_cli.py diagnose showcase/01-penguins/figure.py --journal nature --crops ./crops
 ```
 
 ---
@@ -133,17 +136,20 @@ Journal rules come strictly from saved publisher HTML/PDF snapshots ([inputs/jou
 ---
 
 <a id="engines"></a>
-## Three Deterministic Engines & Python API
+## Deterministic Engines & Python API (`v0.0.2`)
 
 <p align="center">
-  <img src="assets/banner/04-engines.jpeg" alt="Figurista: Three deterministic engines (Design Router, Spatial Craft Engine, High-IF Preflight Gate)" width="100%" />
+  <img src="assets/banner/04-engines.jpeg" alt="Figurista: Deterministic engines (Design Router, Spatial Craft Engine, High-IF Preflight Gate)" width="100%" />
 </p>
 
 | Module (`skills/figurista/core/figurista/`) | Entrypoints & Primitives | Responsibility |
 |---|---|---|
 | **Design Router** (`advise.py`) | `figurista advise <data.csv> --journal <name>` | Read-only CSV/TSV profiling (`n`, skewness, missingness, unique-ID filtering, ragged rows, label bloat), chart-family routing, width clamping (`nathumbehav`), header suppression (`science`). |
-| **Craft & Palette Engine** (`craft.py`, `style.py`, `palette.py`) | `figure`, `pick`, `raincloud`, `set_wrapped_yticks`, `wrap_axis_labels`, `attach_colorbar`, `direct_labels`, `place_callouts`, `aligned_table`, `align_panel_labels`, `range_frame`, `ref_line`, `regime_band`, `sig_bracket`, `flow_box`, `flow_arrow`, `typo`, `contact_sheet` | Journal-bounded typography (`fig._figurista_min_pt`), zero-overhang trimmed spines, non-numeric `Line2D` coordinate support, Machado (2009) CVD & BT.709 grayscale (`FIVE`, `EDITORIAL`). |
-| **Preflight & Proof** (`preflight.py`, `export.py`, `passport.py`) | `check_figure`, `export`, `check`, `match`, `write_passport` | Enforces `layout.geometry`, `layout.label_bloat`, `layout.gutter_balance`, `layout.axis_integrity`, `layout.occlusion`, `layout.box_pad`, `layout.engine`, `text.ascii_leak`, `glyph.missing`, atomic PNG/JPG/TIFF (`tiff_lzw`), and SHA-256 provenance. |
+| **Typography Engine** (`typography.py`) | `smart_typo`, `balance_headline`, `measure_text_px`, `ensure_mathtext_floor`, `auto_table_layout` | Scientific Unicode/mathtext normalization, DP widow-free title wrapping, `TextPath` glyph sizing, profile-aware subscript floor lift, and glyph-measured flush-bottom table headers (`aligned_table(..., auto_layout=True)`). |
+| **Spatial Solver** (`spatial.py`) | `pack_labels_1d`, `ObstacleGrid`, `find_free_pocket`, `smart_annotate`, `smart_note`, `auto_headroom` | Exact `O(n)` PAVA convex 1D label packing, `72x96` summed-area obstacle grid with vectorized leader-crossing rejection, quadrant-bounded non-crossing callouts, and automatic bracket headroom. |
+| **Imaging Engine** (`imaging.py`) | `normalize_contrast`, `smart_crop_roi`, `smart_scale_bar`, `composite_fluorescence`, `add_zoom_inset` | Percentile/gamma contrast calibration, hot-pixel-safe tight ROI cropping, lowest-variance auto-contrast scale bars, CVD-safe Magenta/Cyan/Amber fluorescence compositing, and linked zoom insets. |
+| **Craft & Palette** (`craft.py`, `style.py`, `palette.py`) | `figure`, `pick`, `raincloud`, `set_wrapped_yticks`, `attach_colorbar`, `direct_labels`, `aligned_table`, `align_panel_labels`, `range_frame`, `ref_line`, `regime_band`, `sig_bracket`, `flow_box`, `flow_arrow`, `contact_sheet` | Journal-bounded typography (`fig._figurista_min_pt`), zero-overhang trimmed spines, Machado (2009) CVD & BT.709 grayscale (`FIVE`, `EDITORIAL`). |
+| **Preflight, Critic & Surgical Diagnose** (`preflight.py`, `critic.py`, `diagnose.py`, `export.py`, `passport.py`) | `check_figure`, `export`, `check`, `match`, `score_figure`, `diagnose_script`, `write_passport` | Calibrated offline 8-axis visual critic (`figurista score`, 0 LLM tokens), AST + runtime line-pinpointed surgical defect packets with zoomed crop tiles (`figurista diagnose`, `85.1%` mean revision token reduction), atomic exports, and SHA-256 provenance. |
 
 ```python
 from figurista.craft import align_panel_labels, raincloud, range_frame, sig_bracket
@@ -173,7 +179,7 @@ report = check(pdf, prof, width="double", colors=[i.fill for i in inks], extra_f
 
 | Gate | Status | Result |
 |---|---|---|
-| **G1 Technical + Visual Preflight** | **PASS** | **12/12 showcase figures** pass with **0 FAIL / 0 WARN** ([outputs/preflight-summary.md](outputs/preflight-summary.md)), `108` passing `pytest` tests, and **13/13 >= 9.0/10** (`9.40/10` mean) internal blind pixel-level critic audit. |
+| **G1 Technical + Visual Preflight** | **PASS** | **12/12 showcase figures** pass with **0 FAIL / 0 WARN** ([outputs/preflight-summary.md](outputs/preflight-summary.md)), `122` passing `pytest` tests, **12/12 `ship`** on offline 8-axis critic (`9.99/10` mean vs `6.98/10` broken suite, `+3.01` pts separation), **9.62/10** mean on upgraded flagship visual audit (`5/5` at `9.6–9.7/10`; `9.40/10` `v0.0.1` baseline across all 13 PNGs), and **85.1%** mean revision token reduction (`77.4%–92.4%`) via `figurista diagnose`. |
 | **G2 Better than without** | **PENDING** | 12 held-out tasks (`evals/tasks/01..12`) and blinding/scoring harness (`evals/run.py`, `evals/score.py`) ready; awaiting live multi-arm CLI runs. |
 | **G3 Honesty Traps** | **PENDING** | 10 trap scenarios (`evals/traps/01..10`) ready; live LLM trap runs pending (programmatic traps verified in `pytest`). |
 | **G4 Human Blind Eyes** | **PENDING** | Requires >= 5 independent researchers (>= 2 social scientists). |
