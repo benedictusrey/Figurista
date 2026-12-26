@@ -18,7 +18,7 @@ Use the repo `.venv` whenever regenerating showcase figures or running tests.
 
 1. **Deterministic code only:** All figures and graphical abstracts must be generated strictly from code and real/disclosed data. Never commit generative AI chart artwork.
 2. **Exact physical dimensions:** Never pass `bbox_inches="tight"`. Use `figurista.style.figure(profile, width, height_mm)` and `figurista.export.export(...)`.
-3. **Zero preflight failures or warnings:** Every figure script must pass both `figurista.preflight.check_figure(fig, prof)` and `figurista check` (`0 FAIL / 0 WARN`), including CVD (`ΔE2000 >= 10`) and grayscale contrast checks where applicable.
+3. **Zero preflight failures or warnings & offline critic pass:** Every figure script must pass `figurista.preflight.check_figure(fig, prof)`, `figurista check` (`0 FAIL / 0 WARN`), and `figurista score` (`>= 9.0/10`, `ship`), including CVD (`ΔE2000 >= 10`) and grayscale contrast checks where applicable.
 4. **Honest data provenance:** Include exact `n`, uncertainty definitions, missing-data disclosures, `"Simulated"` labels on synthetic panels, `"Illustrative"` notes on conceptual counts, and open data licenses (`data/LICENCE.txt`).
 5. **Fail-closed journal specs:** Only add or update journal rules backed by official publisher artwork URLs read on disk. Unverified venues remain refused with `UnverifiedJournal`.
 
@@ -38,6 +38,6 @@ Use the repo `.venv` whenever regenerating showcase figures or running tests.
 ## Pull Requests, Commits & Privacy
 
 - Use concise **Conventional Commits** (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
-- Write regression tests before fixing core bugs in `advise.py`, `craft.py`, `export.py`, or `preflight.py`.
+- Write regression tests before fixing core bugs in `advise.py`, `typography.py`, `spatial.py`, `imaging.py`, `craft.py`, `critic.py`, `diagnose.py`, `export.py`, or `preflight.py`.
 - **Never commit** API tokens, `.env` files, private keys, personal machine paths (`C:\Users\...`, `/Users/...`), or personally identifiable datasets.
-- Ensure [CITATION.cff](CITATION.cff) (`0.0.1`), `pyproject.toml`, `plugin.json`, and `.claude-plugin/*.json` stay aligned across releases.
+- Ensure [CITATION.cff](CITATION.cff), `pyproject.toml`, `plugin.json`, and `.claude-plugin/*.json` stay version-aligned across releases (`0.0.2`).
