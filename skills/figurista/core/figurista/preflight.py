@@ -792,7 +792,7 @@ def check_figure(fig: Figure, profile: Profile | None = None) -> list[Finding]:
             is_twin = (
                 ax_j in ax_i.get_shared_x_axes().get_siblings(ax_i) or ax_j in ax_i.get_shared_y_axes().get_siblings(ax_i)
             ) and abs(bb_i.x0 - bb_j.x0) < 2.0 and abs(bb_i.y0 - bb_j.y0) < 2.0 and abs(bb_i.width - bb_j.width) < 2.0
-            if is_twin:
+            if is_twin or getattr(ax_i, "_figurista_inset", False) or getattr(ax_j, "_figurista_inset", False):
                 continue
             ix = max(0.0, min(bb_i.x1, bb_j.x1) - max(bb_i.x0, bb_j.x0))
             iy = max(0.0, min(bb_i.y1, bb_j.y1) - max(bb_i.y0, bb_j.y0))
