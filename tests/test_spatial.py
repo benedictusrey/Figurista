@@ -80,4 +80,23 @@ def test_auto_headroom_and_non_numeric_line_safety():
         ax2.plot([dt.date(2026, 1, d) for d in range(1, 5)], [1.0, 2.0, 4.0, 3.0])
         g1 = ObstacleGrid.from_axes(ax1)
         g2 = ObstacleGrid.from_axes(ax2)
-        assert g1.occupancy.shape == (48, 64) and g2.occupancy.shape == (48, 64)
+        assert g1.occupancy.shape == (72, 96) and g2.occupancy.shape == (72, 96)
+
+
+def test_smart_annotate_avoids_crossing_existing_leaders():
+    from figurista.spatial import _segments_intersect, smart_annotate
+
+    nat = load_profile("nature")
+    with figure(nat, "single", 70, look="journal") as fig:
+        ax = fig.add_subplot()
+        ax.scatter([5.35, 5.42], [2.70, 2.45], s=18, color="#5c0d43")
+        ax.set_xlim(1.0, 6.2)
+        ax.set_ylim(1.3, 6.0)
+        a1 = smart_annotate(ax, (5.35, 2.70), "ID 4244", fontsize=6.0, bounds_data=(1.1, 6.0, 1.4, 5.8))
+        a2 = smart_annotate(ax, (5.42, 2.45), "ID 4354", fontsize=6.0, bounds_data=(1.1, 6.0, 1.4, 5.8))
+        fig.canvas.draw()
+        p1a = tuple(float(v) for v in ax.transData.transform(a1.xy))
+        p1b = tuple(float(v) for v in ax.transData.transform(a1.xyann))
+        p2a = tuple(float(v) for v in ax.transData.transform(a2.xy))
+        p2b = tuple(float(v) for v in ax.transData.transform(a2.xyann))
+        assert not _segments_intersect(p1a, p1b, p2a, p2b), "Neighboring annotation leaders must not cross"

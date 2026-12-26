@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import inspect
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 from matplotlib import patheffects
 from matplotlib.collections import PathCollection
-from matplotlib.text import Text
+from matplotlib.text import Annotation, Text
 
 from figurista.style import INK_MUTED, INK_PRIMARY, Z_LABEL
 from figurista.typography import measure_text_px
@@ -73,6 +73,21 @@ def pack_labels_1d(targets: list[float], min_sep: float, lo: float, hi: float) -
     return out
 
 
+def _segments_intersect(
+    a: tuple[float, float],
+    b: tuple[float, float],
+    c: tuple[float, float],
+    d: tuple[float, float],
+) -> bool:
+    """Return True if open 2D segments AB and CD strictly cross each other."""
+    def _cross(p: tuple[float, float], q: tuple[float, float], r: tuple[float, float]) -> float:
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+    o1, o2 = _cross(a, b, c), _cross(a, b, d)
+    o3, o4 = _cross(c, d, a), _cross(c, d, b)
+    return (o1 * o2 < -1e-6) and (o3 * o4 < -1e-6)
+
+
 @dataclass
 class ObstacleGrid:
     """Display-space occupancy grid over an Axes with O(1) summed-area box queries."""
@@ -83,6 +98,7 @@ class ObstacleGrid:
     y0: float
     x1: float
     y1: float
+    leaders: tuple[tuple[tuple[float, float], tuple[float, float]], ...] = field(default_factory=tuple)
 
     @property
     def height(self) -> int:
@@ -115,17 +131,36 @@ class ObstacleGrid:
             return 0.0
         return float(self.sat[r1c, c1c] - self.sat[r0c, c1c] - self.sat[r1c, c0c] + self.sat[r0c, c0c])
 
-    def segment_hits(self, p0_px: tuple[float, float], p1_px: tuple[float, float], samples: int = 24) -> float:
-        xs = np.linspace(p0_px[0], p1_px[0], samples)[2:-2]
-        ys = np.linspace(p0_px[1], p1_px[1], samples)[2:-2]
-        if len(xs) == 0:
+    def segment_hits(
+        self,
+        p0_px: tuple[float, float],
+        p1_px: tuple[float, float],
+        *,
+        standoff_start_px: float | None = None,
+        standoff_end_px: float = 6.0,
+    ) -> float:
+        """Count unique occupied grid cells along segment p0->p1 using fixed pixel standoffs (length-invariant)."""
+        dx = p1_px[0] - p0_px[0]
+        dy = p1_px[1] - p0_px[1]
+        length = math.hypot(dx, dy)
+        s0 = float(standoff_start_px) if standoff_start_px is not None else max(1.6 * math.hypot(self.cell_w, self.cell_h), 10.0)
+        s1 = max(float(standoff_end_px), 4.0)
+        if length <= s0 + s1 + 1.0:
             return 0.0
+        t0 = s0 / length
+        t1 = 1.0 - s1 / length
+        step_px = max(min(self.cell_w, self.cell_h) * 0.85, 2.0)
+        n_steps = min(max(int(math.ceil((length - s0 - s1) / step_px)) + 1, 2), 96)
+        ts = np.linspace(t0, t1, n_steps)
+        xs = p0_px[0] + ts * dx
+        ys = p0_px[1] + ts * dy
         cs = np.clip(((xs - self.x0) / self.cell_w).astype(int), 0, self.width - 1)
         rs = np.clip(((ys - self.y0) / self.cell_h).astype(int), 0, self.height - 1)
-        return float(self.occupancy[rs, cs].sum())
+        seen = set(zip(rs.tolist(), cs.tolist()))
+        return float(sum(float(self.occupancy[r, c]) for r, c in seen))
 
     @classmethod
-    def from_axes(cls, ax, *, rows: int = 48, cols: int = 64) -> "ObstacleGrid":
+    def from_axes(cls, ax, *, rows: int = 72, cols: int = 96) -> "ObstacleGrid":
         ax.figure.canvas.draw()
         rend = ax.figure.canvas.get_renderer()
         bb = ax.get_window_extent(rend)
@@ -171,7 +206,7 @@ class ObstacleGrid:
             if xy.ndim != 2 or len(xy) < 2:
                 continue
             disp = ax.transData.transform(xy)
-            weight = 2.0 if (ln.get_linestyle() == "-" and float(ln.get_linewidth() or 0.0) >= 1.0) else 0.75
+            weight = 2.2 if (ln.get_linestyle() == "-" and float(ln.get_linewidth() or 0.0) >= 1.0) else 1.8
             _mark_pts(disp, weight=weight)
             # Sample between vertices so straight segments/brackets also populate intermediate cells
             for p_a, p_b in zip(disp[:-1], disp[1:]):
@@ -183,13 +218,13 @@ class ObstacleGrid:
                     seg = np.column_stack([np.linspace(p_a[0], p_b[0], steps), np.linspace(p_a[1], p_b[1], steps)])
                     _mark_pts(seg, weight=weight)
 
-        # 2. Scatter / beeswarm PathCollections
+        # 2. Scatter / beeswarm PathCollections (exact cell marking; candidate box margin_px handles clearance)
         for col in ax.collections:
             if isinstance(col, PathCollection) and col.get_visible():
                 offs = col.get_offsets()
                 if len(offs):
                     disp = col.get_offset_transform().transform(offs)
-                    _mark_pts(disp, weight=1.5, pad=1)
+                    _mark_pts(disp, weight=1.5, pad=0)
 
         # 3. Data patches (bars, boxes) — ignore subtle low-alpha background bands
         for patch in ax.patches:
@@ -205,19 +240,31 @@ class ObstacleGrid:
             except Exception:
                 continue
 
-        # 4. Existing interior texts (glyph-only bounds so Annotation arrows don't over-block)
+        # 4. Existing interior texts (glyph-only bounds + existing Annotation leader segments)
         skip = {id(ax.title), id(ax._left_title), id(ax._right_title), id(ax.xaxis.label), id(ax.yaxis.label)}
+        leaders: list[tuple[tuple[float, float], tuple[float, float]]] = []
         for tx in ax.texts:
             if id(tx) in skip or not tx.get_visible() or not tx.get_text().strip():
                 continue
             try:
                 tbb = Text.get_window_extent(tx, rend) if isinstance(tx, Text) else tx.get_window_extent(rend)
                 _mark_box(tbb.x0 - 2.0, tbb.y0 - 2.0, tbb.x1 + 2.0, tbb.y1 + 2.0, weight=3.0)
+                if isinstance(tx, Annotation) and getattr(tx, "arrowprops", None) and tx.xycoords == "data":
+                    xy_px = ax.transData.transform(tx.xy)
+                    if np.all(np.isfinite(xy_px)):
+                        p_a = (float(xy_px[0]), float(xy_px[1]))
+                        p_b = (0.5 * (float(tbb.x0) + float(tbb.x1)), 0.5 * (float(tbb.y0) + float(tbb.y1)))
+                        leaders.append((p_a, p_b))
+                        dist_c = max(abs(p_b[0] - p_a[0]) / cw, abs(p_b[1] - p_a[1]) / ch)
+                        steps = min(max(int(dist_c * 1.5), 2), 48)
+                        if steps > 2:
+                            seg = np.column_stack([np.linspace(p_a[0], p_b[0], steps), np.linspace(p_a[1], p_b[1], steps)])
+                            _mark_pts(seg[1:-1], weight=1.5)
             except Exception:
                 continue
 
         sat = np.pad(occ, ((1, 0), (1, 0)), mode="constant").cumsum(axis=0).cumsum(axis=1)
-        return cls(occupancy=occ, sat=sat, x0=x0, y0=y0, x1=x1, y1=y1)
+        return cls(occupancy=occ, sat=sat, x0=x0, y0=y0, x1=x1, y1=y1, leaders=tuple(leaders))
 
 
 def find_free_pocket(
@@ -229,16 +276,32 @@ def find_free_pocket(
     prefer: str = "nearest",
     margin_px: float = 4.0,
     grid: ObstacleGrid | None = None,
+    bounds_data: tuple[float, float, float, float] | None = None,
 ) -> tuple[float, float]:
-    """Find optimal obstacle-free (x_data, y_data) center for a text box inside ax."""
+    """Find optimal obstacle-free (x_data, y_data) center for a text box inside ax (or optional data bounds)."""
     g = grid if grid is not None else ObstacleGrid.from_axes(ax)
     bw = max(1, min(g.width - 2, int(math.ceil((box_w_px + 2.0 * margin_px) / g.cell_w))))
     bh = max(1, min(g.height - 2, int(math.ceil((box_h_px + 2.0 * margin_px) / g.cell_h))))
 
-    r_max = max(1, g.height - bh - 1)
-    c_max = max(1, g.width - bw - 1)
-    rs = np.arange(1, r_max + 1)
-    cs = np.arange(1, c_max + 1)
+    r_lo_lim, r_hi_lim = 1, max(1, g.height - bh - 1)
+    c_lo_lim, c_hi_lim = 1, max(1, g.width - bw - 1)
+    if bounds_data is not None:
+        bx0_d, bx1_d, by0_d, by1_d = bounds_data
+        p0 = ax.transData.transform((bx0_d, by0_d))
+        p1 = ax.transData.transform((bx1_d, by1_d))
+        px_lo, px_hi = min(float(p0[0]), float(p1[0])), max(float(p0[0]), float(p1[0]))
+        py_lo, py_hi = min(float(p0[1]), float(p1[1])), max(float(p0[1]), float(p1[1]))
+        c_min_b = max(1, int(math.ceil((px_lo - g.x0) / g.cell_w)))
+        c_max_b = min(c_hi_lim, int(math.floor((px_hi - g.x0) / g.cell_w)) - bw)
+        r_min_b = max(1, int(math.ceil((py_lo - g.y0) / g.cell_h)))
+        r_max_b = min(r_hi_lim, int(math.floor((py_hi - g.y0) / g.cell_h)) - bh)
+        if c_max_b >= c_min_b:
+            c_lo_lim, c_hi_lim = c_min_b, c_max_b
+        if r_max_b >= r_min_b:
+            r_lo_lim, r_hi_lim = r_min_b, r_max_b
+
+    rs = np.arange(r_lo_lim, r_hi_lim + 1)
+    cs = np.arange(c_lo_lim, c_hi_lim + 1)
     rr, cc = np.meshgrid(rs, cs, indexing="ij")
 
     # O(1) vectorized obstacle sum for every candidate box position
@@ -264,26 +327,58 @@ def find_free_pocket(
         tx_px, ty_px = g.x1 - 0.12 * (g.x1 - g.x0), g.y0 + 0.12 * (g.y1 - g.y0)
     elif anchor_data is not None:
         a_px = ax.transData.transform(anchor_data)
-        tx_px, ty_px = float(a_px[0]), float(a_px[1])
+        ax_p, ay_p = float(a_px[0]), float(a_px[1])
+        w_ax, h_ax = g.x1 - g.x0, g.y1 - g.y0
+        if prefer == "left":
+            tx_px, ty_px = ax_p - 0.14 * w_ax, ay_p
+        elif prefer == "right":
+            tx_px, ty_px = ax_p + 0.14 * w_ax, ay_p
+        elif prefer == "above":
+            tx_px, ty_px = ax_p, ay_p + 0.14 * h_ax
+        elif prefer == "below":
+            tx_px, ty_px = ax_p, ay_p - 0.14 * h_ax
+        else:
+            tx_px, ty_px = ax_p, ay_p
     else:
         tx_px, ty_px = 0.5 * (g.x0 + g.x1), 0.5 * (g.y0 + g.y1)
 
+    anchor_px = tuple(float(v) for v in ax.transData.transform(anchor_data)) if anchor_data is not None else None
     dist = np.hypot(center_x - tx_px, center_y - ty_px) / diag
-    # Keep short leader clearance away from the anchor point itself
-    too_close = np.where((anchor_data is not None) & (dist < 0.08), (0.08 - dist) * 200.0, 0.0)
-    cost = obs * 10000.0 + halo_obs * 40.0 + dist * 60.0 + too_close
+    if anchor_px is not None:
+        anchor_dist = np.hypot(center_x - anchor_px[0], center_y - anchor_px[1]) / diag
+        too_close = np.where(anchor_dist < 0.065, (0.065 - anchor_dist) * 260.0, 0.0)
+    else:
+        too_close = 0.0
 
-    # Tie-break top-12 lowest-cost candidates with actual leader-line crossing penalty
-    flat_idx = np.argsort(cost.ravel())[:16]
+    # Vectorized full-grid leader-leader X-crossing rejection BEFORE candidate slicing
+    cross_pen = np.zeros_like(cost_obs := obs * 10000.0)
+    if anchor_px is not None and g.leaders:
+        ax_p, ay_p = anchor_px
+        ab_x = center_x - ax_p
+        ab_y = center_y - ay_p
+        for la, lb in g.leaders:
+            cd_x = lb[0] - la[0]
+            cd_y = lb[1] - la[1]
+            o1 = ab_x * (la[1] - ay_p) - ab_y * (la[0] - ax_p)
+            o2 = ab_x * (lb[1] - ay_p) - ab_y * (lb[0] - ax_p)
+            o3 = cd_x * (ay_p - la[1]) - cd_y * (ax_p - la[0])
+            o4 = cd_x * (center_y - la[1]) - cd_y * (center_x - la[0])
+            hits = (o1 * o2 < -1e-6) & (o3 * o4 < -1e-6)
+            cross_pen = np.where(hits, cross_pen + 25000.0, cross_pen)
+
+    cost = cost_obs + cross_pen + halo_obs * 30.0 + dist * 320.0 + too_close
+
+    # Tie-break top-120 non-crossing lowest-cost candidates with length-invariant obstacle ray-casting
+    flat_idx = np.argsort(cost.ravel())[:120]
     best_idx = int(flat_idx[0])
     best_total = float("inf")
-    anchor_px = tuple(float(v) for v in ax.transData.transform(anchor_data)) if anchor_data is not None else None
+    end_standoff = 0.5 * math.hypot(box_w_px, box_h_px) + margin_px
     for idx in flat_idx:
         ri, ci = np.unravel_index(int(idx), cost.shape)
         c_val = float(cost[ri, ci])
         if anchor_px is not None:
             cand_px = (float(center_x[ri, ci]), float(center_y[ri, ci]))
-            c_val += g.segment_hits(anchor_px, cand_px) * 120.0
+            c_val += g.segment_hits(anchor_px, cand_px, standoff_end_px=end_standoff) * 260.0
         if c_val < best_total:
             best_total = c_val
             best_idx = int(idx)
@@ -304,13 +399,14 @@ def smart_annotate(
     fontweight: str = "normal",
     prefer: str = "nearest",
     halo: bool = True,
+    bounds_data: tuple[float, float, float, float] | None = None,
 ):
     """Automatically place a collision-free Annotation with minimal leader crossings and source tagging."""
     from figurista.craft import _rc_font_pt
 
     pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0, fig=ax.figure)
     w_px, h_px = measure_text_px(ax, text, pt, fontweight=fontweight)
-    tx, ty = find_free_pocket(ax, w_px, h_px, anchor_data=xy, prefer=prefer)
+    tx, ty = find_free_pocket(ax, w_px, h_px, anchor_data=xy, prefer=prefer, bounds_data=bounds_data)
     ann = ax.annotate(
         text,
         xy=xy,
@@ -392,7 +488,7 @@ def auto_headroom(
     y_min_data = float("inf")
 
     for ln in ax.lines:
-        if ln.get_visible() and ln.get_transform() == ax.transData and float(ln.get_zorder()) > 0.6:
+        if ln.get_visible() and ln.get_transform() == ax.transData and 0.6 < float(ln.get_zorder()) < Z_LABEL - 0.5:
             try:
                 xy = np.asarray(ln.get_xydata(), dtype=float)
             except (TypeError, ValueError):
@@ -426,7 +522,7 @@ def auto_headroom(
         y_min_data = min(cur_lo, cur_hi)
 
     span = max(y_max_data - min(cur_lo, y_min_data), abs(cur_hi - cur_lo), 1e-6)
-    head_frac = 0.14 * max(int(brackets), 0) + (0.12 if top_note else 0.0) + max(float(extra_frac), 0.0)
+    head_frac = 0.13 * max(int(brackets), 0) + (0.11 if top_note else 0.0) + max(float(extra_frac), 0.0)
     new_hi = max(float(cur_hi), y_max_data + span * head_frac)
     ax.set_ylim(float(cur_lo), float(new_hi))
     return (float(cur_lo), float(new_hi))

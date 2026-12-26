@@ -223,9 +223,10 @@ def auto_table_layout(
         col_x.append(round(float(x_frac), 4))
         cursor_px += w_c + eff_gap_px * scale
 
-    hdr_pad_px = max(5.0 * px_per_pt, 0.45 * pt * px_per_pt)
-    header_drop = min(0.50, (max_hdr_h_px + 1.8 * hdr_pad_px) / ax_h_px)
-    rule_y = y_top - (max_hdr_h_px + 0.9 * hdr_pad_px) / ax_h_px
+    hdr_pad_px = max(3.0 * px_per_pt, 0.35 * pt * px_per_pt)
+    rule_y = y_top - (max_hdr_h_px + 1.15 * hdr_pad_px) / ax_h_px
+    header_base_y = rule_y + (0.65 * hdr_pad_px) / ax_h_px
+    header_drop = min(0.45, (max_hdr_h_px + 2.0 * hdr_pad_px) / ax_h_px)
     n_rows = max(len(rows), 1)
     min_row_h = (max(max_row_h_px, pt * px_per_pt) + 4.0 * px_per_pt) / ax_h_px
     avail_rows = max(y_top - header_drop - 0.03, 0.15)
@@ -235,6 +236,7 @@ def auto_table_layout(
         "col_x": col_x,
         "col_ha": col_ha,
         "y_top": float(y_top),
+        "header_base_y": round(float(header_base_y), 4),
         "row_h": round(float(row_h), 4),
         "header_drop": round(float(header_drop), 4),
         "rule_y": round(float(rule_y), 4),

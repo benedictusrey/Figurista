@@ -1,6 +1,7 @@
 """Calibrated offline 8-axis visual quality critic for Figurista figures (zero LLM tokens)."""
 from __future__ import annotations
 
+import colorsys
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -12,9 +13,10 @@ from matplotlib.figure import Figure
 from matplotlib.text import Text
 from PIL import Image
 
-from figurista.palette import audit
+from figurista.palette import _STROKE_FALLBACKS, audit
 from figurista.preflight import Finding, check_figure
 from figurista.profiles import Profile
+from figurista.style import Z_DATA
 
 _AXIS_WEIGHTS: dict[str, float] = {
     "collision_clearance": 0.20,
@@ -60,8 +62,10 @@ class CriticScore:
 
 
 def _extract_fig_hex_colors(fig: Figure) -> list[str]:
-    """Collect distinct saturated non-neutral data colors directly from plotted artists."""
+    """Collect distinct saturated data-series colors (canonicalizing Ink stroke fallbacks and skipping off-axes cards)."""
+    stroke_to_fill = {v.lower(): k.lower() for k, v in _STROKE_FALLBACKS.items()}
     seen: list[str] = []
+    seen_hues: list[float] = []
 
     def _add(c) -> None:
         if c is None or isinstance(c, str) and c in {"none", "None", ""}:
@@ -70,30 +74,42 @@ def _extract_fig_hex_colors(fig: Figure) -> list[str]:
             rgba = mcolors.to_rgba(c)
         except ValueError:
             return
-        if rgba[3] < 0.25:
+        if rgba[3] < 0.35:
             return
         r, g, b = rgba[:3]
-        # Skip near-white ground, near-black ink, and neutral muted grays
-        if max(r, g, b) > 0.94 and min(r, g, b) > 0.90:
-            return
-        if max(r, g, b) - min(r, g, b) < 0.08:
-            return
         hx = mcolors.to_hex((r, g, b)).lower()
+        if hx in stroke_to_fill:
+            hx = stroke_to_fill[hx]
+            r, g, b = mcolors.to_rgba(hx)[:3]
+        h, s, v = colorsys.rgb_to_hsv(r, g, b)
+        chroma = max(r, g, b) - min(r, g, b)
+        # Skip near-white ground, near-black ink (e.g. INK_PRIMARY #181c24), muted grays, and light decorative card tints
+        if chroma < 0.10 or s < 0.18 or v < 0.18 or (v > 0.88 and s < 0.35):
+            return
+        # Collapse same-hue fill+stroke shades (within 14 deg) belonging to the same visual series
+        for sh in seen_hues:
+            dh = abs(h - sh)
+            if min(dh, 1.0 - dh) < (14.0 / 360.0):
+                return
         if hx not in seen:
             seen.append(hx)
+            seen_hues.append(h)
 
     for ax in fig.get_axes():
-        for ln in ax.lines:
-            if ln.get_visible() and float(ln.get_zorder()) > 1.0:
-                _add(ln.get_color())
+        if not ax.axison:
+            continue
+        # Primary data fills first (scatter points & bars/patches), then plotted curves
         for col in ax.collections:
             if isinstance(col, PathCollection) and col.get_visible():
                 fcs = col.get_facecolors()
                 if len(fcs) == 1:
                     _add(fcs[0])
         for patch in ax.patches:
-            if patch.get_visible() and float(patch.get_zorder()) > 1.0:
+            if patch.get_visible() and patch.get_clip_on() and float(patch.get_zorder()) >= Z_DATA - 1.0:
                 _add(patch.get_facecolor())
+        for ln in ax.lines:
+            if ln.get_visible() and float(ln.get_zorder()) >= Z_DATA - 1.0:
+                _add(ln.get_color())
         if len(seen) >= 6:
             break
     return seen[:6]
@@ -263,15 +279,7 @@ def score_figure(
         k: AxisScore(name=k, weight=w, score=round(scores[k], 2), notes=notes[k])
         for k, w in _AXIS_WEIGHTS.items()
     }
-    total = round(sum(a.weight * a.score for a in axes_out.values()), 2)
-    has_fail = any(f.level == "fail" for f in f_list)
-
-    if total >= 9.0 and not has_fail:
-        verdict = "ship"
-    elif total >= 7.5 and not has_fail:
-        verdict = "polish"
-    else:
-        verdict = "revise"
+    raw_total = round(sum(a.weight * a.score for a in axes_out.values()), 2)
 
     # Collect actionable defects with normalized figure bboxes for surgical diagnosis
     defects: list[dict] = []
@@ -323,6 +331,17 @@ def score_figure(
                 "tagged_src": None,
             }
         )
+
+    n_fails = sum(1 for d in defects if d["severity"] == "fail")
+    has_fail = n_fails > 0
+    total = min(raw_total, round(max(0.0, 7.35 - 0.55 * (n_fails - 1)), 2)) if has_fail else raw_total
+
+    if total >= 9.0 and not has_fail:
+        verdict = "ship"
+    elif total >= 7.5 and not has_fail:
+        verdict = "polish"
+    else:
+        verdict = "revise"
 
     return CriticScore(
         total=total,

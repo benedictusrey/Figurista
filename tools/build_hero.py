@@ -6,7 +6,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 import pandas as pd
 from PIL import Image
 
@@ -45,25 +45,33 @@ def build_hero(
         ax_bg.text(1.6, 36.8, "Figurista: default Matplotlib to Nature-checked craft", fontsize=11.0, fontweight="bold", color=INK_PRIMARY, va="top", ha="left")
         ax_bg.text(1.6, 33.8, f"Palmer Penguins (CC0, n = {n_obs}, {n_miss} incomplete excluded)  \u00b7  Deterministic Python & verified journal preflight", fontsize=7.8, color=INK_MUTED, va="top", ha="left")
 
-        # Full-bleed cards with sleek diagnostic BEFORE vs. verified AFTER proof header bars
-        bx0, by0, bw, bh = 1.6, 3.6, 28.8, 27.6
-        ax0, ay0, aw, ah = 35.6, 3.6, 62.8, 27.6
+        # Full-bleed cards with sleek clipped flat-bottom header bars (zero corner-notch artifacts)
+        bx0, by0, bw, bh = 1.6, 3.6, 28.2, 27.6
+        ax0, ay0, aw, ah = 36.2, 3.6, 62.2, 27.6
         hdr_h = 2.8
 
-        ax_bg.add_patch(FancyBboxPatch((bx0, by0), bw, bh, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="#ffffff", edgecolor="#d1d5db", linewidth=0.9))
-        ax_bg.add_patch(FancyBboxPatch((bx0, by0 + bh - hdr_h), bw, hdr_h, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="#f4ebeb", edgecolor="none"))
-        ax_bg.text(bx0 + 1.2, by0 + bh - 0.5 * hdr_h, "BEFORE  \u00b7  Default Bar + SD", fontsize=6.8, fontweight="bold", color="#7f1d1d", ha="left", va="center")
-        ax_bg.text(bx0 + bw - 1.2, by0 + bh - 0.5 * hdr_h, "Hides n & Type 3", fontsize=6.2, color="#991b1b", ha="right", va="center")
+        card_b = FancyBboxPatch((bx0, by0), bw, bh, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="#ffffff", edgecolor="#d1d5db", linewidth=0.9, zorder=1)
+        ax_bg.add_patch(card_b)
+        hdr_b = Rectangle((bx0, by0 + bh - hdr_h), bw, hdr_h, facecolor="#f4ebeb", edgecolor="none", zorder=2)
+        ax_bg.add_patch(hdr_b)
+        hdr_b.set_clip_path(card_b)
+        ax_bg.add_patch(FancyBboxPatch((bx0, by0), bw, bh, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="none", edgecolor="#d1d5db", linewidth=0.9, zorder=3))
+        ax_bg.text(bx0 + 1.2, by0 + bh - 0.5 * hdr_h, "BEFORE  \u00b7  Default Bar + SD", fontsize=6.8, fontweight="bold", color="#7f1d1d", ha="left", va="center", zorder=4)
+        ax_bg.text(bx0 + bw - 1.2, by0 + bh - 0.5 * hdr_h, "Hides n & Type 3", fontsize=6.2, color="#991b1b", ha="right", va="center", zorder=4)
 
-        ax_bg.add_patch(FancyBboxPatch((ax0, ay0), aw, ah, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="#ffffff", edgecolor="#5c0d43", linewidth=1.15))
-        ax_bg.add_patch(FancyBboxPatch((ax0, ay0 + ah - hdr_h), aw, hdr_h, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="#5c0d43", edgecolor="none"))
-        ax_bg.text(ax0 + 1.4, ay0 + ah - 0.5 * hdr_h, "AFTER  \u00b7  Nature Double-Column (183 mm)", fontsize=7.0, fontweight="bold", color="white", ha="left", va="center")
-        ax_bg.text(ax0 + aw - 1.4, ay0 + ah - 0.5 * hdr_h, "Zero overlaps  \u00b7  TrueType Arial  \u00b7  Preflight PASS", fontsize=6.5, color="#f4e6ef", ha="right", va="center")
+        card_a = FancyBboxPatch((ax0, ay0), aw, ah, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="#ffffff", edgecolor="#5c0d43", linewidth=1.15, zorder=1)
+        ax_bg.add_patch(card_a)
+        hdr_a = Rectangle((ax0, ay0 + ah - hdr_h), aw, hdr_h, facecolor="#5c0d43", edgecolor="none", zorder=2)
+        ax_bg.add_patch(hdr_a)
+        hdr_a.set_clip_path(card_a)
+        ax_bg.add_patch(FancyBboxPatch((ax0, ay0), aw, ah, boxstyle="round,pad=0.0,rounding_size=0.6", facecolor="none", edgecolor="#5c0d43", linewidth=1.15, zorder=3))
+        ax_bg.text(ax0 + 1.4, ay0 + ah - 0.5 * hdr_h, "AFTER  \u00b7  Nature Double-Column (183 mm)", fontsize=7.0, fontweight="bold", color="white", ha="left", va="center", zorder=4)
+        ax_bg.text(ax0 + aw - 1.4, ay0 + ah - 0.5 * hdr_h, "Zero overlaps  \u00b7  TrueType Arial  \u00b7  Preflight PASS", fontsize=6.5, color="#f4e6ef", ha="right", va="center", zorder=4)
 
-        # Sleek Figurista transformation badge across gutter
-        ax_bg.add_patch(FancyBboxPatch((30.8, 15.8), 4.4, 3.2, boxstyle="round,pad=0.0,rounding_size=0.7", facecolor="#5c0d43", edgecolor="none", zorder=4))
-        ax_bg.text(33.0, 17.7, "Figurista", fontsize=5.8, fontweight="bold", color="white", ha="center", va="center", zorder=5)
-        ax_bg.add_patch(FancyArrowPatch((31.8, 16.4), (34.2, 16.4), arrowstyle="-|>", mutation_scale=8, linewidth=1.0, color="#f4e6ef", shrinkA=0, shrinkB=0, zorder=5))
+        # Sleek Figurista transformation badge with generous breathing room across gutter
+        ax_bg.add_patch(FancyBboxPatch((30.2, 15.8), 5.6, 3.2, boxstyle="round,pad=0.0,rounding_size=0.75", facecolor="#5c0d43", edgecolor="none", zorder=4))
+        ax_bg.text(33.0, 17.75, "Figurista", fontsize=5.6, fontweight="bold", color="white", ha="center", va="center", zorder=5)
+        ax_bg.add_patch(FancyArrowPatch((31.6, 16.45), (34.4, 16.45), arrowstyle="-|>", mutation_scale=8, linewidth=1.0, color="#f4e6ef", shrinkA=0, shrinkB=0, zorder=5))
 
         # Left-aligned footers anchored strictly under each card's left edge
         ax_bg.text(bx0, 1.35, "Bar chart hides skew & group sample size", fontsize=6.8, color=INK_MUTED, ha="left", va="bottom")
@@ -79,11 +87,11 @@ def build_hero(
         )
 
         # Crisp near-edge BEFORE & AFTER embeds
-        ax_b = fig.add_axes([0.019, 0.098, 0.282, 0.605])
+        ax_b = fig.add_axes([0.019, 0.098, 0.276, 0.605])
         ax_b.imshow(b_arr)
         ax_b.axis("off")
 
-        ax_a = fig.add_axes([0.358, 0.090, 0.624, 0.625])
+        ax_a = fig.add_axes([0.365, 0.092, 0.616, 0.616])
         ax_a.imshow(a_arr)
         ax_a.axis("off")
 

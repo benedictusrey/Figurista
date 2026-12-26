@@ -827,8 +827,11 @@ def aligned_table(
         row_h_eff = float(min(diffs)) * 0.72 if diffs else float(row_h)
         y_hdr = float(header_y) if header_y is not None else ((float(max(row_ys)) + 0.9 * row_h_eff) if row_ys else y_top)
 
+    use_bottom_hdr = bool(auto_layout and auto_spec is not None and row_ys is None and "header_base_y" in auto_spec)
+    y_hdr_draw = float(auto_spec["header_base_y"]) if use_bottom_hdr else y_hdr
+    va_hdr = "bottom" if (use_bottom_hdr or row_ys is not None) else "top"
     for hx, h_txt, ha in zip(col_x, headers, col_ha, strict=True):
-        ax.text(hx, y_hdr, h_txt, transform=trans, ha=ha, va="top" if row_ys is None else "bottom", fontsize=pt, fontweight="bold", color=INK_PRIMARY, zorder=Z_LABEL)
+        ax.text(hx, y_hdr_draw, h_txt, transform=trans, ha=ha, va=va_hdr, fontsize=pt, fontweight="bold", color=INK_PRIMARY, zorder=Z_LABEL)
 
     if row_ys is None:
         if auto_layout and auto_spec is not None:

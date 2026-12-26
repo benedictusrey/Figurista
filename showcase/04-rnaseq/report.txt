@@ -6,7 +6,7 @@ Figurista preflight: PASS | file=after.pdf | journal=pnas | width=double
   [OK     ] font.type3: No Type 3 fonts. (measured=False, required=False)
   [OK     ] font.family: Font families match profile. (measured=['arial', 'arial'], required=['Arial', 'Helvetica', 'Times New Roman', 'Times'])
   [OK     ] text.min: Minimum text size ok. (measured=6.0, required=6.0)
-  [NO-RULE] text.max: No max text size rule for pnas. (measured=8.8, required=None)
+  [NO-RULE] text.max: No max text size rule for pnas. (measured=8.57, required=None)
   [OK     ] line.min: Line weight ok. (measured=0.25, required=0.25)
   [NO-RULE] raster.dpi: No raster DPI rule applicable. (measured=None, required=600)
   [NO-RULE] file.size: No max file size rule for pnas. (measured=0.075, required=None)

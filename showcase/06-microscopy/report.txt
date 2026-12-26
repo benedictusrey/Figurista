@@ -9,7 +9,7 @@ Figurista preflight: PASS | file=after.tiff | journal=plos | width=double
   [NO-RULE] text.max: text.max not inspected for tiff. (measured=None, required=None)
   [NO-RULE] line.min: No min line width rule for plos. (measured=None, required=None)
   [OK     ] raster.dpi: Raster DPI ok. (measured=300.0, required=300)
-  [OK     ] file.size: File size within limit. (measured=0.786, required=10.0)
+  [OK     ] file.size: File size within limit. (measured=0.787, required=10.0)
   [NO-RULE] colour.cvd: No palette supplied. (measured=None, required=10.0)
   [NO-RULE] colour.grayscale: No palette supplied. (measured=None, required=None)
   [OK     ] glyph.missing: No missing glyphs. (measured=[], required=[])

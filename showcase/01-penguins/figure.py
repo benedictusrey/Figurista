@@ -14,7 +14,9 @@ from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
+from figurista.spatial import auto_headroom, smart_note
 from figurista.style import INK_MUTED, INK_PRIMARY, INK_SPINE, Z_BAND, Z_DATA, Z_LABEL, figure
+from figurista.typography import smart_typo
 
 HERE = Path(__file__).resolve().parent
 
@@ -46,24 +48,22 @@ def main(out_dir: Path) -> None:
         groups = [df.loc[df["species"] == sp, "body_mass_g"].to_numpy() for sp in species]
         _, y_hi = raincloud(ax1, groups, [0, 1, 2], inks, width=0.33, summary="mean_sd", point_size=9.5)
         delta_g = int(round(groups[2].mean() - groups[0].mean()))
-        sig_bracket(ax1, 0, 2, y_hi + 120, f"+{delta_g:,} g vs. Adelie", height=105, fontsize=5.8)
+        sig_bracket(ax1, 0, 2, y_hi + 260, f"+{delta_g:,} g vs. Adelie", height=105, fontsize=5.8)
 
         labels = [f"{sp}\n(n = {len(g)})" for sp, g in zip(species, groups)]
         ax1.set_xticks([0, 1, 2], labels)
         yticks_g = [2500, 3500, 4500, 5500, 6500]
         ax1.set_yticks(yticks_g, [f"{y:,}" for y in yticks_g])
         ax1.set_xlim(-0.55, 2.55)
-        ax1.set_ylim(2450, 7250)
+        ax1.set_ylim(2450, 6500)
+        auto_headroom(ax1, brackets=1, top_note=True)
         ax1.set_ylabel("Body mass (g)")
-        ax1.text(
-            0.025,
-            0.985,
-            f"Half-KDE \u00b7 Mean \u00b7 \u00b11 SD  \u00b7  Excluded: n = {n_missing} incomplete",
-            transform=ax1.transAxes,
-            va="top",
-            ha="left",
-            fontsize=5.4,
-            color=INK_MUTED,
+        smart_note(
+            ax1,
+            smart_typo(f"Half-KDE \u00b7 Mean \u00b7 +/-1 SD  \u00b7  Excluded: n = {n_missing} incomplete"),
+            corner="top-left",
+            fontsize=5.6,
+            color="#444444",
         )
         range_frame(ax1, (0.0, 2.0), (2500.0, 6500.0))
 
@@ -94,13 +94,13 @@ def main(out_dir: Path) -> None:
 
             if sp == "Adelie":
                 ax_x, ax_y = 175.5, slope * 175.5 + intercept
-                tx, ty, ha_mode, text_dx = 172.0, 4880.0, "left", 2.1
+                tx, ty, ha_mode, text_dx = 166.0, 4920.0, "left", 2.4
             elif sp == "Chinstrap":
                 ax_x, ax_y = 211.5, slope * 211.5 + intercept
-                tx, ty, ha_mode, text_dx = 212.5, 3020.0, "left", 2.1
+                tx, ty, ha_mode, text_dx = 214.0, 3020.0, "left", 2.4
             else:
-                ax_x, ax_y = 231.0, slope * 231.0 + intercept
-                tx, ty, ha_mode, text_dx = 229.0, 6520.0, "right", -2.1
+                ax_x, ax_y = 221.5, slope * 221.5 + intercept
+                tx, ty, ha_mode, text_dx = 197.0, 6520.0, "left", 2.4
             ax2.plot([ax_x, tx], [ax_y, ty], color=INK_SPINE, lw=0.55, alpha=0.72, zorder=Z_LABEL - 0.5, scalex=False, scaley=False)
             ax2.scatter([tx], [ty], color=inks[idx].fill, marker=inks[idx].marker, edgecolor="white", linewidth=0.35, s=20, zorder=Z_LABEL)
             halo_text(
@@ -115,12 +115,12 @@ def main(out_dir: Path) -> None:
                 va="center",
             )
 
-        ax2.set_xticks([170, 185, 200, 215, 230])
-        ax2.set_xlim(169, 235)
+        ax2.set_xticks([160, 180, 200, 220, 240])
+        ax2.set_xlim(158, 244)
         ax2.set_xlabel("Flipper length (mm)")
         ax2.spines["left"].set_visible(False)
         ax2.tick_params(axis="y", left=False, labelleft=False)
-        range_frame(ax2, (170.0, 232.0), None)
+        range_frame(ax2, (160.0, 240.0), None)
 
         align_panel_labels(fig, [ax1, ax2], prof)
         extra = check_figure(fig, prof)

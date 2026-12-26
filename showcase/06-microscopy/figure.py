@@ -12,10 +12,12 @@ from skimage import filters, measure
 
 from figurista.craft import align_panel_labels, attach_colorbar, callout_label, range_frame, ref_line
 from figurista.export import export
+from figurista.imaging import smart_scale_bar
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
 from figurista.style import INK_MUTED, INK_PRIMARY, Z_BAND, Z_DATA, Z_LABEL, figure
+from figurista.typography import smart_typo
 
 HERE = Path(__file__).resolve().parent
 
@@ -61,11 +63,10 @@ def main(out_dir: Path) -> None:
         im = ax1.imshow(crop, cmap="viridis", extent=[0, crop_w_um, crop_h_um, 0])
         ax1.plot([1.0, crop_w_um - 1.0], [row_um, row_um], color="white", linestyle="--", linewidth=0.95, alpha=0.92)
         ax1.text(1.4, row_um - 1.0, "A", color="white", fontsize=8.0, fontweight="bold", ha="left", va="bottom")
-        ax1.text(crop_w_um - 1.4, row_um - 1.0, "A'", color="white", fontsize=8.0, fontweight="bold", ha="right", va="bottom")
+        ax1.text(crop_w_um - 1.4, row_um - 1.0, "A\u2032", color="white", fontsize=8.0, fontweight="bold", ha="right", va="bottom")
 
-        # Exact 5 µm calibrated scale bar inside crop
-        ax1.plot([crop_w_um - 6.8, crop_w_um - 1.8], [crop_h_um - 1.8, crop_h_um - 1.8], color="white", linewidth=2.4)
-        ax1.text(crop_w_um - 4.3, crop_h_um - 2.6, "5 \u00b5m", color="white", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
+        # Exact 5 um calibrated auto-contrast scale bar inside crop
+        smart_scale_bar(ax1, crop, px_um, bar_um=5.0, corner="bottom-right", fontsize=8.0)
         ax1.axis("off")
 
         attach_colorbar(ax1, im, size="4.8%", pad=0.06, label="Phase (8-bit)", fontsize=8.0)
@@ -84,32 +85,31 @@ def main(out_dir: Path) -> None:
         ax2.axvspan(x_lo, x_hi, color=col_prof, alpha=0.06, lw=0, zorder=Z_BAND)
         ax2.fill_between(x_um, 0.0, profile, color=col_prof, alpha=0.14, lw=0, zorder=Z_BAND + 1)
         ax2.plot(x_um, profile, color=col_prof, linewidth=1.6, zorder=Z_DATA)
-        ref_line(ax2, bg_med, axis="y", span=(0.0, 24.0), color="#64748b", linestyle="--", linewidth=0.8)
+        ref_line(ax2, bg_med, axis="y", span=(0.0, 25.0), color="#64748b", linestyle="--", linewidth=0.8)
 
         # Match peak dot to bright Viridis yellow-green intensity
         peak_viridis = plt.get_cmap("viridis")(y_peak / 255.0)
         ax2.scatter([x_peak], [y_peak], color=peak_viridis, edgecolor=ink.stroke, linewidth=0.9, s=36, zorder=Z_LABEL)
-        ax2.set_ylim(0, max(282.0, y_peak * 1.20))
-        ax2.set_xlim(0.0, 25.2)
-        ax2.set_xticks([0, 6, 12, 18, 24])
+        ax2.set_ylim(0, max(288.0, y_peak * 1.22))
+        ax2.set_xlim(0.0, 25.6)
+        ax2.set_xticks([0, 5, 10, 15, 20, 25])
         ax2.set_yticks([0, 50, 100, 150, 200, 250])
-        ax2.set_xlabel("Lateral position A \u2192 A' (\u00b5m)")
+        ax2.set_xlabel(smart_typo("Lateral position A -> A\u2032 (um)"))
         ax2.set_ylabel("Phase intensity (8-bit)")
 
         top_area = float(cells["area_um2"].max()) if len(cells) else 0.0
         ax2.annotate("", xy=(x_lo, 260.0), xytext=(x_hi, 260.0), arrowprops={"arrowstyle": "<->", "color": INK_MUTED, "lw": 0.75}, zorder=Z_LABEL)
-        ax2.text(0.5 * (x_lo + x_hi), 265.0, f"\u00d8 {x_hi - x_lo:.1f} \u00b5m", ha="center", va="bottom", fontsize=8.0, color=INK_PRIMARY, fontweight="bold")
+        ax2.text(0.5 * (x_lo + x_hi), 266.0, smart_typo(f"\u00d8 {x_hi - x_lo:.1f} um"), ha="center", va="bottom", fontsize=8.0, color=INK_PRIMARY, fontweight="bold")
         ax2.text(
-            0.98,
-            0.98,
-            f"Area: {top_area:.1f} \u00b5m\u00b2",
-            transform=ax2.transAxes,
+            25.2,
+            266.0,
+            smart_typo(f"Area: {top_area:.1f} um2"),
             ha="right",
-            va="top",
+            va="bottom",
             fontsize=8.0,
             color=INK_PRIMARY,
         )
-        range_frame(ax2, (0.0, crop_w_um), (0.0, 250.0))
+        range_frame(ax2, (0.0, 25.0), (0.0, 250.0))
         callout_label(ax2, x_peak, y_peak, f"Core peak ({int(round(y_peak))})", -14, 0, ha="right", color=INK_PRIMARY, fontsize=8.0, fontweight="bold")
         ax2.annotate(
             f"Phase halo\n({int(round(y_trough))})",

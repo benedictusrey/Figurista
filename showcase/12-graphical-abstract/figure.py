@@ -9,12 +9,13 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
 import pandas as pd
 
-from figurista.craft import aligned_table, flow_arrow, raincloud, sig_bracket
+from figurista.craft import aligned_table, flow_arrow, raincloud, range_frame, sig_bracket
 from figurista.export import export
 from figurista.palette import FIVE, audit, pick, simulate_hex
 from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
 from figurista.style import INK_MUTED, INK_PRIMARY, figure
+from figurista.typography import balance_headline, smart_typo
 
 HERE = Path(__file__).resolve().parent
 
@@ -83,30 +84,35 @@ def main(out_dir: Path) -> None:
             ax_tbl,
             headers=["Species (n)", "Flipper\n(mm)", "Mass\n(kg)"],
             rows=summary_rows,
-            col_x=[0.02, 0.66, 0.98],
-            col_ha=["left", "right", "right"],
             y_top=0.95,
-            row_h=0.19,
             fontsize=6.0,
             zebra=True,
+            auto_layout=True,
         )
 
         ax.add_patch(FancyBboxPatch((1.7, 3.0), 23.4, 8.8, boxstyle="round,pad=0.0,rounding_size=0.5", facecolor="#f4ecf1", edgecolor="none", zorder=2))
         ax.text(2.9, 10.6, f"Claim (Palmer Penguins, n = {len(df)})", fontsize=6.2, fontweight="bold", color=accent, va="top", ha="left", zorder=3)
         delta_kg = (df.loc[df["species"] == "Gentoo", "body_mass_g"].mean() - df.loc[df["species"].isin(["Adelie", "Chinstrap"]), "body_mass_g"].mean()) / 1000.0
-        ax.text(2.9, 7.6, f"Gentoo average +{delta_kg:.2f} kg heavier\nthan Adelie & Chinstrap (CC0).", fontsize=6.0, color=INK_PRIMARY, va="top", ha="left", zorder=3)
+        delta_adelie_kg = (df.loc[df["species"] == "Gentoo", "body_mass_g"].mean() - df.loc[df["species"] == "Adelie", "body_mass_g"].mean()) / 1000.0
+        claim_body = balance_headline(
+            smart_typo(f"Gentoo are +{delta_kg:.2f} kg heavier than Adelie & Chinstrap (CC0)."),
+            max_chars=36,
+            max_lines=2,
+        )
+        ax.text(2.9, 7.6, claim_body, fontsize=6.0, color=INK_PRIMARY, va="top", ha="left", zorder=3)
 
-        # Card 2: Raincloud with uniform 2.5-6.5 kg ticks + quantitative +1.37 kg proof bracket
+        # Card 2: Raincloud with uniform 2.5-6.5 kg ticks + cleanly grounded Adelie-to-Gentoo bracket
         ax_mini = fig.add_axes([0.365, 0.245, 0.295, 0.405])
         ax_mini.patch.set_facecolor("#ffffff")
         groups = [df.loc[df["species"] == sp, "body_mass_g"].to_numpy() / 1000.0 for sp in species]
         raincloud(ax_mini, groups, [0, 1, 2], inks, width=0.33, summary="mean_sd", point_size=5.0)
-        sig_bracket(ax_mini, 0.5, 2.0, 6.42, f"+{delta_kg:.2f} kg mean", height=0.14, fontsize=6.0)
+        sig_bracket(ax_mini, 0.0, 2.0, 6.62, f"+{delta_adelie_kg:.2f} kg vs. Adelie", height=0.14, fontsize=6.0)
         ax_mini.set_xticks([0, 1, 2], ["Adelie", "Chinstrap", "Gentoo"], fontsize=6.0)
         ax_mini.set_yticks([2.5, 3.5, 4.5, 5.5, 6.5])
-        ax_mini.set_ylim(2.4, 7.05)
+        ax_mini.set_ylim(2.4, 7.25)
         ax_mini.set_ylabel("Mass (kg)", fontsize=6.0)
         ax_mini.tick_params(axis="y", labelsize=6.0)
+        range_frame(ax_mini, None, (2.5, 6.5))
         ax.text(49.5, 2.95, "Elsevier 190 mm  \u00b7  TrueType Arial  \u00b7  0.6 pt rules", fontsize=6.0, color=INK_MUTED, ha="center", va="bottom", zorder=4)
 
         # Card 3: Crisp check badges + clear scientific verification + quantified proof strip
@@ -129,7 +135,7 @@ def main(out_dir: Path) -> None:
             ax.text(73.8, ry + 0.95, mlbl, fontsize=6.0, color=INK_MUTED, va="center", ha="left", zorder=4)
             for c_i, hex_c in enumerate(FIVE):
                 fill_c = hex_c if mkey is None else simulate_hex(hex_c, mkey)
-                ax.add_patch(Rectangle((81.0 + c_i * 3.4, ry), 2.8, 1.9, facecolor=fill_c, edgecolor="#94a3b8", linewidth=0.35, zorder=4))
+                ax.add_patch(Rectangle((80.8 + c_i * 3.15, ry), 2.55, 1.9, facecolor=fill_c, edgecolor="#94a3b8", linewidth=0.35, zorder=4))
 
         extra = check_figure(fig, prof)
         [pdf, jpg, _png] = export(fig, out_dir / "after", prof, ["pdf", "jpg", "png"])

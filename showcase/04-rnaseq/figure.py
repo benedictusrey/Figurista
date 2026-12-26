@@ -9,12 +9,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from figurista.craft import align_panel_labels, callout_label, range_frame, ref_line
+from figurista.craft import align_panel_labels, range_frame, ref_line
 from figurista.export import export
 from figurista.palette import pick
 from figurista.preflight import check, check_figure, format_report
 from figurista.profiles import load_profile
+from figurista.spatial import auto_headroom, smart_annotate
 from figurista.style import INK_MUTED, INK_PRIMARY, Z_DATA, Z_LABEL, figure
+from figurista.typography import ensure_mathtext_floor
 
 HERE = Path(__file__).resolve().parent
 
@@ -64,32 +66,44 @@ def main(out_dir: Path) -> None:
         ax1.text(0.50, 0.99, f"NS ({int(ns.sum())})", transform=ax1.transAxes, color=INK_MUTED, fontsize=6.0, va="top", ha="center")
         ax1.text(0.98, 0.99, f"Up ({int(up.sum())}) \u2192", transform=ax1.transAxes, color=inks[0].stroke, fontsize=6.2, fontweight="bold", va="top", ha="right")
 
+        ax1.set_xticks([-6, -4, -2, 0, 2, 4, 6])
+        ax1.set_yticks([0, 1, 2, 3, 4, 5, 6])
+        ax1.set_xlim(-6.2, 6.5)
+        ax1.set_ylim(-0.2, 6.2)
+        auto_headroom(ax1, brackets=0, top_note=True)
+        lbl_x = r"Mean $\mathrm{log}_2$ diff. (Melanoma − Leukemia)"
+        lbl_y = r"$-\mathrm{log}_{10}(\mathrm{FDR})$"
+        ax1.set_xlabel(lbl_x, fontsize=ensure_mathtext_floor(7.0, prof, lbl_x))
+        ax1.set_ylabel(lbl_y, fontsize=ensure_mathtext_floor(7.0, prof, lbl_y))
+        range_frame(ax1, (-6.0, 6.0), (0.0, 6.0))
+
         top_up = de[up].nlargest(2, "log2fc")
         top_sig = de.assign(nl=-np.log10(np.clip(de["padj"], 1e-12, 1.0))).nlargest(2, "nl")
         top_down = de[down].nsmallest(1, "log2fc")
-        pick_rows = pd.concat([top_up, top_sig, top_down]).drop_duplicates(subset=["gene"])
+        pick_rows = (
+            pd.concat([top_sig, top_up, top_down])
+            .drop_duplicates(subset=["gene"])
+            .assign(_nl=lambda d: -np.log10(np.clip(d["padj"], 1e-12, 1.0)))
+            .sort_values(["_nl", "log2fc"], ascending=[False, True])
+        )
         called_genes = set(pick_rows["gene"].astype(str))
-        offsets_by_gene = {
-            "Probe_5872": (12, 10),
-            "Probe_5868": (12, -16),
-            "Probe_4244": (10, 12),
-            "Probe_4354": (10, -10),
-            "Probe_2080": (22, 0),
-        }
+        up_bounds = (1.15, 6.0, fdr_y + 0.22, 5.95)
+        down_bounds = (-6.0, -1.15, fdr_y + 0.22, 5.95)
+        # Semantic side preference for clustered pairs (top-left left, top-right below, upper-FC above, lower-FC below)
+        up_rows = pick_rows[pick_rows["log2fc"] >= 0]
+        high_y_cut = float(up_rows["_nl"].median()) if len(up_rows) else 4.0
         for _, r in pick_rows.iterrows():
             yv = -np.log10(max(float(r["padj"]), 1e-12))
             xv = float(r["log2fc"])
             gid = str(r["gene"])
-            dx, dy = offsets_by_gene.get(gid, (16, 10))
-            callout_label(ax1, xv, yv, gid.replace("Probe_", "ID "), dx, dy, color=INK_PRIMARY, fontsize=6.0)
-
-        ax1.set_xticks([-6, -4, -2, 0, 2, 4, 6])
-        ax1.set_yticks([0, 1, 2, 3, 4, 5, 6])
-        ax1.set_xlim(-6.2, 7.6)
-        ax1.set_ylim(-0.2, 6.75)
-        ax1.set_xlabel(r"Mean $\mathrm{log}_2$ diff. (Melanoma − Leukemia)", fontsize=8.8)
-        ax1.set_ylabel(r"$-\mathrm{log}_{10}(\mathrm{FDR})$", fontsize=8.8)
-        range_frame(ax1, (-6.0, 6.0), (0.0, 6.0))
+            if xv < 0:
+                q_bounds, pref = down_bounds, "right"
+            elif yv >= high_y_cut:
+                q_bounds, pref = up_bounds, ("left" if xv < float(up_rows.loc[up_rows["_nl"] >= high_y_cut, "log2fc"].mean()) else "below")
+            else:
+                low_sub = up_rows[up_rows["_nl"] < high_y_cut]
+                q_bounds, pref = up_bounds, ("above" if yv >= float(low_sub["_nl"].mean()) else "below")
+            smart_annotate(ax1, (xv, yv), gid.replace("Probe_", "ID "), color=INK_PRIMARY, fontsize=6.0, prefer=pref, bounds_data=q_bounds)
 
         # Panel b: grouped strictly by cohort + split Up/Down block + bolded called probes linking to Panel a
         leuk_idx = [i for i, lb in enumerate(heat["labs"]) if lb == "LEUKEMIA"]
