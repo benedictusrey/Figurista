@@ -1,0 +1,432 @@
+"""Obstacle-aware spatial layout solver and convex 1D label packer for Figurista."""
+from __future__ import annotations
+
+import inspect
+import math
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from matplotlib import patheffects
+from matplotlib.collections import PathCollection
+from matplotlib.text import Text
+
+from figurista.style import INK_MUTED, INK_PRIMARY, Z_LABEL
+from figurista.typography import measure_text_px
+
+
+def _caller_source() -> tuple[str, int] | None:
+    """Capture first non-figurista caller (filepath, lineno) for surgical diagnostics."""
+    frame = inspect.currentframe()
+    try:
+        cur = frame.f_back if frame is not None else None
+        while cur is not None:
+            fname = cur.f_code.co_filename
+            norm = fname.replace("\\", "/")
+            if "/figurista/" not in norm and not norm.endswith("/figurista.py"):
+                return (str(Path(fname)), int(cur.f_lineno))
+            cur = cur.f_back
+        return None
+    finally:
+        del frame
+
+
+def pack_labels_1d(targets: list[float], min_sep: float, lo: float, hi: float) -> list[float]:
+    """Exact O(n) Pool Adjacent Violators Algorithm (PAVA) enforcing min_sep inside [lo, hi]."""
+    n = len(targets)
+    if n == 0:
+        return []
+    if n == 1:
+        return [float(min(max(targets[0], lo), hi))]
+    lo_f, hi_f = float(min(lo, hi)), float(max(lo, hi))
+    sep = max(float(min_sep), 0.0)
+    if (n - 1) * sep >= (hi_f - lo_f):
+        return [float(v) for v in np.linspace(lo_f, hi_f, n)]
+
+    order = sorted(range(n), key=lambda i: float(targets[i]))
+    z_hi = hi_f - (n - 1) * sep
+    blocks: list[list[float]] = []  # [sum_z, count]
+    for rank, orig_i in enumerate(order):
+        z_val = float(targets[orig_i]) - rank * sep
+        blocks.append([z_val, 1.0])
+        while len(blocks) >= 2:
+            m_prev = min(max(blocks[-2][0] / blocks[-2][1], lo_f), z_hi)
+            m_curr = min(max(blocks[-1][0] / blocks[-1][1], lo_f), z_hi)
+            if m_prev > m_curr:
+                b_last = blocks.pop()
+                blocks[-1][0] += b_last[0]
+                blocks[-1][1] += b_last[1]
+            else:
+                break
+
+    packed_sorted: list[float] = []
+    rank = 0
+    for s_val, cnt in blocks:
+        mean_z = min(max(s_val / cnt, lo_f), z_hi)
+        for _ in range(int(cnt)):
+            packed_sorted.append(float(mean_z + rank * sep))
+            rank += 1
+
+    out = [0.0] * n
+    for rank, orig_i in enumerate(order):
+        out[orig_i] = packed_sorted[rank]
+    return out
+
+
+@dataclass
+class ObstacleGrid:
+    """Display-space occupancy grid over an Axes with O(1) summed-area box queries."""
+
+    occupancy: np.ndarray  # shape (H, W) float32
+    sat: np.ndarray  # shape (H+1, W+1) summed-area table
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+
+    @property
+    def height(self) -> int:
+        return int(self.occupancy.shape[0])
+
+    @property
+    def width(self) -> int:
+        return int(self.occupancy.shape[1])
+
+    @property
+    def cell_w(self) -> float:
+        return max((self.x1 - self.x0) / max(self.width, 1), 1e-6)
+
+    @property
+    def cell_h(self) -> float:
+        return max((self.y1 - self.y0) / max(self.height, 1), 1e-6)
+
+    def px_to_cell(self, x_px: float, y_px: float) -> tuple[int, int]:
+        c = int(np.clip((x_px - self.x0) / self.cell_w, 0, self.width - 1))
+        r = int(np.clip((y_px - self.y0) / self.cell_h, 0, self.height - 1))
+        return (r, c)
+
+    def cell_center_px(self, r: float, c: float) -> tuple[float, float]:
+        return (self.x0 + (c + 0.5) * self.cell_w, self.y0 + (r + 0.5) * self.cell_h)
+
+    def box_score(self, r0: int, c0: int, r1: int, c1: int) -> float:
+        r0c, r1c = max(0, r0), min(self.height, r1)
+        c0c, c1c = max(0, c0), min(self.width, c1)
+        if r1c <= r0c or c1c <= c0c:
+            return 0.0
+        return float(self.sat[r1c, c1c] - self.sat[r0c, c1c] - self.sat[r1c, c0c] + self.sat[r0c, c0c])
+
+    def segment_hits(self, p0_px: tuple[float, float], p1_px: tuple[float, float], samples: int = 24) -> float:
+        xs = np.linspace(p0_px[0], p1_px[0], samples)[2:-2]
+        ys = np.linspace(p0_px[1], p1_px[1], samples)[2:-2]
+        if len(xs) == 0:
+            return 0.0
+        cs = np.clip(((xs - self.x0) / self.cell_w).astype(int), 0, self.width - 1)
+        rs = np.clip(((ys - self.y0) / self.cell_h).astype(int), 0, self.height - 1)
+        return float(self.occupancy[rs, cs].sum())
+
+    @classmethod
+    def from_axes(cls, ax, *, rows: int = 48, cols: int = 64) -> "ObstacleGrid":
+        ax.figure.canvas.draw()
+        rend = ax.figure.canvas.get_renderer()
+        bb = ax.get_window_extent(rend)
+        x0, y0, x1, y1 = float(bb.x0), float(bb.y0), float(bb.x1), float(bb.y1)
+        occ = np.zeros((rows, cols), dtype=np.float32)
+        cw = max((x1 - x0) / cols, 1e-6)
+        ch = max((y1 - y0) / rows, 1e-6)
+
+        def _mark_pts(pts: np.ndarray, weight: float = 1.0, pad: int = 0) -> None:
+            if len(pts) == 0:
+                return
+            valid = np.all(np.isfinite(pts), axis=1)
+            pts = pts[valid]
+            if len(pts) == 0:
+                return
+            cs = np.floor((pts[:, 0] - x0) / cw).astype(int)
+            rs = np.floor((pts[:, 1] - y0) / ch).astype(int)
+            inside = (cs >= 0) & (cs < cols) & (rs >= 0) & (rs < rows)
+            for r, c in zip(rs[inside], cs[inside]):
+                if pad <= 0:
+                    occ[r, c] += weight
+                else:
+                    r_lo, r_hi = max(0, r - pad), min(rows, r + pad + 1)
+                    c_lo, c_hi = max(0, c - pad), min(cols, c + pad + 1)
+                    occ[r_lo:r_hi, c_lo:c_hi] += weight
+
+        def _mark_box(bx0: float, by0: float, bx1: float, by1: float, weight: float = 1.5) -> None:
+            c_lo = max(0, int(math.floor((bx0 - x0) / cw)))
+            c_hi = min(cols, int(math.ceil((bx1 - x0) / cw)))
+            r_lo = max(0, int(math.floor((by0 - y0) / ch)))
+            r_hi = min(rows, int(math.ceil((by1 - y0) / ch)))
+            if r_hi > r_lo and c_hi > c_lo:
+                occ[r_lo:r_hi, c_lo:c_hi] += weight
+
+        # 1. Plotted Line2D curves (unit-safe get_xydata + segment interpolation)
+        for ln in ax.lines:
+            if not ln.get_visible() or ln.get_transform() != ax.transData or float(ln.get_zorder()) <= 0.6:
+                continue
+            try:
+                xy = np.asarray(ln.get_xydata(), dtype=float)
+            except (TypeError, ValueError):
+                continue
+            if xy.ndim != 2 or len(xy) < 2:
+                continue
+            disp = ax.transData.transform(xy)
+            weight = 2.0 if (ln.get_linestyle() == "-" and float(ln.get_linewidth() or 0.0) >= 1.0) else 0.75
+            _mark_pts(disp, weight=weight)
+            # Sample between vertices so straight segments/brackets also populate intermediate cells
+            for p_a, p_b in zip(disp[:-1], disp[1:]):
+                if not (np.all(np.isfinite(p_a)) and np.all(np.isfinite(p_b))):
+                    continue
+                dist_cells = max(abs(p_b[0] - p_a[0]) / cw, abs(p_b[1] - p_a[1]) / ch)
+                steps = min(max(int(dist_cells * 1.5), 2), 80)
+                if steps > 2:
+                    seg = np.column_stack([np.linspace(p_a[0], p_b[0], steps), np.linspace(p_a[1], p_b[1], steps)])
+                    _mark_pts(seg, weight=weight)
+
+        # 2. Scatter / beeswarm PathCollections
+        for col in ax.collections:
+            if isinstance(col, PathCollection) and col.get_visible():
+                offs = col.get_offsets()
+                if len(offs):
+                    disp = col.get_offset_transform().transform(offs)
+                    _mark_pts(disp, weight=1.5, pad=1)
+
+        # 3. Data patches (bars, boxes) — ignore subtle low-alpha background bands
+        for patch in ax.patches:
+            if not patch.get_visible():
+                continue
+            alpha = patch.get_alpha()
+            if (alpha is not None and float(alpha) <= 0.16) or float(patch.get_zorder()) <= 0.6:
+                continue
+            try:
+                pbb = patch.get_window_extent(rend)
+                if pbb.width > 1.0 and pbb.height > 1.0:
+                    _mark_box(pbb.x0, pbb.y0, pbb.x1, pbb.y1, weight=1.25)
+            except Exception:
+                continue
+
+        # 4. Existing interior texts (glyph-only bounds so Annotation arrows don't over-block)
+        skip = {id(ax.title), id(ax._left_title), id(ax._right_title), id(ax.xaxis.label), id(ax.yaxis.label)}
+        for tx in ax.texts:
+            if id(tx) in skip or not tx.get_visible() or not tx.get_text().strip():
+                continue
+            try:
+                tbb = Text.get_window_extent(tx, rend) if isinstance(tx, Text) else tx.get_window_extent(rend)
+                _mark_box(tbb.x0 - 2.0, tbb.y0 - 2.0, tbb.x1 + 2.0, tbb.y1 + 2.0, weight=3.0)
+            except Exception:
+                continue
+
+        sat = np.pad(occ, ((1, 0), (1, 0)), mode="constant").cumsum(axis=0).cumsum(axis=1)
+        return cls(occupancy=occ, sat=sat, x0=x0, y0=y0, x1=x1, y1=y1)
+
+
+def find_free_pocket(
+    ax,
+    box_w_px: float,
+    box_h_px: float,
+    *,
+    anchor_data: tuple[float, float] | None = None,
+    prefer: str = "nearest",
+    margin_px: float = 4.0,
+    grid: ObstacleGrid | None = None,
+) -> tuple[float, float]:
+    """Find optimal obstacle-free (x_data, y_data) center for a text box inside ax."""
+    g = grid if grid is not None else ObstacleGrid.from_axes(ax)
+    bw = max(1, min(g.width - 2, int(math.ceil((box_w_px + 2.0 * margin_px) / g.cell_w))))
+    bh = max(1, min(g.height - 2, int(math.ceil((box_h_px + 2.0 * margin_px) / g.cell_h))))
+
+    r_max = max(1, g.height - bh - 1)
+    c_max = max(1, g.width - bw - 1)
+    rs = np.arange(1, r_max + 1)
+    cs = np.arange(1, c_max + 1)
+    rr, cc = np.meshgrid(rs, cs, indexing="ij")
+
+    # O(1) vectorized obstacle sum for every candidate box position
+    obs = g.sat[rr + bh, cc + bw] - g.sat[rr, cc + bw] - g.sat[rr + bh, cc] + g.sat[rr, cc]
+    # Also reward breathing room in an expanded 1-cell halo around the box
+    r_pad0 = np.maximum(0, rr - 1)
+    c_pad0 = np.maximum(0, cc - 1)
+    r_pad1 = np.minimum(g.height, rr + bh + 1)
+    c_pad1 = np.minimum(g.width, cc + bw + 1)
+    halo_obs = g.sat[r_pad1, c_pad1] - g.sat[r_pad0, c_pad1] - g.sat[r_pad1, c_pad0] + g.sat[r_pad0, c_pad0]
+
+    center_x = g.x0 + (cc + 0.5 * bw) * g.cell_w
+    center_y = g.y0 + (rr + 0.5 * bh) * g.cell_h
+    diag = max(math.hypot(g.x1 - g.x0, g.y1 - g.y0), 1.0)
+
+    if prefer == "top-left":
+        tx_px, ty_px = g.x0 + 0.12 * (g.x1 - g.x0), g.y1 - 0.12 * (g.y1 - g.y0)
+    elif prefer == "top-right":
+        tx_px, ty_px = g.x1 - 0.12 * (g.x1 - g.x0), g.y1 - 0.12 * (g.y1 - g.y0)
+    elif prefer == "bottom-left":
+        tx_px, ty_px = g.x0 + 0.12 * (g.x1 - g.x0), g.y0 + 0.12 * (g.y1 - g.y0)
+    elif prefer == "bottom-right":
+        tx_px, ty_px = g.x1 - 0.12 * (g.x1 - g.x0), g.y0 + 0.12 * (g.y1 - g.y0)
+    elif anchor_data is not None:
+        a_px = ax.transData.transform(anchor_data)
+        tx_px, ty_px = float(a_px[0]), float(a_px[1])
+    else:
+        tx_px, ty_px = 0.5 * (g.x0 + g.x1), 0.5 * (g.y0 + g.y1)
+
+    dist = np.hypot(center_x - tx_px, center_y - ty_px) / diag
+    # Keep short leader clearance away from the anchor point itself
+    too_close = np.where((anchor_data is not None) & (dist < 0.08), (0.08 - dist) * 200.0, 0.0)
+    cost = obs * 10000.0 + halo_obs * 40.0 + dist * 60.0 + too_close
+
+    # Tie-break top-12 lowest-cost candidates with actual leader-line crossing penalty
+    flat_idx = np.argsort(cost.ravel())[:16]
+    best_idx = int(flat_idx[0])
+    best_total = float("inf")
+    anchor_px = tuple(float(v) for v in ax.transData.transform(anchor_data)) if anchor_data is not None else None
+    for idx in flat_idx:
+        ri, ci = np.unravel_index(int(idx), cost.shape)
+        c_val = float(cost[ri, ci])
+        if anchor_px is not None:
+            cand_px = (float(center_x[ri, ci]), float(center_y[ri, ci]))
+            c_val += g.segment_hits(anchor_px, cand_px) * 120.0
+        if c_val < best_total:
+            best_total = c_val
+            best_idx = int(idx)
+
+    bi, bj = np.unravel_index(best_idx, cost.shape)
+    px_best = (float(center_x[bi, bj]), float(center_y[bi, bj]))
+    xd, yd = ax.transData.inverted().transform(px_best)
+    return (float(xd), float(yd))
+
+
+def smart_annotate(
+    ax,
+    xy: tuple[float, float],
+    text: str,
+    *,
+    fontsize: float | None = None,
+    color: str = INK_PRIMARY,
+    fontweight: str = "normal",
+    prefer: str = "nearest",
+    halo: bool = True,
+):
+    """Automatically place a collision-free Annotation with minimal leader crossings and source tagging."""
+    from figurista.craft import _rc_font_pt
+
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0, fig=ax.figure)
+    w_px, h_px = measure_text_px(ax, text, pt, fontweight=fontweight)
+    tx, ty = find_free_pocket(ax, w_px, h_px, anchor_data=xy, prefer=prefer)
+    ann = ax.annotate(
+        text,
+        xy=xy,
+        xytext=(tx, ty),
+        textcoords="data",
+        ha="center",
+        va="center",
+        color=color,
+        fontsize=pt,
+        fontweight=fontweight,
+        arrowprops={"arrowstyle": "-", "color": INK_MUTED, "lw": 0.6, "shrinkA": 2, "shrinkB": 2},
+        zorder=Z_LABEL,
+    )
+    if halo:
+        ann.set_path_effects([patheffects.withStroke(linewidth=2.4, foreground=ax.get_facecolor())])
+    src = _caller_source()
+    if src is not None:
+        ann._figurista_src = src
+    return ann
+
+
+def smart_note(
+    ax,
+    text: str,
+    *,
+    corner: str = "auto",
+    fontsize: float | None = None,
+    color: str = INK_MUTED,
+):
+    """Place an interior statistical/legend note in the cleanest obstacle-free corner."""
+    from figurista.craft import _rc_font_pt
+
+    pt = float(fontsize) if fontsize is not None else _rc_font_pt(-0.5, floor=5.0, fig=ax.figure)
+    g = ObstacleGrid.from_axes(ax)
+    w_px, h_px = measure_text_px(ax, text, pt)
+    bw = max(1, min(g.width - 2, int(math.ceil((w_px + 8.0) / g.cell_w))))
+    bh = max(1, min(g.height - 2, int(math.ceil((h_px + 8.0) / g.cell_h))))
+
+    slots = {
+        "top-left": (0.025, 0.975, "left", "top", g.height - bh - 1, 1),
+        "top-right": (0.975, 0.975, "right", "top", g.height - bh - 1, g.width - bw - 1),
+        "bottom-left": (0.025, 0.035, "left", "bottom", 1, 1),
+        "bottom-right": (0.975, 0.035, "right", "bottom", 1, g.width - bw - 1),
+    }
+    if corner in slots:
+        chosen = slots[corner]
+    else:
+        chosen = min(
+            slots.values(),
+            key=lambda s: g.box_score(s[4], s[5], s[4] + bh, s[5] + bw),
+        )
+    tx = ax.text(
+        chosen[0],
+        chosen[1],
+        text,
+        transform=ax.transAxes,
+        ha=chosen[2],
+        va=chosen[3],
+        fontsize=pt,
+        color=color,
+        zorder=Z_LABEL,
+    )
+    src = _caller_source()
+    if src is not None:
+        tx._figurista_src = src
+    return tx
+
+
+def auto_headroom(
+    ax,
+    *,
+    brackets: int = 1,
+    top_note: bool = False,
+    extra_frac: float = 0.0,
+) -> tuple[float, float]:
+    """Expand upper y-limit cleanly based on plotted data max so brackets and top notes never collide."""
+    cur_lo, cur_hi = ax.get_ylim()
+    y_max_data = float("-inf")
+    y_min_data = float("inf")
+
+    for ln in ax.lines:
+        if ln.get_visible() and ln.get_transform() == ax.transData and float(ln.get_zorder()) > 0.6:
+            try:
+                xy = np.asarray(ln.get_xydata(), dtype=float)
+            except (TypeError, ValueError):
+                continue
+            if xy.ndim == 2 and len(xy):
+                yd = xy[:, 1][np.isfinite(xy[:, 1])]
+                if len(yd):
+                    y_max_data = max(y_max_data, float(yd.max()))
+                    y_min_data = min(y_min_data, float(yd.min()))
+
+    for col in ax.collections:
+        if isinstance(col, PathCollection) and col.get_visible():
+            offs = col.get_offsets()
+            if len(offs):
+                yd = ax.transData.inverted().transform(col.get_offset_transform().transform(offs))[:, 1]
+                yd = yd[np.isfinite(yd)]
+                if len(yd):
+                    y_max_data = max(y_max_data, float(yd.max()))
+                    y_min_data = min(y_min_data, float(yd.min()))
+
+    for patch in ax.patches:
+        if patch.get_visible() and patch.get_transform() == ax.transData and hasattr(patch, "get_y") and hasattr(patch, "get_height"):
+            py0 = float(patch.get_y())
+            py1 = py0 + float(patch.get_height())
+            y_max_data = max(y_max_data, max(py0, py1))
+            y_min_data = min(y_min_data, min(py0, py1))
+
+    if not math.isfinite(y_max_data):
+        y_max_data = max(cur_lo, cur_hi)
+    if not math.isfinite(y_min_data):
+        y_min_data = min(cur_lo, cur_hi)
+
+    span = max(y_max_data - min(cur_lo, y_min_data), abs(cur_hi - cur_lo), 1e-6)
+    head_frac = 0.14 * max(int(brackets), 0) + (0.12 if top_note else 0.0) + max(float(extra_frac), 0.0)
+    new_hi = max(float(cur_hi), y_max_data + span * head_frac)
+    ax.set_ylim(float(cur_lo), float(new_hi))
+    return (float(cur_lo), float(new_hi))

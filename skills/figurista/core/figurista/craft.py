@@ -468,32 +468,11 @@ def direct_labels(
     sorted_items = sorted(indexed, key=lambda item: to_lin(item[1][0]))
     adj = [to_lin(item[1][0]) for item in sorted_items]
 
+    from figurista.spatial import pack_labels_1d
+
     lo_lim = y_lo + 0.02 * yspan
     hi_lim = y_hi - 0.02 * yspan
-    if len(adj) > 1 and (len(adj) - 1) * sep >= (hi_lim - lo_lim):
-        adj = [float(v) for v in np.linspace(lo_lim, hi_lim, len(adj))]
-    else:
-        for _ in range(50):
-            moved = False
-            for i in range(1, len(adj)):
-                gap = adj[i] - adj[i - 1]
-                if gap < sep:
-                    push = 0.5 * (sep - gap)
-                    adj[i - 1] -= push
-                    adj[i] += push
-                    moved = True
-            if adj[0] < lo_lim:
-                shift = lo_lim - adj[0]
-                adj = [v + shift for v in adj]
-            if adj[-1] > hi_lim:
-                shift = adj[-1] - hi_lim
-                adj = [v - shift for v in adj]
-                for i in range(len(adj) - 2, -1, -1):
-                    if adj[i + 1] - adj[i] < sep:
-                        adj[i] = adj[i + 1] - sep
-            adj[0] = max(adj[0], y_lo + 0.01 * yspan)
-            if not moved:
-                break
+    adj = pack_labels_1d(adj, sep, lo_lim, hi_lim)
 
     x_gap = x_pad_frac * xspan
     x_mid = x_end + x_dir * 0.42 * x_gap
