@@ -5,6 +5,12 @@
 <h1 align="center">Figurista</h1>
 
 <p align="center">
+  <a href="https://github.com/benedictusrey/Figurista/stargazers"><img src="https://img.shields.io/github/stars/benedictusrey/Figurista?style=flat-square&label=Stars&color=2b3140" alt="GitHub stars" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/benedictusrey/Figurista?style=flat-square&label=License&color=2b3140" alt="License" /></a>
+  <a href="https://buymeacoffee.com/benedictusrey"><img src="https://img.shields.io/badge/Sponsor-Buy%20Me%20a%20Coffee-2b3140?style=flat-square&logo=githubsponsors&logoColor=ea4aaa" alt="Sponsor on Buy Me a Coffee" /></a>
+</p>
+
+<p align="center">
   <strong>Publication-grade scientific and social-science figures rendered in deterministic Python, engineered to survive journal preflight and 400% peer-review zoom.</strong>
 </p>
 
